@@ -428,6 +428,8 @@ fun ensureNotificationChannels(ctx: Context) {
         .apply { description = "Скидки и новости магазина" })
     nm.createNotificationChannel(NotificationChannel("chat", "Чат с магазином", NotificationManager.IMPORTANCE_HIGH)
         .apply { description = "Ответы менеджера" })
+    nm.createNotificationChannel(NotificationChannel("updates", "Обновления", NotificationManager.IMPORTANCE_DEFAULT)
+        .apply { description = "Новая версия приложения" })
 }
 
 /** Ответ менеджера в чате — отдельный канал «Чат с магазином», нажатие открывает чат. */

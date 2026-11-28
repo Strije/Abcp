@@ -1,7 +1,12 @@
 package com.example.myapplication.server
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -11,8 +16,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.example.myapplication.Analytics
+import com.example.myapplication.AppConfig
 import com.example.myapplication.BuildConfig
+import com.example.myapplication.MainActivity
+import com.example.myapplication.R
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,7 +51,7 @@ data class Release(
  */
 class AppUpdate(private val ctx: Context) {
 
-    private val prefs = ctx.getSharedPreferences("app_update", Context.MODE_PRIVATE)
+    private val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val base get() = ServerAddress.current
 
     /** Новая сборка или null. Без [force] — не чаще раза в 6 часов и не после «Позже» на сутки. */
@@ -129,14 +141,58 @@ class AppUpdate(private val ctx: Context) {
 
     companion object {
         private const val HOUR = 3600_000L
+        private const val PREFS = "app_update"
         private const val LAST_CHECK = "last_check"
         private const val SNOOZE_CODE = "snooze_code"
         private const val SNOOZE_UNTIL = "snooze_until"
+        private const val NOTIFIED = "notified_code"
         private val http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()
+
+        /** Эту версию уже показывали уведомлением — второй раз не надо. */
+        fun shouldNotify(ctx: Context, r: Release): Boolean =
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(NOTIFIED, 0) != r.versionCode
+
+        fun markNotified(ctx: Context, r: Release) {
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putInt(NOTIFIED, r.versionCode).apply()
+        }
     }
+}
+
+/**
+ * Локальное уведомление «доступно обновление»: приходит, даже если приложение не открывали.
+ * Нажатие открывает приложение, дальше обычное окно обновления.
+ */
+fun showUpdateNotification(ctx: Context, r: Release) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+    ) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val ch = NotificationChannel("updates", "Обновления", NotificationManager.IMPORTANCE_DEFAULT)
+        ch.description = "Новая версия приложения"
+        ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+    }
+    val title = AppConfig.text("update.notify_title", "Доступно обновление")
+    val text = AppConfig.text("update.notify_text", "Версия {0}. Нажмите, чтобы обновить.", r.versionName)
+    val open = PendingIntent.getActivity(
+        ctx, 7100,
+        Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val n = NotificationCompat.Builder(ctx, "updates")
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        .setContentIntent(open)
+        .setAutoCancel(true)
+        .build()
+    runCatching { NotificationManagerCompat.from(ctx).notify(7100, n) }
+    Analytics.event("update_notified", mapOf("version" to r.versionCode))
 }
 
 /** Окно «Доступно обновление»: скачать с прогрессом → разрешение на установку → установщик Android. */
@@ -150,20 +206,27 @@ fun UpdateDialog(release: Release, onLater: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val mb = if (release.size > 0) " · %.1f МБ".format(release.size / 1048576.0) else ""
 
+    LaunchedEffect(release.versionCode) {
+        Analytics.event("update_shown", mapOf("version" to release.versionCode))
+    }
+
     fun installOrAsk(f: File) {
+        Analytics.event("update_install", mapOf("version" to release.versionCode))
         if (updater.canInstall()) updater.install(f) else updater.openInstallPermission()
     }
 
     AlertDialog(
         onDismissRequest = { if (progress == null) onLater() },
-        title = { Text("Доступно обновление") },
+        title = { Text(AppConfig.text("update.available", "Доступно обновление")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Версия ${release.versionName}$mb", style = MaterialTheme.typography.bodyMedium)
+                Text(AppConfig.text("update.version", "Версия {0}{1}", release.versionName, mb),
+                    style = MaterialTheme.typography.bodyMedium)
                 if (release.notes.isNotBlank()) Text(release.notes, style = MaterialTheme.typography.bodySmall)
                 when {
                     file != null && !updater.canInstall() -> Text(
-                        "Разрешите приложению установку обновлений в открывшихся настройках, затем нажмите «Установить».",
+                        AppConfig.text("update.permission",
+                            "Разрешите приложению установку обновлений в открывшихся настройках, затем нажмите «Установить»."),
                         style = MaterialTheme.typography.bodySmall
                     )
                     progress != null && file == null -> LinearProgressIndicator(
@@ -185,18 +248,19 @@ fun UpdateDialog(release: Release, onLater: () -> Unit) {
                         try {
                             val downloaded = updater.download(release) { p -> progress = p }
                             file = downloaded
+                            Analytics.event("update_downloaded", mapOf("version" to release.versionCode))
                             installOrAsk(downloaded)
                         } catch (e: Exception) {
                             com.example.myapplication.Analytics.error("Обновление → скачивание", e)
-                            error = e.message ?: "Не удалось скачать"
+                            error = e.message ?: AppConfig.text("update.error", "Не удалось скачать")
                             progress = null
                         }
                     }
                 }
-            ) { Text(if (f != null) "Установить" else if (progress != null) "Скачиваем…" else "Обновить") }
+            ) { Text(if (f != null) AppConfig.text("update.install", "Установить") else if (progress != null) AppConfig.text("update.downloading", "Скачиваем…") else AppConfig.text("update.update", "Обновить")) }
         },
         dismissButton = {
-            if (progress == null || file != null) TextButton(onClick = onLater) { Text("Позже") }
+            if (progress == null || file != null) TextButton(onClick = onLater) { Text(AppConfig.text("update.later", "Позже")) }
         }
     )
 }

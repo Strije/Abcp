@@ -31,6 +31,8 @@ class App : Application() {
         com.example.myapplication.server.ServerAddress.init(this) // адрес сервера можно сменить страницей avtodrug92.ru/api
         AppConfig.init(this) // контакты, часы, объявление, переключатели — с сервера, без выпуска версии
         runCatching { com.example.myapplication.abcp.ensureNotificationChannels(this) }
+        // Раз в сутки проверяем обновление и показываем уведомление (direct; RuStore обновляет сам)
+        com.example.myapplication.server.UpdateCheck.schedule(this)
         // RuStore Push SDK требует инициализации именно здесь. Нет ID проекта — работаем без push.
         if (BuildConfig.RUSTORE_PROJECT_ID.isNotBlank()) {
             runCatching { RuStorePushClient.init(application = this, projectId = BuildConfig.RUSTORE_PROJECT_ID) }
