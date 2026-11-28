@@ -199,7 +199,17 @@ data class OrderChoice(
     val addressId: String,
     val officeId: String?,
     val date: String?,
-    val comment: String
+    val comment: String,
+    /** Галочка «разрешить проверку менеджером»: уходит заметкой в заказ (и полем API, если включён siteFields). */
+    val allowCheckingManager: Boolean = false,
+    /** Галочка согласия с условиями: заметка в заказ (и additionalOrderTermsAccepted при siteFields). */
+    val termsAccepted: Boolean = false,
+    /**
+     * Передавать ли поля сайта allow_checking_manager / additionalOrderTermsAccepted прямо в basket/order.
+     * В публичном API ABCP они не описаны — по умолчанию выключено, включается настройкой checkout.site_fields
+     * только после проверки, что ABCP их принимает.
+     */
+    val passSiteFields: Boolean = false
 )
 
 open class AbcpException(message: String) : Exception(message)
@@ -662,6 +672,12 @@ class AbcpShop(private val session: SessionManager) {
             c.officeId?.let { put("shipmentOffice", it) }
             c.date?.let { put("shipmentDate", it) }
             if (c.comment.isNotBlank()) put("comment", c.comment)
+            // Поля формы сайта. В документации basket/order их нет: включаются только настройкой
+            // checkout.site_fields=on — после проверки, что ABCP их принимает, иначе заказ может не пройти.
+            if (c.passSiteFields) {
+                put("allow_checking_manager", if (c.allowCheckingManager) "1" else "0")
+                if (c.termsAccepted) put("additionalOrderTermsAccepted", "on")
+            }
         }
         val r = call(retry = false) { api.basketOrder(fields) }.asJsonObjectOrNull()
             ?: throw AbcpException("Пустой ответ при оформлении заказа")

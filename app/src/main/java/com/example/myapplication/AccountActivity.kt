@@ -45,7 +45,7 @@ class AccountActivity : ComponentActivity() {
             AvtodrugTheme {
                 var restoreMode by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_RESTORE, false)) }
                 var prefill by rememberSaveable { mutableStateOf(intent.getStringExtra(EXTRA_LOGIN).orEmpty()) }
-                Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(if (restoreMode) "Восстановление пароля" else "Регистрация") }) }) { p ->
+                Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text(if (restoreMode) "account.restore_title" else "account.register_title", if (restoreMode) "Восстановление пароля" else "Регистрация")) }) }) { p ->
                     Column(
                         Modifier.padding(p).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -150,11 +150,11 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
 
     if (done) {
         if (needsActivation) {
-            Text("Аккаунт создан.", style = MaterialTheme.typography.titleMedium)
-            Text("Мы отправили код подтверждения — подтвердите номер или почту, затем войдите.")
+            Text(AppConfig.text("account.created", "Аккаунт создан."), style = MaterialTheme.typography.titleMedium)
+            Text(AppConfig.text("account.created_hint", "Мы отправили код. Подтвердите телефон или почту и войдите."))
         } else {
-            Text("Готово! Аккаунт создан.", style = MaterialTheme.typography.titleMedium)
-            Text("Сейчас войдём с номером телефона и паролем, который вы указали.")
+            Text(AppConfig.text("account.done", "Готово! Аккаунт создан."), style = MaterialTheme.typography.titleMedium)
+            Text(AppConfig.text("account.done_hint", "Сейчас войдёте с номером телефона и паролем."))
         }
         // Обычно сюда не доходим (ко входу уходим сами); кнопка — на случай, если экран восстановлен системой
         Button(
@@ -165,24 +165,24 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
     }
 
     val next = KeyboardOptions(imeAction = ImeAction.Next)
-    OutlinedTextField(name, { name = it }, label = { Text("Имя") }, singleLine = true, keyboardOptions = next, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(surname, { surname = it }, label = { Text("Фамилия") }, singleLine = true, keyboardOptions = next, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(name, { name = it }, label = { Text(AppConfig.text("account.name", "Имя")) }, singleLine = true, keyboardOptions = next, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(surname, { surname = it }, label = { Text(AppConfig.text("account.surname", "Фамилия")) }, singleLine = true, keyboardOptions = next, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(
         phone, { phone = com.example.myapplication.ui.phoneDigits(it) },
-        label = { Text("Мобильный телефон") }, placeholder = { Text("(978) 123-45-67") },
+        label = { Text(AppConfig.text("account.phone", "Мобильный телефон")) }, placeholder = { Text("(978) 123-45-67") },
         prefix = { Text("+7 ") },
         visualTransformation = com.example.myapplication.ui.RuPhoneMask,
-        supportingText = { if (phone.isNotEmpty() && phone.length < 10) Text("Ещё ${10 - phone.length} цифр") },
+        supportingText = { if (phone.isNotEmpty() && phone.length < 10) Text(AppConfig.text("account.phone_left", "Ещё {0} цифр", 10 - phone.length)) },
         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth()
     )
     OutlinedTextField(
-        email, { email = it }, label = { Text("Email (необязательно)") }, singleLine = true,
+        email, { email = it }, label = { Text(AppConfig.text("account.email", "Email (необязательно)")) }, singleLine = true,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth()
     )
     PasswordField(pass, { pass = it }, "Пароль", onDone = { submit() })
-    Text("Ваш магазин", style = MaterialTheme.typography.titleSmall)
+    Text(AppConfig.text("account.store", "Ваш магазин"), style = MaterialTheme.typography.titleSmall)
     StoreInfo.stores.forEach { s ->
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             RadioButton(selected = office == s.abcpOfficeId, onClick = { office = s.abcpOfficeId })
@@ -194,8 +194,8 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         // Аккаунт уже есть — вместо дубля предлагаем войти или вспомнить пароль
         val login = normalizeMobile(phone) ?: email.trim()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = { onDone(login, null) }, modifier = Modifier.weight(1f)) { Text("Войти") }
-            OutlinedButton(onClick = { onRestore(login) }, modifier = Modifier.weight(1f)) { Text("Напомнить пароль") }
+            Button(onClick = { onDone(login, null) }, modifier = Modifier.weight(1f)) { Text(AppConfig.text("account.login", "Войти")) }
+            OutlinedButton(onClick = { onRestore(login) }, modifier = Modifier.weight(1f)) { Text(AppConfig.text("account.remind", "Восстановить пароль")) }
         }
     }
     Button(
@@ -266,21 +266,21 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
     }
 
     if (done) {
-        Text("Пароль изменён.", style = MaterialTheme.typography.titleMedium)
-        Button(onClick = { onDone(normalizeMobile(login) ?: login.trim()) }, modifier = Modifier.fillMaxWidth()) { Text("Ко входу") }
+        Text(AppConfig.text("account.password_changed", "Пароль изменён."), style = MaterialTheme.typography.titleMedium)
+        Button(onClick = { onDone(normalizeMobile(login) ?: login.trim()) }, modifier = Modifier.fillMaxWidth()) { Text(AppConfig.text("account.to_login", "Вернуться ко входу")) }
         return
     }
 
-    Text("Укажите телефон или email. На телефон придёт код в SMS, на email — письмо со ссылкой.")
+    Text(AppConfig.text("account.restore_hint", "Укажите телефон или email. На телефон придёт код в SMS, на email — письмо со ссылкой."))
     OutlinedTextField(
-        login, { login = it }, label = { Text("Телефон или email") }, singleLine = true, enabled = !codeSent,
+        login, { login = it }, label = { Text(AppConfig.text("account.login_label", "Телефон или email")) }, singleLine = true, enabled = !codeSent,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { submit() }),
         modifier = Modifier.fillMaxWidth()
     )
     if (codeSent) {
         OutlinedTextField(
-            code, { code = it }, label = { Text("Код из SMS") }, singleLine = true,
+            code, { code = it }, label = { Text(AppConfig.text("account.code", "Код из SMS")) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth()
         )
@@ -289,7 +289,7 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
     info?.let { Text(it) }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (notFound) OutlinedButton(onClick = { onRegister(login.trim()) }, modifier = Modifier.fillMaxWidth()) {
-        Text("Зарегистрироваться с этим номером")
+        Text(AppConfig.text("account.register_this", "Зарегистрироваться с этим номером"))
     }
     Button(
         enabled = !busy,
@@ -319,7 +319,7 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
         // Последнее поле формы: «Готово» на клавиатуре отправляет форму
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
-        trailingIcon = { TextButton(onClick = { visible = !visible }) { Text(if (visible) "Скрыть" else "Показать") } },
+        trailingIcon = { TextButton(onClick = { visible = !visible }) { Text(AppConfig.text(if (visible) "account.hide" else "account.show", if (visible) "Скрыть" else "Показать")) } },
         supportingText = {
             fun mark(ok: Boolean, t: String) = (if (ok) "✓ " else "○ ") + t
             Text(

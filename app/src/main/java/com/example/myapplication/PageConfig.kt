@@ -15,6 +15,7 @@ package com.example.myapplication
  *   stores.1.address=ул. Хрусталёва, 111    stores.1.phone=+79782195625    stores.1.office_id=27993
  *   city=Севастополь   chat_url=https://…   max_url=https://…
  *   flags.brand_autopick=off
+ *   texts.home.search_hint=Артикул, VIN или госномер   (ключи текстов — как в /v1/app-config)
  * Строка server=https://… — адрес сервера, её разбирает ServerAddress (и проверяет подпись сервера).
  */
 private val PAGE_LINE = Regex("^\\s*([A-Za-z0-9_.]+)\\s*=\\s*(.*)$")
@@ -25,7 +26,8 @@ private val PAGE_KEYS = setOf(
 private val PAGE_KEY_PATTERNS = listOf(
     Regex("^hours\\.week\\.[1-7]$"),
     Regex("^stores\\.[1-6]\\.(name|address|phone|office_id)$"),
-    Regex("^flags\\.[a-z0-9_]{1,40}$")
+    Regex("^flags\\.[a-z0-9_]{1,40}$"),
+    Regex("^texts\\.[a-z0-9_.]{1,60}$")
 )
 
 private fun isPageKey(key: String) = key in PAGE_KEYS || PAGE_KEY_PATTERNS.any { it.matches(key) }
@@ -133,6 +135,10 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
         }
     }
 
+    // Тексты экранов: строка «texts.ключ=значение» на странице важнее серверной и зашитой в приложение
+    val texts = base.texts.toMutableMap()
+    page.forEach { (k, v) -> if (k.startsWith("texts.") && v.isNotBlank()) texts[k.removePrefix("texts.")] = v.take(500) }
+
     val noticeLink = page["notice.link"] ?: page["notice_link"]
     return base.copy(
         minVersion = page["min_version"]?.trim()?.toIntOrNull()?.takeIf { it >= 0 } ?: base.minVersion,
@@ -151,6 +157,7 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
         city = page["city"]?.takeIf { it.isNotBlank() } ?: base.city,
         chatUrl = https("chat_url") ?: base.chatUrl,
         maxUrl = https("max_url") ?: base.maxUrl,
-        flags = flags
+        flags = flags,
+        texts = texts
     )
 }

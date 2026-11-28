@@ -1,5 +1,7 @@
 package com.example.myapplication.push
 
+import com.example.myapplication.AppConfig
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -144,7 +146,7 @@ fun NotificationSetupScreen() {
     var testSent by remember { mutableStateOf(false) }
 
     Scaffold(topBar = {
-        TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text("Уведомления вовремя") })
+        TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("notif.title", "Уведомления вовремя")) })
     }) { pad ->
         Column(
             Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -156,30 +158,30 @@ fun NotificationSetupScreen() {
                 style = MaterialTheme.typography.bodyMedium
             )
 
-            Step(1, "Уведомления разрешены", done = notifOn,
-                text = "Без этого телефон не покажет ни одного уведомления.",
-                action = "Включить") { PhoneMaker.openNotificationSettings(ctx) }
+            Step(1, AppConfig.text("notif.step1_title", "Уведомления разрешены"), done = notifOn,
+                text = AppConfig.text("notif.step1", "Без этого телефон не покажет ни одного уведомления."),
+                action = AppConfig.text("notif.enable", "Включить")) { PhoneMaker.openNotificationSettings(ctx) }
 
-            Step(2, "Работа в фоне без ограничений", done = !restricted,
-                text = "Android не будет «усыплять» Автодруг.",
-                action = "Разрешить") { Analytics.event("battery_hint_allow"); BatteryHint.open(ctx) }
+            Step(2, AppConfig.text("notif.step2_title", "Работа в фоне без ограничений"), done = !restricted,
+                text = AppConfig.text("notif.step2", "Android не будет «усыплять» Автодруг."),
+                action = AppConfig.text("notif.allow", "Разрешить")) { Analytics.event("battery_hint_allow"); BatteryHint.open(ctx) }
 
             PhoneMaker.autostartHint()?.let { hint ->
-                Step(3, "Автозапуск и фон в прошивке", done = null, text = hint, action = "Открыть настройки") {
+                Step(3, AppConfig.text("notif.step3_title", "Автозапуск и фон в прошивке"), done = null, text = hint, action = AppConfig.text("notif.open_settings", "Открыть настройки")) {
                     Analytics.event("notif_setup_autostart", mapOf("maker" to Build.MANUFACTURER))
                     PhoneMaker.openAutostart(ctx)
                 }
             }
 
-            if (rustore) Step(4, "RuStore тоже не усыплять", done = null,
+            if (rustore) Step(4, AppConfig.text("notif.step4_title", "RuStore тоже не усыплять"), done = null,
                 text = "Уведомления приходят через приложение RuStore. Откройте его настройки: «Батарея» → без ограничений, " +
                     "включите автозапуск, если он есть.",
-                action = "Настройки RuStore") { PhoneMaker.openAppDetails(ctx, PhoneMaker.RUSTORE) }
+                action = AppConfig.text("notif.rustore_settings", "Настройки RuStore")) { PhoneMaker.openAppDetails(ctx, PhoneMaker.RUSTORE) }
 
             HorizontalDivider()
-            Text("Проверка", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(AppConfig.text("notif.check", "Проверка уведомлений"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "Нажмите кнопку и заблокируйте экран. Через 20 секунд придёт уведомление — так же, как приходит статус заказа.",
+                AppConfig.text("notif.check_hint", "Нажмите кнопку и заблокируйте экран. Через 20 секунд придёт уведомление — так же, как приходит статус заказа."),
                 style = MaterialTheme.typography.bodySmall
             )
             Button(
@@ -191,23 +193,23 @@ fun NotificationSetupScreen() {
                             AppServer(ctx).pushSelfTest(20)
                             Analytics.event("push_selftest", mapOf("maker" to Build.MANUFACTURER, "model" to Build.MODEL))
                             testSent = true
-                            "Отправим через 20 секунд — заблокируйте экран и ждите."
+                            AppConfig.text("notif.sent", "Отправим через 20 секунд — заблокируйте экран и ждите.")
                         } catch (e: Exception) {
-                            e.message ?: "Не удалось отправить проверку"
+                            e.message ?: AppConfig.text("notif.send_error", "Не удалось отправить проверку")
                         }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(if (testState == "sending") "Отправляем…" else "Прислать проверочное уведомление") }
+            ) { Text(if (testState == "sending") AppConfig.text("notif.sending", "Отправляем…") else AppConfig.text("notif.send_test", "Прислать проверочное уведомление")) }
             testState?.takeIf { it != "sending" }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             // Ответ человека — по нему видно, на каких телефонах push не доходит (AppMetrica: push_selftest_result)
             if (testSent) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Пришло?", Modifier.weight(1f))
-                OutlinedButton(onClick = { report(true, notifOn, restricted); testSent = false; testState = "Отлично, всё настроено 👍" }) { Text("Да") }
+                Text(AppConfig.text("notif.arrived", "Уведомление пришло?"), Modifier.weight(1f))
+                OutlinedButton(onClick = { report(true, notifOn, restricted); testSent = false; testState = AppConfig.text("notif.ok", "Отлично, всё настроено 👍") }) { Text(AppConfig.text("common.yes", "Да")) }
                 OutlinedButton(onClick = {
                     report(false, notifOn, restricted); testSent = false
-                    testState = "Пройдите шаги выше ещё раз. Не помогло — напишите менеджеру в чат, разберёмся."
-                }) { Text("Нет") }
+                    testState = AppConfig.text("notif.failed", "Попробуйте шаги выше ещё раз. Если не помогло — напишите менеджеру.")
+                }) { Text(AppConfig.text("common.no", "Нет")) }
             }
         }
     }

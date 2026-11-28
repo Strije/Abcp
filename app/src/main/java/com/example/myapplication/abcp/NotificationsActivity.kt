@@ -1,5 +1,7 @@
 package com.example.myapplication.abcp
 
+import com.example.myapplication.AppConfig
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -36,15 +38,15 @@ class NotificationsActivity : ComponentActivity() {
                     feed = OrderStatusWatch.feed(this@NotificationsActivity)
                     OrderStatusWatch.markSeen(this@NotificationsActivity)
                 }
-                Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text("Уведомления") }, actions = {
+                Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("notifications.title", "Уведомления")) }, actions = {
                     // Опаздывают или не приходят — настройка под марку телефона и проверка
-                    TextButton(onClick = { startActivity(Intent(this@NotificationsActivity, com.example.myapplication.push.NotificationSetupActivity::class.java)) }) { Text("Настроить") }
+                    TextButton(onClick = { startActivity(Intent(this@NotificationsActivity, com.example.myapplication.push.NotificationSetupActivity::class.java)) }) { Text(AppConfig.text("notifications.setup", "Настроить")) }
                     com.example.myapplication.ui.SearchAction()
                 }) }) { padding ->
                     Box(Modifier.padding(padding).fillMaxSize()) {
                         if (feed.isEmpty()) {
                             Text(
-                                "Пока уведомлений нет. Здесь появятся изменения статусов ваших заказов.",
+                                AppConfig.text("notifications.empty", "Пока пусто. Здесь будут сообщения о статусах заказов."),
                                 Modifier.align(Alignment.Center).padding(24.dp)
                             )
                         } else LazyColumn(
@@ -60,7 +62,7 @@ class NotificationsActivity : ComponentActivity() {
                                 }) {
                                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("Заказ № ${f.order}", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                            Text(AppConfig.text("notifications.order", "Заказ № {0}", f.order), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                             Text(fmt.format(Date(f.time)), style = MaterialTheme.typography.bodySmall)
                                         }
                                         Text(f.title)

@@ -2,6 +2,7 @@ package com.example.myapplication.abcp
 import com.example.myapplication.ui.theme.AvtodrugTheme
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,6 +29,7 @@ import com.example.myapplication.SessionManager
 import com.example.myapplication.defaultShipmentDate
 import com.example.myapplication.pickupEstimate
 import com.example.myapplication.shipmentDateLabel
+import com.example.myapplication.ui.openExternal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -64,6 +66,10 @@ class CheckoutActivity : ComponentActivity() {
                 var address by remember { mutableStateOf<String?>(null) }
                 var date by remember { mutableStateOf<String?>(null) }
                 var comment by remember { mutableStateOf("") }
+                // Согласие с условиями (как на сайте): показывается только если владелец задал текст
+                var terms by rememberSaveable { mutableStateOf(false) }
+                // «Разрешить проверку менеджером» — как галочка на сайте
+                var checkManager by rememberSaveable { mutableStateOf(false) }
                 var reload by remember { mutableIntStateOf(0) }
                 var showItems by remember { mutableStateOf(false) }
                 // Сообщение, которое переживает перечитывание корзины (например, «изменились цены»)
@@ -235,7 +241,7 @@ class CheckoutActivity : ComponentActivity() {
                                 OutlinedTextField(
                                     value = comment,
                                     onValueChange = { comment = it },
-                                    label = { Text("Комментарий к заказу") },
+                                    label = { Text(AppConfig.text("checkout.comment", "Комментарий к заказу")) },
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                     keyboardActions = KeyboardActions(onDone = {
                                         keyboard?.hide()
@@ -244,12 +250,53 @@ class CheckoutActivity : ComponentActivity() {
                                     modifier = Modifier.fillMaxWidth()
                                 )
 
+                                // «Разрешить проверку менеджером» — как галочка на сайте. Пока текста нет («нет»),
+                                // не показываем: включается строкой texts.checkout.check_manager, без релиза.
+                                val checkText = AppConfig.text("checkout.check_manager", "нет").trim()
+                                val showCheck = checkText.lowercase() !in setOf("нет", "off", "-")
+                                if (showCheck) {
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable { checkManager = !checkManager },
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Checkbox(checked = checkManager, onCheckedChange = { checkManager = it })
+                                        Text(checkText, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+
+                                // Поля формы сайта (allow_checking_manager, additionalOrderTermsAccepted) в публичном
+                                // API ABCP не описаны — шлём их только при явно включённой настройке checkout.site_fields.
+                                val passSiteFields = AppConfig.text("checkout.site_fields", "off").equals("on", true)
+
+                                // Галочка согласия — как на сайте. Пока текста нет («нет»), её не показываем:
+                                // включается одной строкой texts.checkout.terms, без выпуска версии.
+                                val termsText = AppConfig.text("checkout.terms", "нет").trim()
+                                val showTerms = termsText.lowercase() !in setOf("нет", "off", "-")
+                                if (showTerms) {
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable { terms = !terms },
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Checkbox(checked = terms, onCheckedChange = { terms = it })
+                                        Text(termsText, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    val termsUrl = AppConfig.text("checkout.terms.url", "https://avtodrug92.ru/dogovor-oferta")
+                                    if (termsUrl.startsWith("https://")) TextButton(onClick = {
+                                        openExternal(this@CheckoutActivity, Intent(Intent.ACTION_VIEW, Uri.parse(termsUrl)))
+                                    }) { Text(AppConfig.text("checkout.terms.link_text", "Договор оферты")) }
+                                }
+
                                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
                                 Button(
                                     enabled = missing == null && !sending,
                                     modifier = Modifier.fillMaxWidth(),
                                     onClick = {
+                                        // Согласие не отмечено — заказ не отправляем (галочка включается настройкой)
+                                        if (showTerms && !terms) {
+                                            error = "Поставьте галочку согласия с условиями"
+                                            return@Button
+                                        }
                                         // Второе нажатие, пока летит первое, создало бы второй заказ
                                         if (sending) return@Button
                                         sending = true
@@ -260,7 +307,10 @@ class CheckoutActivity : ComponentActivity() {
                                             addressId = if (pickup) "0" else address.orEmpty(),
                                             officeId = if (pickup) office else null,
                                             date = date,
-                                            comment = comment
+                                            comment = comment,
+                                            allowCheckingManager = showCheck && checkManager,
+                                            termsAccepted = showTerms && terms,
+                                            passSiteFields = passSiteFields
                                         )
                                         val sent = basket
                                         val sentItems = ecomItems()
@@ -277,7 +327,13 @@ class CheckoutActivity : ComponentActivity() {
                                                 val app = applicationContext
                                                 kotlinx.coroutines.GlobalScope.launch {
                                                     numbers.forEach { n ->
-                                                        runCatching { com.example.myapplication.server.AppServer(app).markOrderFromApp(n) }
+                                                        runCatching {
+                                                            com.example.myapplication.server.AppServer(app).markOrderFromApp(
+                                                                n,
+                                                                checking = showCheck && checkManager,
+                                                                terms = showTerms && terms
+                                                            )
+                                                        }
                                                     }
                                                 }
                                                 com.example.myapplication.Analytics.event("order_placed", mapOf("positions" to sent.size))
@@ -343,7 +399,7 @@ class CheckoutActivity : ComponentActivity() {
                                             }
                                         }
                                     }
-                                ) { Text(if (sending) "Отправляем…" else missing ?: "Подтвердить заказ") }
+                                ) { Text(if (sending) AppConfig.text("checkout.sending", "Отправляем…") else missing ?: AppConfig.text("checkout.submit", "Подтвердить заказ")) }
                             }
                         }
                     }

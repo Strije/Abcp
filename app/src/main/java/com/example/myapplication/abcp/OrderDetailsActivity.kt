@@ -1,4 +1,6 @@
 package com.example.myapplication.abcp
+
+import com.example.myapplication.AppConfig
 import com.example.myapplication.ui.theme.AvtodrugTheme
 
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -122,7 +124,7 @@ class OrderDetailsActivity : ComponentActivity() {
                 // Вернулись с оплаты — долг и статусы могли измениться
                 com.example.myapplication.ui.OnResume { reload++ }
 
-                Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text("Заказ № $orderNumber") }, actions = {
+                Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("order.title", "Заказ № {0}", orderNumber)) }, actions = {
                     // Вопрос по заказу — сразу менеджеру, не возвращаясь на главную
                     IconButton(onClick = { com.example.myapplication.ui.openChat(ctx) }) {
                         Icon(Icons.AutoMirrored.Filled.Send, "Написать менеджеру")
@@ -229,7 +231,7 @@ class OrderDetailsActivity : ComponentActivity() {
                 toCancel?.let { p ->
                     AlertDialog(
                         onDismissRequest = { toCancel = null },
-                        title = { Text("Отменить позицию?") },
+                        title = { Text(AppConfig.text("order.cancel_title", "Отменить позицию?")) },
                         text = {
                             Text(
                                 "${p.brand.orEmpty()} ${p.number.orEmpty()}\n${p.description.orEmpty()}\n\n" +
@@ -259,9 +261,9 @@ class OrderDetailsActivity : ComponentActivity() {
                                         cancelling = false
                                     }
                                 }
-                            }) { Text("Отменить позицию") }
+                            }) { Text(AppConfig.text("order.cancel", "Отменить позицию")) }
                         },
-                        dismissButton = { TextButton(onClick = { toCancel = null }) { Text("Не отменять") } }
+                        dismissButton = { TextButton(onClick = { toCancel = null }) { Text(AppConfig.text("order.keep", "Не отменять")) } }
                     )
                 }
             }
@@ -324,14 +326,14 @@ private fun OrderDetailsContent(
                     // (телефон 13.11, заказ из 9 позиций). Тогда пишем статус самой «отстающей» позиции.
                     val partlyReady = stage.stage in 1..3 && stage.ready > 0
                     StatusButton(
-                        if (partlyReady) stage.lead ?: "Заказ в работе"
-                        else details.status?.takeIf { it.isNotBlank() } ?: stage.lead ?: "Заказ в работе",
+                        if (partlyReady) stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе")
+                        else details.status?.takeIf { it.isNotBlank() } ?: stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе"),
                         if (partlyReady) null else details.statusColor
                     ) { onStatus(null) }
                     if (stage.stage == 0) {
                         // Весь заказ в отказе или возврате — шкала этапов ни к чему
                         Text(
-                            lead.hint.ifBlank { "Заказ отменён. Если это ошибка — напишите нам в чат." },
+                            lead.hint.ifBlank { AppConfig.text("order.cancelled", "Заказ отменён. Если это ошибка — напишите нам в чат.") },
                             color = MaterialTheme.colorScheme.error
                         )
                     } else {
@@ -378,32 +380,32 @@ private fun OrderDetailsContent(
                             else -> null
                         } ?: officeRaw
                     val addr = details.deliveryAddress?.takeIf { it.isNotBlank() }
-                    (office ?: addr)?.let { InfoLine(if (office != null) "Где забрать" else "Доставка", it) }
+                    (office ?: addr)?.let { InfoLine(if (office != null) AppConfig.text("order.pickup", "Где забрать") else AppConfig.text("order.delivery", "Доставка"), it) }
                     // Дата, которую клиент сам выбрал при оформлении. У завершённого заказа она уже ни о чём
                     if (stage.stage in 1 until stages.size) details.shipmentDate?.trim()?.take(10)
                         ?.let { com.example.myapplication.shipmentDateLabel(it, System.currentTimeMillis()) }
                         ?.let { InfoLine(if (office != null) "Вы планировали приехать" else "Вы выбрали дату", it) }
-                    details.paymentType?.takeIf { it.isNotBlank() }?.let { InfoLine("Оплата", it) }
+                    details.paymentType?.takeIf { it.isNotBlank() }?.let { InfoLine(AppConfig.text("order.payment", "Оплата"), it) }
                     details.comment?.takeIf { it.isNotBlank() }?.let { InfoLine("Ваш комментарий", it) }
                     Row(verticalAlignment = Alignment.Bottom) {
                         val sum = parseAbcpNumber(details.sum)
                         val debt = parseAbcpNumber(details.debt)
                         Column(Modifier.weight(1f)) {
-                            Text("Сумма", style = MaterialTheme.typography.bodySmall)
+                            Text(AppConfig.text("order.sum", "Сумма"), style = MaterialTheme.typography.bodySmall)
                             Text(details.sum?.let { formatRub(sum) }.orEmpty(), fontWeight = FontWeight.Bold)
                         }
                         if (debt > 0) {
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("К оплате", style = MaterialTheme.typography.bodySmall)
+                                Text(AppConfig.text("order.to_pay", "К оплате"), style = MaterialTheme.typography.bodySmall)
                                 Text(formatRub(debt), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                             }
                             if (onPay != null) {
                                 Spacer(Modifier.width(12.dp))
-                                Button(onClick = onPay, enabled = !payInProgress) { Text("Оплатить") }
+                                Button(onClick = onPay, enabled = !payInProgress) { Text(AppConfig.text("order.pay", "Оплатить")) }
                             }
                         } else if (!details.debt.isNullOrBlank() && sum > 0 && stage.stage != 0) {
                             // Долг 0 пишем, только если ABCP его прислал: без поля «Оплачен» было бы догадкой
-                            Text("Оплачен", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(AppConfig.text("order.paid", "Оплачен"), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -425,8 +427,8 @@ private fun OrderDetailsContent(
                 )
             }
         }
-        item { Text("Позиции (${positions.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-        if (positions.isEmpty()) item { Text("Позиции отсутствуют") }
+        item { Text(AppConfig.text("order.positions", "Позиции ({0})", positions.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+        if (positions.isEmpty()) item { Text(AppConfig.text("order.no_positions", "Позиции отсутствуют")) }
         items(positions) { p ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -439,7 +441,7 @@ private fun OrderDetailsContent(
                     p.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     val qty = p.quantity ?: p.quantityOrdered ?: "-"
                     val price = (p.priceInSiteCurrency ?: p.price)?.let(::parseAbcpNumber)?.takeIf { it > 0 }
-                    Text("$qty шт." + (price?.let { " × ${formatRub(it)}" } ?: ""))
+                    Text(AppConfig.text("order.qty", "{0} шт.", qty) + (price?.let { " × ${formatRub(it)}" } ?: ""))
                     // Поставщик подтвердил меньше, чем заказано. Ноль не считаем: до подтверждения там может быть пусто
                     val confirmed = wholeQuantity(p.quantity)
                     val ordered = wholeQuantity(p.quantityOrdered)
@@ -452,7 +454,7 @@ private fun OrderDetailsContent(
                         // Нажатие — что значит статус и как он менялся
                         StatusButton(s, p.statusColor) { onStatus(p) }
                         statusDateText(p.statusDate).takeIf { it.isNotEmpty() }?.let {
-                            Text("с $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(AppConfig.text("order.from", "с {0}", it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     // В заказе из нескольких позиций у каждой свой срок — без него не понять, что и когда приедет.
@@ -467,20 +469,20 @@ private fun OrderDetailsContent(
                         }
                     }
                     p.comment?.takeIf { it.isNotBlank() }?.let {
-                        Text("Ваш комментарий: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(AppConfig.text("order.comment", "Ваш комментарий: {0}", it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     p.commentAnswer?.takeIf { it.isNotBlank() }?.let {
-                        Text("Ответ менеджера: $it", style = MaterialTheme.typography.bodySmall)
+                        Text(AppConfig.text("order.comment_answer", "Ответ менеджера: {0}", it), style = MaterialTheme.typography.bodySmall)
                     }
                     Row {
                         // Та же деталь ещё раз — сразу к ценам по номеру
                         if (!p.number.isNullOrBlank()) TextButton(onClick = { onBuyAgain(p) }, contentPadding = PaddingValues(0.dp)) {
-                            Text("Купить ещё")
+                            Text(AppConfig.text("order.buy_more", "Купить ещё"))
                         }
                         Spacer(Modifier.weight(1f))
                         if (canCancel(p)) {
                             TextButton(onClick = { onCancel(p) }, enabled = !cancelling, contentPadding = PaddingValues(0.dp)) {
-                                Text("Отменить позицию", color = MaterialTheme.colorScheme.error)
+                                Text(AppConfig.text("order.cancel", "Отменить позицию"), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -497,11 +499,11 @@ private fun RepeatOrderDialog(lines: List<RepeatLine>, onDismiss: () -> Unit, on
     var checked by remember { mutableStateOf(lines.indices.filter { lines[it].offer != null }.toSet()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Повторить заказ") },
+        title = { Text(AppConfig.text("order.repeat_title", "Повторить заказ")) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
-                    Text("Цены и сроки — сегодняшние. Снимите галочку с того, что не нужно.",
+                    Text(AppConfig.text("order.repeat_note", "Цены и сроки актуальны на сегодня. Снимите галочки с ненужных позиций."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 items(lines.size) { i ->
@@ -537,10 +539,10 @@ private fun RepeatOrderDialog(lines: List<RepeatLine>, onDismiss: () -> Unit, on
         confirmButton = {
             val chosen = checked.sorted().map { lines[it] }
             Button(enabled = chosen.isNotEmpty(), onClick = { onConfirm(chosen) }) {
-                Text("В корзину (${chosen.size}) · ${formatRub(chosen.sumOf { it.offer!!.price * it.qty })}")
+                Text(AppConfig.text("order.to_cart", "В корзину ({0}) · {1}", chosen.size, formatRub(chosen.sumOf { it.offer!!.price * it.qty })))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(AppConfig.text("common.cancel", "Отмена")) } }
     )
 }
 
@@ -692,7 +694,7 @@ private fun StatusSheet(
     val stage = orderStage(orderStatuses(details), serverStatuses)
     val stages = history?.stages ?: DEFAULT_STAGES
     val name = if (position != null) position.status.orEmpty()
-        else details.status?.takeIf { it.isNotBlank() } ?: stage.lead ?: "Заказ в работе"
+        else details.status?.takeIf { it.isNotBlank() } ?: stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе")
     val info = statusInfo(if (position != null) position.status else stage.lead ?: details.status, serverStatuses)
     // Менеджер нужен, когда от клиента что-то ждут или что-то пошло не так
     val needChat = if (position != null) info.kind == KIND_ACTION || info.kind == KIND_WARN || info.kind == KIND_STOP
@@ -728,10 +730,10 @@ private fun StatusSheet(
             if (position == null) orderWarnings(stage).forEach { w ->
                 Text(w, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
-            if (needChat) Button(onClick = onChat, modifier = Modifier.fillMaxWidth()) { Text("Написать менеджеру") }
+            if (needChat) Button(onClick = onChat, modifier = Modifier.fillMaxWidth()) { Text(AppConfig.text("order.chat", "Написать менеджеру")) }
 
             HorizontalDivider()
-            Text("История", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(AppConfig.text("order.history", "История"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             shown.forEach { p ->
                 if (position == null) {
                     // В истории заказа шаги сгруппированы по позициям

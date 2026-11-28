@@ -196,7 +196,7 @@ fun LoginScreen(
         OutlinedTextField(
             value = login,
             onValueChange = { login = it },
-            label = { Text("Телефон или email") },
+            label = { Text(AppConfig.text("login.login_label", "Телефон или email")) },
             singleLine = true,
             enabled = !loading,
             keyboardOptions = KeyboardOptions(
@@ -210,14 +210,14 @@ fun LoginScreen(
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            label = { Text("Пароль") },
+            label = { Text(AppConfig.text("login.password", "Пароль")) },
             singleLine = true,
             enabled = !loading,
             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             trailingIcon = {
-                TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Скрыть" else "Показать") }
+                TextButton(onClick = { showPassword = !showPassword }) { Text(AppConfig.text(if (showPassword) "login.hide" else "login.show", if (showPassword) "Скрыть" else "Показать")) }
             },
             modifier = Modifier.fillMaxWidth()
         )
@@ -240,9 +240,9 @@ fun LoginScreen(
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(12.dp))
-                Text("Вход…")
+                Text(AppConfig.text("login.entering", "Вход…"))
             } else {
-                Text("Войти")
+                Text(AppConfig.text("login.enter", "Войти"))
             }
         }
 
@@ -266,14 +266,14 @@ fun LoginScreen(
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = {
                 account.launch(android.content.Intent(ctx, AccountActivity::class.java))
-            }) { Text("Регистрация") }
+            }) { Text(AppConfig.text("login.register", "Регистрация")) }
             TextButton(onClick = {
                 account.launch(
                     android.content.Intent(ctx, AccountActivity::class.java)
                         .putExtra(AccountActivity.EXTRA_RESTORE, true)
                         .putExtra(AccountActivity.EXTRA_LOGIN, login.trim())
                 )
-            }) { Text("Забыли пароль?") }
+            }) { Text(AppConfig.text("login.forgot", "Забыли пароль?")) }
         }
         OutlinedButton(
             onClick = {
@@ -284,7 +284,7 @@ fun LoginScreen(
                 (ctx as? android.app.Activity)?.finish()
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Смотреть каталог без входа") }
+        ) { Text(AppConfig.text("login.guest", "Смотреть каталог без входа")) }
     }
 }
 

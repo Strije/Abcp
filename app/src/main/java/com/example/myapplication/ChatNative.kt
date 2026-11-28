@@ -174,10 +174,10 @@ fun NativeChat(modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val left = CHAT_MAX_LEN - input.length
                 val counter: (@Composable () -> Unit)? =
-                    if (left < CHAT_COUNTER_FROM) { { Text("Осталось символов: $left") } } else null
+                    if (left < CHAT_COUNTER_FROM) { { Text(AppConfig.text("chat.counter", "Осталось символов: {0}", left)) } } else null
                 OutlinedTextField(
                     value = input, onValueChange = { input = clipChatText(it) },
-                    placeholder = { Text("Сообщение") }, maxLines = 5, supportingText = counter,
+                    placeholder = { Text(AppConfig.text("chat.placeholder", "Сообщение")) }, maxLines = 5, supportingText = counter,
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.weight(1f)
                 )
                 IconButton(enabled = input.isNotBlank() && pending == null, onClick = { val t = input.trim(); input = ""; send(t) }) {

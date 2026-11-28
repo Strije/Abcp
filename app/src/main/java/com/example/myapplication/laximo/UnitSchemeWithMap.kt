@@ -1,5 +1,7 @@
 package com.example.myapplication.laximo
 
+import com.example.myapplication.AppConfig
+
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -308,12 +310,12 @@ fun UnitSchemeWithMap(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // Подложка всегда белая — цвет текста задаём сами, а не из темы
-                Text("Не удалось загрузить схему", color = Color(0xFF1B1F27))
+                Text(AppConfig.text("laximo.scheme_error", "Не удалось загрузить схему"), color = Color(0xFF1B1F27))
                 Button(onClick = {
                     imageFailed = false
                     imageLoading = true
                     retry++
-                }) { Text("Повторить") }
+                }) { Text(AppConfig.text("common.retry", "Повторить")) }
             }
         }
     }

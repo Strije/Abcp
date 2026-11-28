@@ -198,7 +198,7 @@ class MainShellActivity : ComponentActivity() {
                                 }
                             )
                             HomeTab.Search -> SearchScreen()
-                            HomeTab.Garage -> if (guest) LoginPrompt("Гараж", toLogin) else GarageScreen()
+                            HomeTab.Garage -> if (guest) LoginPrompt(AppConfig.text("home.garage", "Гараж"), toLogin) else GarageScreen()
                             HomeTab.Orders -> if (guest) LoginPrompt("Заказы", toLogin) else OrdersScreen()
                             HomeTab.Cart -> if (guest) LoginPrompt("Корзина", toLogin) else CartScreen(visits)
                         } }
@@ -278,16 +278,16 @@ private fun HomeScreen(
             val first = userName?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() }
             Column(Modifier.weight(1f)) {
                 if (first != null) {
-                    Text("Здравствуйте,", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(AppConfig.text("home.greeting", "Здравствуйте!"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         "$first!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                         maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 } else {
-                    Text("Здравствуйте!", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(AppConfig.text("home.greeting", "Здравствуйте!"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
-            if (guest) TextButton(onClick = onLogin) { Text("Войти") }
+            if (guest) TextButton(onClick = onLogin) { Text(AppConfig.text("home.login", "Войти")) }
             if (!guest) IconButton(onClick = { ctx.startActivity(Intent(ctx, NotificationsActivity::class.java)) }) {
                 BadgedBox(badge = { if (unread > 0) Badge { Text(unread.toString()) } }) {
                     Icon(Icons.Default.Notifications, "Уведомления")
@@ -305,7 +305,7 @@ private fun HomeScreen(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Артикул, VIN или госномер") },
+            placeholder = { Text(AppConfig.text("home.search_hint", "Артикул, VIN или госномер")) },
             leadingIcon = { Icon(Icons.Default.Search, null) },
             singleLine = true,
             shape = MaterialTheme.shapes.large,
@@ -339,8 +339,8 @@ private fun HomeScreen(
                     modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
                 ) { onOpenTab(HomeTab.Orders) }
                 Tile(
-                    title = "Пополнить",
-                    subtitle = "Оплата картой или СБП",
+                    title = AppConfig.text("home.topup", "Пополнить"),
+                    subtitle = AppConfig.text("home.topup_sub", "Оплата картой или СБП"),
                     icon = Icons.Default.Add,
                     accent = true,
                     modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
@@ -351,19 +351,35 @@ private fun HomeScreen(
         // Высота ряда — по самой высокой плитке: при жёсткой высоте у «Спросить менеджера» (заголовок в две строки)
         // обрезалась подпись, а при крупном шрифте — и заголовок (телефон 13.11)
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile("Подбор по авто", "VIN · кузов · госномер", Icons.Default.Search, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 110.dp)) {
+            Tile(
+                AppConfig.text("home.tile.vin.title", "Подбор по авто"),
+                AppConfig.text("home.tile.vin.sub", "VIN · кузов · госномер"),
+                Icons.Default.Search, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 110.dp)
+            ) {
                 ctx.startActivity(Intent(ctx, VinSearchActivity::class.java))
             }
-            Tile("Спросить менеджера", "Подберём по VIN или фото", Icons.Default.Send, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 110.dp)) {
+            Tile(
+                AppConfig.text("home.tile.chat.title", "Спросить менеджера"),
+                AppConfig.text("home.tile.chat.sub", "Подберём по VIN или фото"),
+                Icons.Default.Send, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 110.dp)
+            ) {
                 ctx.startActivity(Intent(ctx, ChatActivity::class.java))
             }
         }
         Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile("Мои заказы", "Статусы и долг", Icons.Default.List, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp)) { onOpenTab(HomeTab.Orders) }
-            Tile("Корзина", if (CartState.count > 0) "${CartState.count} поз." else "Пусто", Icons.Default.ShoppingCart, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp)) { onOpenTab(HomeTab.Cart) }
+            Tile(
+                AppConfig.text("home.tile.orders.title", "Мои заказы"),
+                AppConfig.text("home.tile.orders.sub", "Статусы и долг"),
+                Icons.Default.List, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp)
+            ) { onOpenTab(HomeTab.Orders) }
+            Tile(
+                AppConfig.text("home.tile.cart.title", "Корзина"),
+                if (CartState.count > 0) "${CartState.count} поз." else "Пусто",
+                Icons.Default.ShoppingCart, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp)
+            ) { onOpenTab(HomeTab.Cart) }
         }
 
-        Text("Наши магазины · ${StoreInfo.city}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("${AppConfig.text("home.stores.title", "Наши магазины")} · ${StoreInfo.city}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(StoreInfo.hours, style = MaterialTheme.typography.bodySmall)
         StoreInfo.stores.forEach { s -> StoreCard(s) }
         Spacer(Modifier.height(8.dp))
@@ -378,7 +394,7 @@ private fun HomeScreen(
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(server.topupLink(amount))))
                 } catch (e: Exception) {
                     com.example.myapplication.Analytics.error("Главная → пополнение", e)
-                    android.widget.Toast.makeText(ctx, e.message ?: "Не удалось получить ссылку", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(ctx, e.message ?: AppConfig.text("home.link_error", "Не удалось получить ссылку"), android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -391,23 +407,23 @@ private fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(user?.name ?: "Профиль", style = MaterialTheme.typography.titleLarge)
-                user?.mobile?.let { Text("Телефон: $it") }
+                user?.mobile?.let { Text(AppConfig.text("profile.phone", "Телефон: {0}", it)) }
                 user?.email?.let { Text("Email: $it") }
-                user?.organization?.takeIf { it.isNotBlank() }?.let { Text("Организация: $it") }
+                user?.organization?.takeIf { it.isNotBlank() }?.let { Text(AppConfig.text("profile.org", "Организация: {0}", it)) }
                 Spacer(Modifier.height(12.dp))
-                TextButton(onClick = { ctx.startActivity(Intent(ctx, OnboardingActivity::class.java)) }) { Text("Как пользоваться") }
+                TextButton(onClick = { ctx.startActivity(Intent(ctx, OnboardingActivity::class.java)) }) { Text(AppConfig.text("profile.how_to", "Как пользоваться")) }
                 TextButton(onClick = { ctx.startActivity(Intent(ctx, com.example.myapplication.push.NotificationSetupActivity::class.java)) }) {
-                    Text("Уведомления приходят вовремя?")
+                    Text(AppConfig.text("profile.notifications", "Уведомления приходят вовремя?"))
                 }
                 TextButton(onClick = {
                     com.example.myapplication.ui.openExternal(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(DATA_PROTECTION_URL)))
-                }) { Text("Политика обработки данных") }
+                }) { Text(AppConfig.text("profile.privacy", "Политика обработки данных")) }
                 AppVersionRow(onCheckUpdate)
                 Text("Значки поставщиков: Font Awesome Free (CC BY 4.0, SIL OFL 1.1)",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 Spacer(Modifier.height(8.dp))
                 // В самом конце и с подтверждением — чтобы не выйти случайным нажатием
-                OutlinedButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) { Text("Выйти") }
+                OutlinedButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) { Text(AppConfig.text("profile.logout", "Выйти")) }
             }
         }
     }
@@ -415,12 +431,12 @@ private fun HomeScreen(
     if (confirmLogout) {
         AlertDialog(
             onDismissRequest = { confirmLogout = false },
-            title = { Text("Выйти из аккаунта?") },
-            text = { Text("Чтобы войти снова, понадобится пароль.") },
+            title = { Text(AppConfig.text("profile.logout_title", "Выйти из аккаунта?")) },
+            text = { Text(AppConfig.text("profile.logout_hint", "Чтобы войти снова, понадобится пароль.")) },
             confirmButton = {
-                TextButton(onClick = { confirmLogout = false; showProfile = false; onLogout() }) { Text("Выйти") }
+                TextButton(onClick = { confirmLogout = false; showProfile = false; onLogout() }) { Text(AppConfig.text("profile.logout", "Выйти")) }
             },
-            dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Отмена") } }
+            dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
         )
     }
 }
@@ -436,7 +452,7 @@ private fun UpdateRequiredCard(onCheckUpdate: suspend () -> String?) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Обновите приложение", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(AppConfig.text("update.title", "Обновите приложение"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(
                 AppConfig.updateText.ifBlank { "Вышла новая версия — в этой часть функций может не работать." },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer
@@ -506,10 +522,10 @@ private fun TopupSheet(suggested: Double, onDismiss: () -> Unit, onPay: (Double)
     val amount = text.replace(',', '.').toDoubleOrNull()
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Пополнить счёт", style = MaterialTheme.typography.titleLarge)
+            Text(AppConfig.text("topup.title", "Пополнить счёт"), style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(
                 value = text, onValueChange = { text = it.filter { c -> c.isDigit() || c == ',' || c == '.' } },
-                label = { Text("Сумма, ₽") }, singleLine = true,
+                label = { Text(AppConfig.text("topup.amount", "Сумма, ₽")) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -517,7 +533,7 @@ private fun TopupSheet(suggested: Double, onDismiss: () -> Unit, onPay: (Double)
                 onClick = { amount?.let(onPay) },
                 enabled = amount != null && amount >= 1,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text("Перейти к оплате") }
+            ) { Text(AppConfig.text("topup.pay", "Перейти к оплате")) }
         }
     }
 }
@@ -561,11 +577,11 @@ private fun StoreCard(s: Store) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = {
                     com.example.myapplication.ui.dial(ctx, s.phone)
-                }) { Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp)); Text("Позвонить") }
+                }) { Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp)); Text(AppConfig.text("store.call", "Позвонить")) }
                 OutlinedButton(onClick = {
                     val q = Uri.encode("${StoreInfo.city}, ${s.address}")
                     com.example.myapplication.ui.openExternal(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$q")))
-                }) { Icon(Icons.Default.Place, null); Spacer(Modifier.width(6.dp)); Text("Маршрут") }
+                }) { Icon(Icons.Default.Place, null); Spacer(Modifier.width(6.dp)); Text(AppConfig.text("store.route", "Маршрут")) }
             }
         }
     }
@@ -604,9 +620,9 @@ fun LoginPrompt(section: String, onLogin: () -> Unit) {
     ) {
         Text(section, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text("Войдите или зарегистрируйтесь, чтобы заказывать, видеть свои заказы и гараж.")
+        Text(AppConfig.text("login.prompt", "Войдите, чтобы заказывать, видеть заказы и гараж."))
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text("Войти") }
+        Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text(AppConfig.text("login.enter", "Войти")) }
     }
 }
 
@@ -634,14 +650,14 @@ private fun MyCarCard(onOpenGarage: () -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Моя машина", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(AppConfig.text("home.my_car", "Моя машина"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(c.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
-                TextButton(onClick = onOpenGarage) { Text("Гараж") }
+                TextButton(onClick = onOpenGarage) { Text(AppConfig.text("home.garage", "Гараж")) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 QUICK_PARTS.forEach { (title, q) -> AssistChip(onClick = { open(q) }, label = { Text(title) }) }
-                AssistChip(onClick = { open(null) }, label = { Text("Все запчасти") })
+                AssistChip(onClick = { open(null) }, label = { Text(AppConfig.text("home.all_parts", "Все запчасти")) })
             }
         }
     }

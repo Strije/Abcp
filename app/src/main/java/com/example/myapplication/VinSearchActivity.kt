@@ -179,7 +179,7 @@ class VinSearchActivity : ComponentActivity() {
                 scanChoices?.let { list ->
                     AlertDialog(
                         onDismissRequest = { scanChoices = null },
-                        title = { Text("Что искать?") },
+                        title = { Text(AppConfig.text("vin.what", "Что искать?")) },
                         text = {
                             Column {
                                 list.forEach { c ->
@@ -190,7 +190,7 @@ class VinSearchActivity : ComponentActivity() {
                             }
                         },
                         confirmButton = {},
-                        dismissButton = { TextButton(onClick = { scanChoices = null }) { Text("Отмена") } }
+                        dismissButton = { TextButton(onClick = { scanChoices = null }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
                     )
                 }
 
@@ -201,7 +201,7 @@ class VinSearchActivity : ComponentActivity() {
                 }
 
                 Scaffold(
-                    topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text("Поиск автомобиля") }) }
+                    topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("vin.title", "Поиск автомобиля")) }) }
                 ) { padding ->
                     Column(
                         modifier = Modifier
@@ -224,8 +224,8 @@ class VinSearchActivity : ComponentActivity() {
                                 }
                                 vinText = it
                             },
-                            label = { Text("VIN, номер кузова или госномер") },
-                            placeholder = { Text("XTA21099… / SGL5-400683 / А123ВС92") },
+                            label = { Text(AppConfig.text("vin.hint", "VIN, номер кузова или госномер")) },
+                            placeholder = { Text(AppConfig.text("vin.placeholder", "XTA21099… / SGL5-400683 / А123ВС92")) },
                             singleLine = true,
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                                 imeAction = androidx.compose.ui.text.input.ImeAction.Search,
@@ -239,7 +239,7 @@ class VinSearchActivity : ComponentActivity() {
                                     }
                                     DropdownMenu(expanded = scanMenu, onDismissRequest = { scanMenu = false }) {
                                         DropdownMenuItem(
-                                            text = { Text("Сфотографировать VIN, СТС или номер") },
+                                            text = { Text(AppConfig.text("vin.photo", "Сфотографировать VIN, СТС или номер")) },
                                             onClick = {
                                                 scanMenu = false
                                                 // Приложения камеры на телефоне может не быть — launch тогда бросает исключение
@@ -251,7 +251,7 @@ class VinSearchActivity : ComponentActivity() {
                                             }
                                         )
                                         DropdownMenuItem(
-                                            text = { Text("Выбрать фото из галереи") },
+                                            text = { Text(AppConfig.text("vin.gallery", "Выбрать фото из галереи")) },
                                             onClick = {
                                                 scanMenu = false
                                                 try {
@@ -295,7 +295,7 @@ class VinSearchActivity : ComponentActivity() {
 
                         if (!loading && error == null && searched) {
                             if (results.isEmpty()) {
-                                Text("Машина не найдена. Проверьте VIN или номер — или спросите менеджера в чате, подберём вручную.")
+                                Text(AppConfig.text("vin.not_found", "Не нашли машину. Проверьте VIN или номер — или напишите менеджеру, подберём вручную."))
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),
@@ -323,9 +323,9 @@ class VinSearchActivity : ComponentActivity() {
                                                 )
                                                 Spacer(Modifier.height(4.dp))
                                                 // Номер, по которому машина найдена, — а не то, что сейчас в поле
-                                                Text("Запрос: $searchedFor", style = MaterialTheme.typography.bodySmall)
+                                                Text(AppConfig.text("vin.request", "Запрос: {0}", searchedFor), style = MaterialTheme.typography.bodySmall)
                                                 val carInGarage = inGarage(searchedFor)
-                                                if (!guest && carInGarage) Text("✓ В гараже", style = MaterialTheme.typography.labelLarge,
+                                                if (!guest && carInGarage) Text(AppConfig.text("vin.in_garage", "✓ В гараже"), style = MaterialTheme.typography.labelLarge,
                                                     color = com.example.myapplication.ui.theme.DeliveryColors.today, modifier = Modifier.padding(vertical = 8.dp))
                                                 if (!guest && !carInGarage) TextButton(
                                                     contentPadding = PaddingValues(0.dp),
@@ -348,19 +348,19 @@ class VinSearchActivity : ComponentActivity() {
                                                                 garageKeys = garageKeys + com.example.myapplication.abcp.garageKey(value)
                                                                 // Гараж изменился — главная и вкладка «Гараж» перечитают его один раз
                                                                 com.example.myapplication.abcp.GarageCache.invalidate(ctx)
-                                                                android.widget.Toast.makeText(ctx, "Машина добавлена в гараж", android.widget.Toast.LENGTH_SHORT).show()
+                                                                android.widget.Toast.makeText(ctx, AppConfig.text("vin.added", "Машина добавлена в гараж"), android.widget.Toast.LENGTH_SHORT).show()
                                                             } catch (e: kotlinx.coroutines.CancellationException) {
                                                                 throw e
                                                             } catch (e: Exception) {
                                                                 com.example.myapplication.Analytics.error("Подбор → в гараж", e)
-                                                                android.widget.Toast.makeText(ctx, e.message ?: "Не удалось добавить", android.widget.Toast.LENGTH_LONG).show()
+                                                                android.widget.Toast.makeText(ctx, e.message ?: AppConfig.text("vin.add_error", "Не удалось добавить"), android.widget.Toast.LENGTH_LONG).show()
                                                             } finally {
                                                                 addingToGarage = false
                                                             }
                                                         }
                                                         }
                                                     }
-                                                ) { Text("＋ В мой гараж") }
+                                                ) { Text(AppConfig.text("vin.add_garage", "＋ В мой гараж")) }
                                                 if (r.attributes.isNotEmpty()) {
                                                     Spacer(Modifier.height(6.dp))
                                                     // Первые характеристики сразу, остальные — по нажатию: иначе карточка на весь экран
@@ -389,7 +389,7 @@ class VinSearchActivity : ComponentActivity() {
                                                         )
                                                     },
                                                     modifier = Modifier.fillMaxWidth()
-                                                ) { Text("Подобрать запчасти →") }
+                                                ) { Text(AppConfig.text("vin.pick", "Подобрать запчасти →")) }
                                             }
                                         }
                                     }

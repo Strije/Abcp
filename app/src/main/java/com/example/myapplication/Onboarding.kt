@@ -43,29 +43,39 @@ object Tips {
 
 private data class Slide(val emoji: String, val title: String, val text: String)
 
-private val SLIDES = listOf(
-    Slide("🔎", "Ищите как удобно", "Артикул, VIN, номер кузова или госномер — в одном поле на главной. Приложение само поймёт, что вы ввели."),
-    Slide("📷", "Фото вместо ввода", "Сфотографируйте табличку VIN, СТС или упаковку детали — номер распознается прямо на телефоне."),
-    Slide("🚗", "Моя машина", "Добавьте машину в гараж и отметьте ★ — на главной появятся фильтры, тормоза и другие разделы в одно касание."),
-    Slide("🔔", "Заказы под контролем", "Сообщим, когда заказ готов к выдаче, и покажем маршрут до магазина. Оплатить долг или пополнить баланс — прямо в приложении.")
+/**
+ * Тексты приветствия — из настроек приложения (AppConfig), с зашитыми значениями по умолчанию.
+ * Владелец меняет их на странице avtodrug92.ru/api или командой /config в боте — без выпуска версии.
+ */
+private fun onboardingSlides() = listOf(
+    Slide("🔎", AppConfig.text("onboarding.1.title", "Ищите как удобно"),
+        AppConfig.text("onboarding.1.text", "Артикул, VIN, номер кузова или госномер — в одном поле на главной. Приложение само поймёт, что вы ввели.")),
+    Slide("📷", AppConfig.text("onboarding.2.title", "Фото вместо ввода"),
+        AppConfig.text("onboarding.2.text", "Сфотографируйте табличку VIN, СТС или упаковку детали — номер распознается прямо на телефоне.")),
+    Slide("🚗", AppConfig.text("onboarding.3.title", "Моя машина"),
+        AppConfig.text("onboarding.3.text", "Добавьте машину в гараж и отметьте ★ — на главной появятся фильтры, тормоза и другие разделы в одно касание.")),
+    Slide("🔔", AppConfig.text("onboarding.4.title", "Заказы под контролем"),
+        AppConfig.text("onboarding.4.text", "Сообщим, когда заказ готов к выдаче, и покажем маршрут до магазина. Оплатить долг или пополнить баланс — прямо в приложении."))
 )
 
 /** Приветствие: 4 экрана с листанием. На последнем — зачем уведомления, и только потом запрос Android. */
 @Composable
 fun OnboardingScreen(onFinish: () -> Unit) {
     val ctx = LocalContext.current
-    val pager = rememberPagerState { SLIDES.size }
+    // Читаем настройки в композиции: текст поменяли на сервере — экран перерисуется сам
+    val slides = onboardingSlides()
+    val pager = rememberPagerState { slides.size }
     val scope = rememberCoroutineScope()
-    val last = pager.currentPage == SLIDES.lastIndex
+    val last = pager.currentPage == slides.lastIndex
     fun finish() { Tips.setOnboardingDone(ctx); Analytics.event("onboarding_done", mapOf("page" to pager.currentPage + 1)); onFinish() }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { finish() }
 
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            if (!last) TextButton(onClick = { finish() }) { Text("Пропустить") }
+            if (!last) TextButton(onClick = { finish() }) { Text(AppConfig.text("onboarding.skip", "Пропустить")) }
         }
         HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { i ->
-            val s = SLIDES[i]
+            val s = slides[i]
             Column(
                 // Крупный шрифт: текст слайда не обрезается, а прокручивается (короткий — по-прежнему по центру)
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -85,7 +95,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
         }
         // Точки — где мы
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center) {
-            SLIDES.indices.forEach { i ->
+            slides.indices.forEach { i ->
                 Box(
                     Modifier.padding(4.dp).size(if (i == pager.currentPage) 10.dp else 8.dp)
                         .background(
@@ -108,12 +118,12 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 }
             },
             modifier = Modifier.fillMaxWidth().height(52.dp)
-        ) { Text(if (last) "Включить уведомления и начать" else "Далее") }
+        ) { Text(if (last) AppConfig.text("onboarding.start", "Включить уведомления и начать") else AppConfig.text("onboarding.next", "Далее")) }
         if (last) TextButton(
             // Отказ запоминаем: главный экран не должен тут же спросить разрешение ещё раз
             onClick = { Tips.setNotificationsDeclined(ctx, true); finish() },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Начать без уведомлений") }
+        ) { Text(AppConfig.text("onboarding.start_no_push", "Начать без уведомлений")) }
     }
 }
 
@@ -139,7 +149,7 @@ fun OneTimeHint(key: String, text: String, modifier: Modifier = Modifier) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("💡", modifier = Modifier.padding(end = 10.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            TextButton(onClick = { Tips.markSeen(ctx, key); visible = false }) { Text("Понятно") }
+            TextButton(onClick = { Tips.markSeen(ctx, key); visible = false }) { Text(AppConfig.text("common.understood", "Понятно")) }
         }
     }
 }

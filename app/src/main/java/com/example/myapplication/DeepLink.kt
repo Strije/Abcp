@@ -18,6 +18,7 @@ import java.net.URLDecoder
  *   avtodrug92://chat                           — чат с магазином
  *   avtodrug92://news/2                         — новость avtodrug92.ru/news2
  *   avtodrug92://vin?q=XTA21099…                — подбор по VIN / госномеру
+ *   avtodrug92://ui/promo_ny                    — экран, описанный сервером (без выпуска версии)
  *   https://…                                   — в браузере (avtodrug92.ru/newsN — новостью в приложении)
  */
 sealed class DeepLink {
@@ -27,6 +28,7 @@ sealed class DeepLink {
     data object Chat : DeepLink()
     data class News(val page: Int) : DeepLink()
     data class Vin(val query: String) : DeepLink()
+    data class Ui(val name: String) : DeepLink()
     data class Web(val url: String) : DeepLink()
 
     companion object {
@@ -63,6 +65,8 @@ sealed class DeepLink {
                 "chat" -> Chat
                 "news" -> (parts.getOrNull(1) ?: p("n"))?.toIntOrNull()?.takeIf { it in 1..99 }?.let { News(it) }
                 "vin", "car" -> Vin(p("q") ?: p("vin") ?: "")
+                "ui" -> (parts.getOrNull(1) ?: p("name"))
+                    ?.takeIf { it.matches(Regex("[a-z0-9_-]{1,40}")) }?.let { Ui(it) }
                 else -> null
             }
         }
@@ -116,6 +120,8 @@ sealed class DeepLink {
                 is News -> Intent(ctx, NewsActivity::class.java)
                     .putExtra(NewsActivity.EXTRA_URL, "${com.example.myapplication.News.BASE}news${link.page}")
                 is Vin -> Intent(ctx, VinSearchActivity::class.java).apply { if (link.query.isNotBlank()) putExtra("prefillVin", link.query) }
+                is Ui -> Intent(ctx, com.example.myapplication.ui.dynamic.DynamicScreenActivity::class.java)
+                    .putExtra(com.example.myapplication.ui.dynamic.DynamicScreenActivity.EXTRA_NAME, link.name)
                 is Web -> Intent(Intent.ACTION_VIEW, Uri.parse(link.url))
             }
             Analytics.event("deeplink_open", mapOf("kind" to (link?.javaClass?.simpleName ?: "none"), "guest" to !loggedIn))

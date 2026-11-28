@@ -26,7 +26,9 @@ internal data class AppConfigData(
     val city: String = DEFAULT_CITY,
     val chatUrl: String = DEFAULT_CHAT_URL,
     val maxUrl: String = DEFAULT_MAX_URL,
-    val flags: Map<String, Boolean> = DEFAULT_FLAGS
+    val flags: Map<String, Boolean> = DEFAULT_FLAGS,
+    /** Тексты экранов: «ключ → строка». Меняются с сервера или страницей avtodrug92.ru/api, без выпуска версии. */
+    val texts: Map<String, String> = emptyMap()
 )
 
 private const val DEFAULT_HOURS_TEXT = "Пн–Пт 9:00–19:00 · Сб–Вс 9:00–17:00"
@@ -54,8 +56,8 @@ private val DEFAULT_FLAGS = mapOf("brand_autopick" to true, "vpn_warning" to tru
 
 /**
  * Настройки, которые меняются без выпуска версии: контакты и часы магазинов, объявление на главной,
- * минимальная версия, переключатели функций. Сервер отдаёт их в GET /v1/app-config; нет сети или метода —
- * живём на последней удачной копии, а до неё — на значениях по умолчанию.
+ * минимальная версия, переключатели функций и тексты экранов. Сервер отдаёт их в GET /v1/app-config;
+ * нет сети или метода — живём на последней удачной копии, а до неё — на значениях по умолчанию.
  */
 object AppConfig {
     private const val PREFS = "app_config" // не abcp_session: выход из аккаунта настройки не сбрасывает
@@ -130,6 +132,15 @@ object AppConfig {
     /** Переключатель функции; о незнакомом имени сервер не знает — берём default. */
     fun flag(name: String, default: Boolean = true): Boolean = data.flags[name] ?: default
 
+    /**
+     * Текст экрана: что пришло с сервера или со страницы avtodrug92.ru/api, иначе — зашитый в код default.
+     * Ключи латинские, через точку: home.search_hint, onboarding.1.title, tile.orders.sub.
+     * В тексте можно писать {0}, {1} — подставятся args: «Показать ещё {0}» + 5.
+     * Читается в Compose как обычное состояние: придёт свежая копия — экран перерисуется сам.
+     */
+    fun text(key: String, default: String, vararg args: Any): String =
+        formatText(data.texts[key] ?: default, args)
+
     /** Версии ниже этой показываем просьбу обновиться */
     val minVersion: Int get() = data.minVersion
     val updateText: String get() = data.updateText
@@ -156,6 +167,28 @@ private fun JsonElement?.cfgString(): String? =
 
 private fun JsonObject.cfgObj(key: String): JsonObject? = get(key)?.takeIf { it.isJsonObject }?.asJsonObject
 private fun JsonObject.cfgArr(key: String): JsonArray? = get(key)?.takeIf { it.isJsonArray }?.asJsonArray
+
+/** Ключ текста: латиница, цифры, точка и подчёркивание — чтобы на странице сайта не появилось что попало. */
+private val TEXT_KEY = Regex("^[a-z0-9_.]{1,60}$")
+private const val TEXT_MAX = 500
+
+/**
+ * «Показать ещё {0}» + 5 → «Показать ещё 5». Лишние аргументы не мешают, неизвестные {N} остаются как есть:
+ * ошибка в настройке не должна превращать кнопку в пустую строку.
+ */
+internal fun formatText(template: String, args: Array<out Any>): String {
+    if (args.isEmpty()) return template
+    var out = template
+    args.forEachIndexed { i, a -> out = out.replace("{$i}", a.toString()) }
+    return out
+}
+
+/** «texts»: {«home.search_hint»: «…»}. Значения не-строки, пустые и ключи не по правилам пропускаем. */
+private fun parseTexts(o: JsonObject?): Map<String, String> = o?.entrySet().orEmpty().mapNotNull { (k, v) ->
+    val value = v.cfgString()?.trim()?.take(TEXT_MAX) ?: return@mapNotNull null
+    val key = k.trim().lowercase()
+    if (value.isEmpty() || !TEXT_KEY.matches(key)) null else key to value
+}.toMap()
 
 /** «09:00» → минуты от полуночи; null — не время. */
 internal fun parseClock(s: String?): Int? {
@@ -229,6 +262,7 @@ internal fun parseAppConfig(json: String): AppConfigData? {
         city = root.get("city").cfgString()?.trim()?.takeIf { it.isNotEmpty() } ?: def.city,
         chatUrl = url("chat_url") ?: def.chatUrl,
         maxUrl = url("max_url") ?: def.maxUrl,
-        flags = def.flags + flags.orEmpty()
+        flags = def.flags + flags.orEmpty(),
+        texts = parseTexts(root.cfgObj("texts"))
     )
 }

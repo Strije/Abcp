@@ -114,6 +114,45 @@ class AppConfigTest {
     }
 
     @Test
+    fun textsFromServer() {
+        val c = parseAppConfig(
+            """
+            {"texts": {
+              "home.search_hint": "  Найти запчасть ",
+              "onboarding.1.title": "Привет",
+              "Плохой ключ": "нельзя",
+              "empty": "   ",
+              "number": 5
+            }}
+            """.trimIndent()
+        )!!
+        // Ключи приводятся к нижнему регистру, значения обрезаются; мусор пропускается
+        assertEquals("Найти запчасть", c.texts["home.search_hint"])
+        assertEquals("Привет", c.texts["onboarding.1.title"])
+        assertEquals(setOf("home.search_hint", "onboarding.1.title"), c.texts.keys)
+    }
+
+    @Test
+    fun textsHaveLimitAndDefaultsStayEmpty() {
+        val long = "я".repeat(600)
+        val c = parseAppConfig("""{"texts": {"home.greeting": "$long"}}""")!!
+        assertEquals(500, c.texts.getValue("home.greeting").length)
+        assertEquals(emptyMap<String, String>(), parseAppConfig("{}")!!.texts)
+        // Не объект — не ошибка всего ответа: просто нет текстов
+        assertEquals(emptyMap<String, String>(), parseAppConfig("""{"texts": ["нет"]}""")!!.texts)
+    }
+
+    @Test
+    fun textTemplates() {
+        assertEquals("Показать ещё 5", formatText("Показать ещё {0}", arrayOf(5)))
+        assertEquals("Показать ещё 5 из 12", formatText("Показать ещё {0} из {1}", arrayOf(5, 12)))
+        // Без аргументов шаблон остаётся как есть — так видно, что ключ не настроен
+        assertEquals("Показать ещё {0}", formatText("Показать ещё {0}", emptyArray()))
+        // Лишние аргументы не ломают текст, неизвестный {2} остаётся
+        assertEquals("A и B {2}", formatText("{0} и {1} {2}", arrayOf("A", "B")))
+    }
+
+    @Test
     fun clockParsing() {
         assertEquals(9 * 60, parseClock("09:00"))
         assertEquals(9 * 60 + 5, parseClock("9:05"))

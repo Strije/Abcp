@@ -125,7 +125,7 @@ fun NewsCarousel() {
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Новости и акции", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(AppConfig.text("news.title", "Новости и акции"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items.forEach { item ->
                 Card(

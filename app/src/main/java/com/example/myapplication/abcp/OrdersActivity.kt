@@ -1,5 +1,7 @@
 package com.example.myapplication.abcp
 
+import com.example.myapplication.AppConfig
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -93,19 +95,19 @@ fun OrdersScreen() {
     }
     val shown = if (tab == 0) active else done
 
-    Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text("Заказы") }, actions = { com.example.myapplication.ui.SearchAction() }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("orders.title", "Заказы")) }, actions = { com.example.myapplication.ui.SearchAction() }) }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             com.example.myapplication.OneTimeHint(
                 "orders_pull", "Потяните список вниз, чтобы обновить статусы. Когда заказ будет готов, придёт уведомление.",
                 Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
             TabRow(selectedTabIndex = tab) {
-                Tab(tab == 0, { tab = 0 }, text = { Text("Активные (${active.size})") })
-                Tab(tab == 1, { tab = 1 }, text = { Text("Завершённые (${done.size})") })
+                Tab(tab == 0, { tab = 0 }, text = { Text(AppConfig.text("orders.active", "Активные ({0})", active.size)) })
+                Tab(tab == 1, { tab = 1 }, text = { Text(AppConfig.text("orders.done", "Завершённые ({0})", done.size)) })
             }
             RefreshableContent(hasData = orders != null, loading = loading, error = error, onRefresh = { reload++ }) {
-                if (list.isEmpty()) EmptyState("Заказов пока нет")
-                else if (shown.isEmpty()) EmptyState(if (tab == 0) "Активных заказов нет" else "Завершённых заказов нет")
+                if (list.isEmpty()) EmptyState(AppConfig.text("orders.empty", "Заказов пока нет"))
+                else if (shown.isEmpty()) EmptyState(if (tab == 0) AppConfig.text("orders.empty_active", "Активных заказов нет") else AppConfig.text("orders.empty_done", "Завершённых заказов нет"))
                 else LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(12.dp),
@@ -140,7 +142,7 @@ private fun OrderRow(order: OrderDto, onPay: (() -> Unit)? = null, onClick: () -
     ElevatedCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(order.number?.let { "№ $it" } ?: "Заказ без номера", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(order.number?.let { "№ $it" } ?: AppConfig.text("orders.no_number", "Заказ без номера"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(formatAbcpDate(order.date), style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(8.dp))
@@ -159,18 +161,18 @@ private fun OrderRow(order: OrderDto, onPay: (() -> Unit)? = null, onClick: () -
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text("Сумма", style = MaterialTheme.typography.bodySmall)
+                    Text(AppConfig.text("orders.sum", "Сумма"), style = MaterialTheme.typography.bodySmall)
                     Text(order.sum?.let { formatRub(parseAbcpNumber(it)) }.orEmpty(), fontWeight = FontWeight.Bold)
                 }
                 val debt = parseAbcpNumber(order.debt)
                 if (debt > 0) {
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("Долг", style = MaterialTheme.typography.bodySmall)
+                        Text(AppConfig.text("orders.debt", "Долг"), style = MaterialTheme.typography.bodySmall)
                         Text(formatRub(debt), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }
                     if (onPay != null) {
                         Spacer(Modifier.width(12.dp))
-                        Button(onClick = onPay, enabled = !payInProgress) { Text("Оплатить") }
+                        Button(onClick = onPay, enabled = !payInProgress) { Text(AppConfig.text("orders.pay", "Оплатить")) }
                     }
                 }
             }
@@ -186,7 +188,7 @@ fun payOrder(ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineSc
     if (payInProgress) return
     payInProgress = true
     com.example.myapplication.Analytics.event("pay_order")
-    android.widget.Toast.makeText(ctx, "Открываем оплату…", android.widget.Toast.LENGTH_SHORT).show()
+    android.widget.Toast.makeText(ctx, AppConfig.text("orders.opening_pay", "Открываем оплату…"), android.widget.Toast.LENGTH_SHORT).show()
     scope.launch {
         try {
             val url = server.payLink(number)

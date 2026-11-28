@@ -78,6 +78,27 @@ class PageConfigTest {
     }
 
     @Test
+    fun pageCanOverrideTexts() {
+        val page = listOf(
+            "<p>texts.home.search_hint = Найти запчасть</p>",
+            "<div>texts.checkout.submit=Оформить</div>",
+            "<p>texts. = без имени</p>",
+            "<p>texts.Плохой=нельзя</p>"
+        ).joinToString("\n")
+        val map = parsePageConfig(page)
+        assertEquals("Найти запчасть", map["texts.home.search_hint"])
+        assertEquals("Оформить", map["texts.checkout.submit"])
+        assertFalse("texts." in map)
+        assertFalse("texts.плохой" in map)   // кириллица в ключе не проходит
+        val cfg = applyPageConfig(base, map)
+        assertEquals("Найти запчасть", cfg.texts["home.search_hint"])
+        assertEquals("Оформить", cfg.texts["checkout.submit"])
+        assertEquals(2, cfg.texts.size)
+        // Страница не портит исходные настройки
+        assertTrue(base.texts.isEmpty())
+    }
+
+    @Test
     fun emptyPageKeepsServerValues() {
         assertEquals(base, applyPageConfig(base, emptyMap()))
         assertEquals(emptyMap<String, String>(), parsePageConfig("<html><body>Страница не найдена</body></html>"))

@@ -1,5 +1,7 @@
 package com.example.myapplication.laximo
 
+import com.example.myapplication.AppConfig
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -102,7 +104,7 @@ class CatalogCategoriesActivity : ComponentActivity() {
                         when {
                             loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                             error != null -> ErrorState(error!!, Modifier.align(Alignment.Center), onRetry = { reload++ })
-                            categories.isEmpty() -> EmptyState("Каталог для этой машины пуст — спросите менеджера в чате, подберём вручную.")
+                            categories.isEmpty() -> EmptyState(AppConfig.text("laximo.empty_catalog", "Каталог для этой машины пуст — спросите менеджера в чате, подберём вручную."))
                             else -> LazyColumn(Modifier.fillMaxSize()) {
                                 itemsIndexed(categories, key = { i, c -> "${i}_${c.categoryId}" }) { _, cat ->
                                     ListItem(

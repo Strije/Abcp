@@ -1,5 +1,7 @@
 package com.example.myapplication.laximo
 
+import com.example.myapplication.AppConfig
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -161,7 +163,7 @@ private fun QuickGroupsScreen(
                 },
                 actions = {
                     if (selectedGroup == null) {
-                        TextButton(onClick = { openAllUnits() }) { Text("Все узлы") }
+                        TextButton(onClick = { openAllUnits() }) { Text(AppConfig.text("laximo.all_units", "Все узлы")) }
                     }
                 },
                 navigationIcon = {
@@ -187,7 +189,7 @@ private fun QuickGroupsScreen(
                 if (!noTree) OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = { Text("Что ищем? Например, колодки") },
+                    label = { Text(AppConfig.text("laximo.search_hint", "Что ищем? Например, колодки")) },
                     leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Close, "Очистить") }
@@ -292,7 +294,7 @@ private fun QuickGroupsScreen(
                     com.example.myapplication.ui.ErrorState(error!!)
                 }
                 if (categories.all { it.units.isEmpty() } && error == null) {
-                    com.example.myapplication.ui.EmptyState("В этой группе для вашей машины деталей не нашлось. Попробуйте «Все узлы» или спросите менеджера в чате.")
+                    com.example.myapplication.ui.EmptyState(AppConfig.text("laximo.empty_group", "В этой группе для вашей машины деталей не нашлось. Попробуйте «Все узлы» или спросите менеджера в чате."))
                 }
 
                 LazyColumn(Modifier.fillMaxSize()) {
@@ -315,8 +317,8 @@ private fun QuickGroupsScreen(
                         itemsIndexed(cat.units, key = { ui, u -> "unit_${ci}_${ui}_${u.unitId}" }) { _, unit ->
                             ListItem(
                                 headlineContent = { Text(unit.name) },
-                                supportingContent = { unit.code?.let { Text("Код: $it") } },
-                                trailingContent = { Text("Схема ›", color = MaterialTheme.colorScheme.primary) },
+                                supportingContent = { unit.code?.let { Text(AppConfig.text("laximo.code", "Код: {0}", it)) } },
+                                trailingContent = { Text(AppConfig.text("laximo.scheme", "Схема ›"), color = MaterialTheme.colorScheme.primary) },
                                 modifier = Modifier.clickable { openUnit(unit) }
                             )
                             HorizontalDivider()

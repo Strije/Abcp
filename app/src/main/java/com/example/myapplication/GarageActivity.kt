@@ -73,19 +73,19 @@ fun GarageScreen() {
                     reload++
                 } catch (e: Exception) {
                     com.example.myapplication.Analytics.error("Гараж → удалить", e)
-                    android.widget.Toast.makeText(ctx, e.message ?: "Не удалось удалить", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(ctx, e.message ?: AppConfig.text("garage.delete_error", "Не удалось удалить"), android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
     Scaffold(
-        topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text("Мой гараж") }) },
+        topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("garage.title", "Мой гараж")) }) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { ctx.startActivity(Intent(ctx, VinSearchActivity::class.java)) },
                 icon = { Icon(Icons.Default.Add, null) },
-                text = { Text("Найти авто") }
+                text = { Text(AppConfig.text("garage.find", "Найти авто")) }
             )
         }
     ) { padding ->
@@ -114,7 +114,7 @@ fun GarageScreen() {
                         )
                     }
                 }
-                item { com.example.myapplication.OneTimeHint("garage_star", "Нажмите ☆ у машины — она станет «Моей машиной» на главной, и запчасти для неё будут в одно касание.") }
+                item { com.example.myapplication.OneTimeHint("garage_star", AppConfig.text("garage.star_hint", "Нажмите ☆ у машины — она станет «Моей машиной» на главной. Запчасти для неё — в одно касание.")) }
                 items(list.sortedByDescending { it.vin == favorite }) { car ->
                     val isFav = car.vin == favorite
                     ElevatedCard(Modifier.fillMaxWidth().clickable { openCar(ctx, car) }) {
@@ -123,9 +123,9 @@ fun GarageScreen() {
                                 Text(car.title, style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(4.dp))
                                 Text(car.vin, style = MaterialTheme.typography.bodySmall)
-                                if (isFav) Text("На главной — «Моя машина»", style = MaterialTheme.typography.bodySmall,
+                                if (isFav) Text(AppConfig.text("garage.favorite_hint", "На главной — «Моя машина»"), style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("Подобрать запчасти →", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Text(AppConfig.text("garage.pick", "Подобрать запчасти →"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             }
                             // ★ — избранная: её показывает главная
                             IconButton(onClick = {
@@ -150,10 +150,10 @@ fun GarageScreen() {
 private fun DeleteCarDialog(car: GarageCar, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Удалить из гаража?") },
+        title = { Text(AppConfig.text("garage.delete_title", "Удалить из гаража?")) },
         text = { Text("${car.title}\n${car.vin}") },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Удалить") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } }
+        confirmButton = { TextButton(onClick = onConfirm) { Text(AppConfig.text("common.delete", "Удалить")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(AppConfig.text("common.cancel", "Отмена")) } }
     )
 }
 

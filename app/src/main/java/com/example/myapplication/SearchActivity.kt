@@ -189,7 +189,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
         topBar = {
             TopAppBar(
                 navigationIcon = { com.example.myapplication.ui.BackButton() },
-                title = { Text("Поиск по артикулу") },
+                title = { Text(AppConfig.text("search.title", "Поиск по артикулу")) },
                 actions = { if (!shop.isGuest) CartIconButton() }
             )
         }
@@ -201,7 +201,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it; brands = null; error = null; scanError = null; stopPicking(); stopSearch() },
-                label = { Text("Артикул или OEM-номер") },
+                label = { Text(AppConfig.text("search.hint", "Артикул или OEM-номер")) },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 trailingIcon = {
@@ -212,8 +212,8 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                             Text(if (scanning) "…" else "📷", style = MaterialTheme.typography.titleLarge)
                         }
                         DropdownMenu(expanded = scanMenu, onDismissRequest = { scanMenu = false }) {
-                            DropdownMenuItem(text = { Text("Сфотографировать упаковку") }, onClick = { scanMenu = false; takePhoto.launch(photoUri) })
-                            DropdownMenuItem(text = { Text("Выбрать фото из галереи") }, onClick = { scanMenu = false; pickPhoto.launch("image/*") })
+                            DropdownMenuItem(text = { Text(AppConfig.text("search.photo", "Сфотографировать упаковку")) }, onClick = { scanMenu = false; takePhoto.launch(photoUri) })
+                            DropdownMenuItem(text = { Text(AppConfig.text("search.gallery", "Выбрать фото из галереи")) }, onClick = { scanMenu = false; pickPhoto.launch("image/*") })
                         }
                     }
                 },
@@ -224,14 +224,14 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
 
             // Клавишу «Поиск» на клавиатуре находят не все (особенно после вставки номера из буфера)
             if (query.isNotBlank() && brands == null && !loading && error == null && scanError == null) {
-                Button(onClick = { search() }, modifier = Modifier.fillMaxWidth()) { Text("Найти") }
+                Button(onClick = { search() }, modifier = Modifier.fillMaxWidth()) { Text(AppConfig.text("search.find", "Найти")) }
             }
 
-            if (query.isBlank()) OneTimeHint("label_photo", "Нет номера под рукой? Нажмите 📷 и сфотографируйте упаковку детали — найдём по штрихкоду или надписи.")
+            if (query.isBlank()) OneTimeHint("label_photo", AppConfig.text("search.photo_hint", "Нет номера под рукой? Нажмите 📷 и сфотографируйте упаковку детали — найдём по штрихкоду или надписи."))
             candidates?.let { list ->
                 AlertDialog(
                     onDismissRequest = { candidates = null },
-                    title = { Text("Какой номер искать?") },
+                    title = { Text(AppConfig.text("search.what", "Какой номер искать?")) },
                     text = {
                         Column {
                             list.forEach { c ->
@@ -240,7 +240,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                         }
                     },
                     confirmButton = {},
-                    dismissButton = { TextButton(onClick = { candidates = null }) { Text("Отмена") } }
+                    dismissButton = { TextButton(onClick = { candidates = null }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
                 )
             }
 
@@ -259,16 +259,16 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                 // Меню живёт в кнопке 📷, а она видна только при пустом поле
                 scanError != null -> ErrorState(scanError!!, onRetry = { scanError = null; query = ""; scanMenu = true })
                 brands != null && brands!!.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("По номеру «${query.trim()}» ничего не найдено. Проверьте номер или спросите менеджера — подберём.")
+                    Text(AppConfig.text("search.not_found", "По номеру «{0}» ничего не найдено. Проверьте номер или спросите менеджера — подберём.", query.trim()))
                     // Тупик без кнопки: чат был только на главной (телефон 10.11)
-                    Button(onClick = { ctx.startActivity(Intent(ctx, ChatActivity::class.java)) }) { Text("Спросить менеджера") }
+                    Button(onClick = { ctx.startActivity(Intent(ctx, ChatActivity::class.java)) }) { Text(AppConfig.text("search.ask_manager", "Спросить менеджера")) }
                 }
                 brands != null -> {
                     if (picking != null) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text("Смотрим, какого производителя чаще предлагают…", style = MaterialTheme.typography.bodySmall)
+                        Text(AppConfig.text("search.choosing_brand", "Смотрим, кого из производителей чаще предлагают поставщики…"), style = MaterialTheme.typography.bodySmall)
                     }
-                    Text("Выберите производителя", style = MaterialTheme.typography.titleSmall)
+                    Text(AppConfig.text("search.choose_brand", "Выберите производителя"), style = MaterialTheme.typography.titleSmall)
                     // Проверенные бренды — наверх по числу поставщиков (самый ходовой первым), остальные — как пришли
                     val ordered = brands!!.withIndex().sortedWith(
                         compareByDescending<IndexedValue<BrandHit>> { suppliers[it.value.brand] ?: -1 }.thenBy { it.index }
@@ -276,7 +276,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                     HitList(ordered, suppliers) { stopPicking(); openOffers(ctx, it) }
                 }
                 query.isBlank() && history.isNotEmpty() -> {
-                    Text("Вы искали", style = MaterialTheme.typography.titleSmall)
+                    Text(AppConfig.text("search.you_searched", "Вы искали"), style = MaterialTheme.typography.titleSmall)
                     HitList(history) { openOffers(ctx, it) }
                 }
             }

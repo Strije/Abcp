@@ -36,6 +36,14 @@ class DeepLinkTest {
         assertEquals(DeepLink.Vin(""), p("avtodrug92://vin"))
     }
 
+    @Test fun uiScreen() {
+        assertEquals(DeepLink.Ui("promo_ny"), p("avtodrug92://ui/promo_ny"))
+        assertEquals(DeepLink.Ui("demo"), p("avtodrug92://ui/demo"))
+        assertEquals(DeepLink.Ui("promo"), p("avtodrug92://ui?name=promo"))
+        assertNull(p("avtodrug92://ui/"))
+        assertNull(p("avtodrug92://ui/Плохое имя"))
+    }
+
     @Test fun web() {
         assertEquals(DeepLink.Web("https://example.com/a?b=1"), p("https://example.com/a?b=1"))
         assertEquals(DeepLink.News(3), p("https://avtodrug92.ru/news3"))

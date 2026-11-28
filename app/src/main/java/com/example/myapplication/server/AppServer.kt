@@ -79,11 +79,19 @@ class AppServer(ctx: Context) {
         return o.entrySet().associate { (k, v) -> k to v.asJsonArray.map { it.asString } }
     }
 
-    /** Служебная заметка к заказу «оформлен через приложение» — для статистики магазина, клиент её не видит. */
-    suspend fun markOrderFromApp(number: String) {
+    /**
+     * Служебная заметка к заказу «оформлен через приложение» — для статистики магазина, клиент её не видит.
+     * checking/terms — галочки оформления: «проверка менеджером» и согласие с условиями. Сервер дописывает
+     * их в заметку заказа (публичный API ABCP таких полей не имеет).
+     */
+    suspend fun markOrderFromApp(number: String, checking: Boolean = false, terms: Boolean = false) {
+        val body = JsonObject().apply {
+            addProperty("checking", checking)
+            addProperty("terms", terms)
+        }
         call { token ->
             Request.Builder().url("$base/v1/orders/$number/app-note")
-                .post("{}".toRequestBody(JSON)).auth(token)
+                .post(body.toString().toRequestBody(JSON)).auth(token)
                 .header("X-App-Version", BuildConfig.VERSION_NAME).build()
         }
     }

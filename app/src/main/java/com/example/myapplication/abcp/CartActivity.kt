@@ -1,4 +1,6 @@
 package com.example.myapplication.abcp
+
+import com.example.myapplication.AppConfig
 import com.example.myapplication.ui.theme.AvtodrugTheme
 
 import android.content.Intent
@@ -111,7 +113,7 @@ fun CartScreen(reloadKey: Int) {
                 problem = e.message
             } catch (e: Exception) {
                 com.example.myapplication.Analytics.error("Корзина → изменение", e)
-                Toast.makeText(ctx, com.example.myapplication.ui.userMessage(e, "Не удалось изменить корзину. Попробуйте ещё раз."), Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, com.example.myapplication.ui.userMessage(e, AppConfig.text("cart.change_error", "Не удалось изменить корзину. Попробуйте ещё раз.")), Toast.LENGTH_LONG).show()
             } finally {
                 busy = null
                 // И после ошибки тоже: запрос мог дойти (таймаут), и «+» по старому количеству задвоил бы позицию
@@ -125,7 +127,7 @@ fun CartScreen(reloadKey: Int) {
     val total = items.sumOf { it.price * it.quantity }
 
     Scaffold(
-        topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text("Корзина") }, actions = { com.example.myapplication.ui.SearchAction() }) },
+        topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("cart.title", "Корзина")) }, actions = { com.example.myapplication.ui.SearchAction() }) },
         bottomBar = {
             if (items.isNotEmpty()) {
                 Surface(tonalElevation = 3.dp) {
@@ -135,7 +137,7 @@ fun CartScreen(reloadKey: Int) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Итого · ${items.size} поз.", style = MaterialTheme.typography.bodySmall)
+                            Text(AppConfig.text("cart.total", "Итого · {0} поз.", items.size), style = MaterialTheme.typography.bodySmall)
                             Text(formatRub(total), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         }
                         Button(
@@ -144,7 +146,7 @@ fun CartScreen(reloadKey: Int) {
                                 com.example.myapplication.Analytics.event("checkout_open", mapOf("positions" to items.size))
                                 ctx.startActivity(Intent(ctx, CheckoutActivity::class.java))
                             }
-                        ) { Text("Оформить") }
+                        ) { Text(AppConfig.text("cart.checkout", "Оформить")) }
                     }
                 }
             }
@@ -154,7 +156,7 @@ fun CartScreen(reloadKey: Int) {
             hasData = basket != null, loading = loading, error = error,
             onRefresh = { localReload++ }, modifier = Modifier.padding(padding)
         ) {
-            if (items.isEmpty()) EmptyState("Корзина пуста", "Найти запчасть") {
+            if (items.isEmpty()) EmptyState(AppConfig.text("cart.empty", "Корзина пуста"), AppConfig.text("cart.find", "Найти запчасть")) {
                 ctx.startActivity(Intent(ctx, SearchActivity::class.java))
             } else LazyColumn(
                 contentPadding = PaddingValues(12.dp),
@@ -166,7 +168,7 @@ fun CartScreen(reloadKey: Int) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(e, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f))
-                            TextButton(onClick = { autoRetries = 0; localReload++ }, enabled = !loading) { Text("Повторить") }
+                            TextButton(onClick = { autoRetries = 0; localReload++ }, enabled = !loading) { Text(AppConfig.text("common.retry", "Повторить")) }
                         }
                     }
                 }
@@ -175,7 +177,7 @@ fun CartScreen(reloadKey: Int) {
                     OutlinedButton(
                         onClick = { confirmRebuild = stale.toSet() }, enabled = !locked,
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Удалить позиции с ⚠ (${stale.size})", color = MaterialTheme.colorScheme.error) }
+                    ) { Text(AppConfig.text("cart.delete_stale", "Удалить позиции с ⚠ ({0})", stale.size), color = MaterialTheme.colorScheme.error) }
                 }
                 // itemKey у ABCP не уникален (так и сказано в документации) — две одинаковые строки корзины
                 // с одним ключом роняли экран (AppMetrica: 25 вылетов «Key … was already used»). С номером строки повтор невозможен.
@@ -205,7 +207,7 @@ fun CartScreen(reloadKey: Int) {
                                     ) { Text("−") }
                                     Box(Modifier.widthIn(min = 64.dp), contentAlignment = Alignment.Center) {
                                         if (isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                        else Text("${b.quantity} шт.")
+                                        else Text(AppConfig.text("cart.qty", "{0} шт.", b.quantity))
                                     }
                                     OutlinedButton(
                                         onClick = { mutate(b) { shop.changeQuantity(b, b.quantity + b.packing) } },
@@ -214,7 +216,7 @@ fun CartScreen(reloadKey: Int) {
                                         modifier = Modifier.size(48.dp)
                                     ) { Text("+") }
                                 }
-                                Text("Срок: ${formatDelivery(b.deadlineHours, b.deadlineHoursMax)}", style = MaterialTheme.typography.bodySmall)
+                                Text(AppConfig.text("cart.term", "Срок: {0}", formatDelivery(b.deadlineHours, b.deadlineHoursMax)), style = MaterialTheme.typography.bodySmall)
                                 b.errorMessage?.let { Text("⚠ $it", color = MaterialTheme.colorScheme.error) }
                             }
                             IconButton(enabled = !locked, onClick = { confirmDelete = b }) { Icon(Icons.Default.Delete, "Удалить") }
@@ -228,12 +230,12 @@ fun CartScreen(reloadKey: Int) {
     confirmDelete?.let { b ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Удалить из корзины?") },
+            title = { Text(AppConfig.text("cart.delete_title", "Удалить из корзины?")) },
             text = { Text("${b.brand} ${b.number}" + if (b.description.isNotBlank()) "\n${b.description}" else "") },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = null; mutate(b) { shop.removeFromBasket(b) } }) { Text("Удалить") }
+                TextButton(onClick = { confirmDelete = null; mutate(b) { shop.removeFromBasket(b) } }) { Text(AppConfig.text("common.delete", "Удалить")) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Отмена") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
         )
     }
 
@@ -241,7 +243,7 @@ fun CartScreen(reloadKey: Int) {
         val keep = items.size - drop.size
         AlertDialog(
             onDismissRequest = { confirmRebuild = null },
-            title = { Text(if (drop.size == 1) "Позиция устарела" else "Удалить устаревшие позиции?") },
+            title = { Text(AppConfig.text(if (drop.size == 1) "cart.stale_one" else "cart.stale_many", if (drop.size == 1) "Этой позиции больше нет у поставщика" else "Удалить позиции, которых больше нет?")) },
             text = {
                 Text(
                     drop.joinToString("\n") { "${it.brand} ${it.number}" } + "\n\n" +
@@ -280,9 +282,9 @@ fun CartScreen(reloadKey: Int) {
                             }
                         }
                     }
-                }) { Text("Удалить") }
+                }) { Text(AppConfig.text("common.delete", "Удалить")) }
             },
-            dismissButton = { TextButton(onClick = { confirmRebuild = null }) { Text("Отмена") } }
+            dismissButton = { TextButton(onClick = { confirmRebuild = null }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
         )
     }
 
@@ -291,12 +293,12 @@ fun CartScreen(reloadKey: Int) {
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         confirmButton = {},
-        title = { Text("Обновляем корзину…") },
+        title = { Text(AppConfig.text("cart.updating", "Обновляем корзину…")) },
         text = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(16.dp))
-                Text("Не закрывайте экран, пока мы возвращаем позиции в корзину.")
+                Text(AppConfig.text("cart.updating_note", "Не закрывайте экран, пока мы возвращаем позиции в корзину."))
             }
         }
     )
@@ -304,9 +306,9 @@ fun CartScreen(reloadKey: Int) {
     notReturned?.let { lost ->
         AlertDialog(
             onDismissRequest = { notReturned = null },
-            title = { Text("Не все позиции вернулись") },
+            title = { Text(AppConfig.text("cart.not_all_title", "Не все позиции удалось вернуть")) },
             text = { Text("Не удалось вернуть в корзину:\n" + lost.joinToString("\n") + "\n\nДобавьте их заново через поиск.") },
-            confirmButton = { TextButton(onClick = { notReturned = null }) { Text("Понятно") } }
+            confirmButton = { TextButton(onClick = { notReturned = null }) { Text(AppConfig.text("common.understood", "Понятно")) } }
         )
     }
 
@@ -314,9 +316,9 @@ fun CartScreen(reloadKey: Int) {
         // Закрыли диалог — перечитываем корзину: на экране должно быть то, что в ней на самом деле
         AlertDialog(
             onDismissRequest = { problem = null; localReload++ },
-            title = { Text("Корзина") },
+            title = { Text(AppConfig.text("cart.title", "Корзина")) },
             text = { Text(text) },
-            confirmButton = { TextButton(onClick = { problem = null; localReload++ }) { Text("Понятно") } }
+            confirmButton = { TextButton(onClick = { problem = null; localReload++ }) { Text(AppConfig.text("common.understood", "Понятно")) } }
         )
     }
 }

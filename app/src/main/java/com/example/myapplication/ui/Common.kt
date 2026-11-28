@@ -1,5 +1,7 @@
 package com.example.myapplication.ui
 
+import com.example.myapplication.AppConfig
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -39,7 +41,7 @@ fun ErrorState(
         if (onRetry != null || second) Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
         ) {
-            if (onRetry != null) OutlinedButton(onClick = onRetry) { Text("Повторить") }
+            if (onRetry != null) OutlinedButton(onClick = onRetry) { Text(AppConfig.text("common.retry", "Повторить")) }
             if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action) }
         }
     }
@@ -49,7 +51,7 @@ fun ErrorState(
  * Текст ошибки для человека. У исключений приложения (ABCP, наш сервер, Laximo) message уже написан по-русски —
  * отдаём его; у остальных (NullPointerException, разбор JSON…) там сырой английский текст — показываем [fallback].
  */
-fun userMessage(e: Throwable, fallback: String = "Что-то пошло не так. Попробуйте ещё раз или напишите менеджеру."): String {
+fun userMessage(e: Throwable, fallback: String = AppConfig.text("common.error", "Что-то пошло не так. Попробуйте ещё раз или напишите менеджеру.")): String {
     val own = when (e) {
         // У Laximo в message — код ошибки, человеческий текст в pretty
         is com.example.myapplication.laximo.LaximoApiException -> e.pretty
@@ -70,7 +72,7 @@ fun openChat(ctx: android.content.Context) {
  * что приложение не зависло, — и «Отменить». Доли готовности нет: ABCP отвечает одним куском в самом конце.
  */
 @Composable
-fun WaitingState(modifier: Modifier = Modifier, first: String = "Ищем…", onCancel: (() -> Unit)? = null) {
+fun WaitingState(modifier: Modifier = Modifier, first: String = AppConfig.text("waiting.search", "Ищем…"), onCancel: (() -> Unit)? = null) {
     var seconds by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); seconds++ } }
     Column(
@@ -80,16 +82,16 @@ fun WaitingState(modifier: Modifier = Modifier, first: String = "Ищем…", o
     ) {
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(waitingText(seconds, first), textAlign = TextAlign.Center)
-        if (onCancel != null && seconds >= 8) TextButton(onClick = onCancel) { Text("Отменить") }
+        if (onCancel != null && seconds >= 8) TextButton(onClick = onCancel) { Text(AppConfig.text("common.cancel", "Отменить")) }
     }
 }
 
 /** Что писать под полоской на какой секунде ожидания. */
-internal fun waitingText(seconds: Int, first: String = "Ищем…"): String = when {
+internal fun waitingText(seconds: Int, first: String = AppConfig.text("waiting.search", "Ищем…")): String = when {
     seconds < 4 -> first
-    seconds < 15 -> "Спрашиваем поставщиков…"
-    seconds < 40 -> "Некоторые поставщики отвечают до минуты — ждём их цены…"
-    else -> "Почти готово. Поставщики отвечают дольше обычного…"
+    seconds < 15 -> AppConfig.text("waiting.suppliers", "Спрашиваем поставщиков…")
+    seconds < 40 -> AppConfig.text("waiting.slow", "Некоторые поставщики отвечают до минуты — ждём их цены…")
+    else -> AppConfig.text("waiting.almost", "Почти готово. Поставщики отвечают дольше обычного…")
 }
 
 /** Пустой список: текст по центру и необязательное действие. Прокручивается — чтобы работал «потянуть вниз». */
@@ -178,7 +180,7 @@ fun openExternal(ctx: android.content.Context, intent: android.content.Intent) {
     try {
         ctx.startActivity(intent)
     } catch (_: android.content.ActivityNotFoundException) {
-        android.widget.Toast.makeText(ctx, "На устройстве нет приложения, чтобы открыть это", android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(ctx, AppConfig.text("common.no_app", "Не на чем открыть ссылку — подходящего приложения нет."), android.widget.Toast.LENGTH_LONG).show()
     }
 }
 
@@ -189,7 +191,7 @@ fun dial(ctx: android.content.Context, phone: String) {
     } catch (_: android.content.ActivityNotFoundException) {
         ctx.getSystemService(android.content.ClipboardManager::class.java)
             ?.setPrimaryClip(android.content.ClipData.newPlainText("Телефон", phone))
-        android.widget.Toast.makeText(ctx, "Звонки на этом устройстве недоступны. Номер $phone скопирован", android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(ctx, AppConfig.text("common.no_calls", "Звонки на этом устройстве недоступны. Номер {0} скопирован", phone), android.widget.Toast.LENGTH_LONG).show()
     }
 }
 

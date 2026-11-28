@@ -1,4 +1,6 @@
 package com.example.myapplication.laximo
+
+import com.example.myapplication.AppConfig
 import com.example.myapplication.ui.theme.AvtodrugTheme
 
 import android.content.Intent
@@ -230,8 +232,8 @@ private fun UnitDetailsScreen(
             if (selectedDetails.isNotEmpty()) {
                 item(key = SELECTED_HEADER_KEY) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text("№ $selectedCode на схеме", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { selectedCode = null }) { Text("Сбросить") }
+                        Text(AppConfig.text("laximo.on_scheme", "№ {0} на схеме", selectedCode.orEmpty()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { selectedCode = null }) { Text(AppConfig.text("laximo.reset", "Сбросить")) }
                     }
                 }
                 items(selectedDetails) { d ->

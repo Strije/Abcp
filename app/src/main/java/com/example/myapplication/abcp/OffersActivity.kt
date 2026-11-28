@@ -1,5 +1,7 @@
 package com.example.myapplication.abcp
 
+import com.example.myapplication.AppConfig
+
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -185,12 +187,12 @@ class OffersActivity : ComponentActivity() {
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Открыли $brand — его чаще дают поставщики", style = MaterialTheme.typography.bodySmall,
+                            Text(AppConfig.text("offers.brand_autopick", "Открыли {0} — его чаще дают поставщики", brand), style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f))
                             TextButton(onClick = {
                                 com.example.myapplication.Analytics.event("brand_autopick_rejected", mapOf("number" to number, "brand" to brand))
                                 finish()
-                            }) { Text("Не тот? Выбрать другой") }
+                            }) { Text(AppConfig.text("offers.choose_other", "Не тот? Выбрать другой")) }
                         }
                         // Доступ к API ещё не включён — показали гостевые цены, объясняем, почему корзина пока не работает
                         if (!shop.isGuest && AbcpShop.guestPrices && offers.isNotEmpty()) {
@@ -219,13 +221,13 @@ class OffersActivity : ComponentActivity() {
                             if (offers.any { warrantyOf(it) != null }) {
                                 FilterChip(
                                     selected = onlyWarranty, onClick = { onlyWarranty = !onlyWarranty },
-                                    label = { Text("🛡 С гарантией") }
+                                    label = { Text(AppConfig.text("offers.warranty", "🛡 С гарантией")) }
                                 )
                             }
                             if (analogs.any { it.confirm >= 2 }) {
                                 FilterChip(
                                     selected = onlyConfirmed, onClick = { onlyConfirmed = !onlyConfirmed },
-                                    label = { Text("★ Частые замены") }
+                                    label = { Text(AppConfig.text("offers.frequent", "★ Частые замены")) }
                                 )
                             }
                         }
@@ -235,9 +237,9 @@ class OffersActivity : ComponentActivity() {
                         if (!loading && error != null && offers.isNotEmpty()) Row(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Не всё загрузилось", style = MaterialTheme.typography.bodySmall,
+                            Text(AppConfig.text("offers.partial_load", "Не всё загрузилось"), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { reload++ }) { Text("Повторить") }
+                            TextButton(onClick = { reload++ }) { Text(AppConfig.text("common.retry", "Повторить")) }
                         }
                         when {
                             loading && offers.isEmpty() -> com.example.myapplication.ui.WaitingState(first = "Загружаем цены…")
@@ -253,16 +255,16 @@ class OffersActivity : ComponentActivity() {
                             ownGroups.isEmpty() && analogGroups.isEmpty() -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
                                     when {
-                                        term != null -> "С условием «${term!!.title}» ничего нет — снимите фильтр."
-                                        onlyWarranty -> "С гарантией магазина ничего нет — снимите фильтр «🛡»."
-                                        onlyConfirmed -> "Частых замен нет — снимите фильтр «★»."
-                                        else -> "Предложений не найдено. Спросите менеджера в чате — подберём."
+                                        term != null -> AppConfig.text("offers.empty_filter", "По условию «{0}» ничего не нашлось — уберите фильтр.", term!!.title)
+                                        onlyWarranty -> AppConfig.text("offers.empty_warranty", "С фильтром «🛡 С гарантией» ничего нет — снимите его.")
+                                        onlyConfirmed -> AppConfig.text("offers.empty_frequent", "С фильтром «★ Частые замены» ничего нет — снимите его.")
+                                        else -> AppConfig.text("offers.empty", "Предложений не найдено. Спросите менеджера в чате — подберём.")
                                     }
                                 )
-                                if (!showAll) OutlinedButton(onClick = { showAll = true }) { Text("Показать все варианты") }
+                                if (!showAll) OutlinedButton(onClick = { showAll = true }) { Text(AppConfig.text("offers.show_all", "Показать все варианты")) }
                                 if (term == null && !onlyWarranty && !onlyConfirmed) Button(onClick = {
                                     startActivity(android.content.Intent(this@OffersActivity, com.example.myapplication.ChatActivity::class.java))
-                                }) { Text("Спросить менеджера") }
+                                }) { Text(AppConfig.text("offers.ask_manager", "Спросить менеджера")) }
                                 if (advices.isNotEmpty()) AdvicesBlock(advices)
                             }
                             else -> LazyColumn(
@@ -290,7 +292,7 @@ class OffersActivity : ComponentActivity() {
                                     }
                                 } else {
                                     item(key = "h_own_none") {
-                                        Text("Самого номера сейчас нет в продаже — ниже аналоги",
+                                        Text(AppConfig.text("offers.no_original", "Этого номера сейчас нет в продаже — ниже аналоги"),
                                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(top = 8.dp))
                                     }
@@ -308,7 +310,7 @@ class OffersActivity : ComponentActivity() {
                                 if (!showAll) item {
                                     // ABCP по умолчанию отдаёт сокращённую выдачу — как сайт до «Показать все варианты»
                                     OutlinedButton(onClick = { showAll = true }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Показать все варианты")
+                                        Text(AppConfig.text("offers.show_all", "Показать все варианты"))
                                     }
                                 }
                                 if (advices.isNotEmpty()) item { AdvicesBlock(advices) }
@@ -321,7 +323,7 @@ class OffersActivity : ComponentActivity() {
                 newSearch?.let { o ->
                     AlertDialog(
                         onDismissRequest = { newSearch = null },
-                        title = { Text("Новый поиск по ${o.number} ${o.brand}?") },
+                        title = { Text(AppConfig.text("offers.new_search", "Новый поиск по {0} {1}?", o.number, o.brand)) },
                         text = {
                             Text(
                                 "Откроется выдача по этому номеру. Предложения и отметки ★ будут относиться уже к нему, " +
@@ -336,32 +338,32 @@ class OffersActivity : ComponentActivity() {
                                         .putExtra(EXTRA_BRAND, o.brand).putExtra(EXTRA_NUMBER, o.number)
                                         .putExtra(EXTRA_DESCRIPTION, o.description)
                                 )
-                            }) { Text("Искать") }
+                            }) { Text(AppConfig.text("offers.search", "Искать")) }
                         },
-                        dismissButton = { TextButton(onClick = { newSearch = null }) { Text("Отмена") } }
+                        dismissButton = { TextButton(onClick = { newSearch = null }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
                     )
                 }
                 starsShown?.let { n ->
                     AlertDialog(
                         onDismissRequest = { starsShown = null },
-                        title = { Text("★ Частая замена") },
+                        title = { Text(AppConfig.text("offers.frequent_title", "★ Частая замена")) },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Эту деталь как замену предлагают сразу несколько поставщиков ($n) — высокая вероятность, что она подойдёт.")
+                                Text(AppConfig.text("offers.frequent_text", "Эту деталь предлагают несколько поставщиков ({0}) — скорее всего, подойдёт.", n))
                                 Text(
                                     "Но это подсказка, а не проверка. Сверяйте оригинальный OEM-номер по каталогу производителя " +
                                         "с учётом комплектации и модификации вашей машины и возможных нештатных деталей.",
                                     style = MaterialTheme.typography.bodySmall
                                 )
-                                Text("Не уверены — спросите менеджера, проверим по VIN.", style = MaterialTheme.typography.bodySmall)
+                                Text(AppConfig.text("offers.frequent_hint", "Не уверены — спросите менеджера, проверим по VIN."), style = MaterialTheme.typography.bodySmall)
                             }
                         },
-                        confirmButton = { TextButton(onClick = { starsShown = null }) { Text("Понятно") } },
+                        confirmButton = { TextButton(onClick = { starsShown = null }) { Text(AppConfig.text("common.understood", "Понятно")) } },
                         dismissButton = {
                             TextButton(onClick = {
                                 starsShown = null
                                 startActivity(android.content.Intent(this@OffersActivity, com.example.myapplication.ChatActivity::class.java))
-                            }) { Text("Спросить менеджера") }
+                            }) { Text(AppConfig.text("offers.ask_manager", "Спросить менеджера")) }
                         }
                     )
                 }
@@ -379,7 +381,7 @@ class OffersActivity : ComponentActivity() {
                         onConfirm = { qty ->
                             picked = null
                             if (shop.isGuest) {
-                                Toast.makeText(this@OffersActivity, "Войдите, чтобы положить в корзину", Toast.LENGTH_LONG).show()
+                                Toast.makeText(this@OffersActivity, AppConfig.text("offers.login_to_cart", "Войдите, чтобы положить в корзину"), Toast.LENGTH_LONG).show()
                                 startActivity(android.content.Intent(this@OffersActivity, com.example.myapplication.MainActivity::class.java))
                                 return@AddToCartSheet
                             }
@@ -424,13 +426,13 @@ class OffersActivity : ComponentActivity() {
                             )
                         },
                         confirmButton = {
-                            if (refused) TextButton(onClick = { cartProblem = null }) { Text("Понятно") }
+                            if (refused) TextButton(onClick = { cartProblem = null }) { Text(AppConfig.text("common.understood", "Понятно")) }
                             else TextButton(onClick = {
                                 cartProblem = null
                                 startActivity(android.content.Intent(this@OffersActivity, CartActivity::class.java))
-                            }) { Text("Открыть корзину") }
+                            }) { Text(AppConfig.text("offers.open_cart", "Открыть корзину")) }
                         },
-                        dismissButton = { if (!refused) TextButton(onClick = { cartProblem = null }) { Text("Закрыть") } }
+                        dismissButton = { if (!refused) TextButton(onClick = { cartProblem = null }) { Text(AppConfig.text("common.close", "Закрыть")) } }
                     )
                 }
 
@@ -472,7 +474,7 @@ private fun ArticleCard(
                 // Фото (своих у ABCP почти нет — значок камеры: фото в Яндексе/Google)
                 if (images.isNotEmpty()) {
                     AsyncImage(
-                        model = images.first(), contentDescription = "Фото", contentScale = ContentScale.Fit,
+                        model = images.first(), contentDescription = AppConfig.text("common.photo", "Фото"), contentScale = ContentScale.Fit,
                         modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).clickable { onImage(images) }
                     )
                 } else PhotoSearchButton(head.brand, head.number)
@@ -508,7 +510,7 @@ private fun ArticleCard(
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text(if (expanded) "Свернуть" else "Показать ещё", fontWeight = FontWeight.Bold)
+                    Text(if (expanded) AppConfig.text("offers.hide", "Свернуть") else AppConfig.text("offers.show_more", "Показать ещё"), fontWeight = FontWeight.Bold)
                     if (!expanded) {
                         Spacer(Modifier.width(8.dp))
                         Text("${list.size - 3}", color = Color.Black, style = MaterialTheme.typography.labelMedium,
@@ -629,7 +631,7 @@ private fun Badges(o: Offer) {
 private fun AdvicesBlock(list: List<BrandHit>) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("С этим товаром покупают", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(AppConfig.text("offers.related", "С этим товаром покупают"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             list.forEach { h ->
                 OutlinedCard(
@@ -671,7 +673,7 @@ private fun AddToCartSheet(offer: Offer, onImage: (List<String>) -> Unit, onDism
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (offer.images.isNotEmpty()) {
                     AsyncImage(
-                        model = offer.images.first(), contentDescription = "Фото", contentScale = ContentScale.Fit,
+                        model = offer.images.first(), contentDescription = AppConfig.text("common.photo", "Фото"), contentScale = ContentScale.Fit,
                         modifier = Modifier.size(80.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
                             .clickable { onImage(offer.images) }
                     )
@@ -686,17 +688,17 @@ private fun AddToCartSheet(offer: Offer, onImage: (List<String>) -> Unit, onDism
             Text("${formatRub(offer.price)} · ${offer.deliveryText()}", style = MaterialTheme.typography.titleMedium)
             Text(formatAvailability(offer.availability), style = MaterialTheme.typography.bodySmall)
             offer.probability?.let { p ->
-                Text("Вероятность поставки $p%" + (offer.probabilityText?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                Text(AppConfig.text("offers.probability", "Шанс, что привезут: {0}%", p) + (offer.probabilityText?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
             }
-            offer.updatedAt?.let { Text("Прайс обновлён: ${formatAbcpDate(it)}", style = MaterialTheme.typography.bodySmall) }
+            offer.updatedAt?.let { Text(AppConfig.text("offers.updated", "Цены обновлены: {0}", formatAbcpDate(it)), style = MaterialTheme.typography.bodySmall) }
             if (offer.badges.isNotEmpty() || offer.noReturn || offer.isUsed) Badges(offer)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalButton(onClick = { qty = (qty - step).coerceAtLeast(step) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("−") }
-                Text("$qty шт.", Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
+                Text(AppConfig.text("offers.qty", "{0} шт.", qty), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
                 FilledTonalButton(onClick = { if (qty + step <= max) qty += step }, modifier = Modifier.heightIn(min = 48.dp)) { Text("+") }
             }
             Button(onClick = { onConfirm(qty) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text("В корзину · ${formatRub(offer.price * qty)}")
+                Text(AppConfig.text("offers.add_to_cart", "В корзину · {0}", formatRub(offer.price * qty)))
             }
         }
     }
@@ -746,8 +748,8 @@ private fun PhotoSearchButton(brand: String, number: String) {
     Box {
         FilledTonalIconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) { Text("📷") }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text("Фото в Яндексе") }, onClick = { menu = false; open("https://yandex.ru/images/search?text=$q") })
-            DropdownMenuItem(text = { Text("Фото в Google") }, onClick = { menu = false; open("https://www.google.com/search?tbm=isch&q=$q") })
+            DropdownMenuItem(text = { Text(AppConfig.text("offers.photo_yandex", "Фото в Яндексе")) }, onClick = { menu = false; open("https://yandex.ru/images/search?text=$q") })
+            DropdownMenuItem(text = { Text(AppConfig.text("offers.photo_google", "Фото в Google")) }, onClick = { menu = false; open("https://www.google.com/search?tbm=isch&q=$q") })
         }
     }
 }
