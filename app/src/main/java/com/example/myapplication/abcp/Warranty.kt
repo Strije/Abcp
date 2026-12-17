@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.AppConfig
 import com.example.myapplication.BuildConfig
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
@@ -101,32 +102,41 @@ fun WarrantySheet(w: BrandWarranty, onDismiss: () -> Unit) {
             Text("🛡 ${w.warranty}", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RatingCups(w.rating, MaterialTheme.typography.titleMedium)
-                Text("рейтинг магазина: ${"%.1f".format(w.rating)} из 5", style = MaterialTheme.typography.bodySmall)
+                Text(AppConfig.text("warranty.rating", "рейтинг магазина: {0} из 5", "%.1f".format(w.rating)), style = MaterialTheme.typography.bodySmall)
             }
             w.conditions.forEach { c ->
                 HorizontalDivider()
                 Text(c.term, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(c.text, style = MaterialTheme.typography.bodyMedium)
-                if (c.url.isNotBlank()) TextButton(onClick = { open(c.url) }, contentPadding = PaddingValues(0.dp)) {
-                    Text("Условия производителя ↗")
+                if (c.url.isNotBlank()) TextButton(
+                    onClick = { open(c.url) }, contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(AppConfig.text("warranty.conditions_link", "Условия производителя ↗"))
                 }
             }
             HorizontalDivider()
-            Text("Как воспользоваться гарантией*", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(AppConfig.text("warranty.how_title", "Как воспользоваться гарантией*"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
-                "Понадобятся:\n" +
-                    "• акт выполненных работ на установку и снятие детали;\n" +
-                    "• кассовый чек СТО — подтверждение, что работы сделаны на квалифицированном сервисе;\n" +
-                    "• акт дефектовки (заключение по рекламации) с технически грамотным описанием неисправности;\n" +
-                    "• фото детали и маркировки — будут плюсом.",
+                AppConfig.text(
+                    "warranty.how_text",
+                    "Понадобятся:\n" +
+                        "• акт выполненных работ на установку и снятие детали;\n" +
+                        "• кассовый чек СТО — подтверждение, что работы сделаны на квалифицированном сервисе;\n" +
+                        "• акт дефектовки (заключение по рекламации) с технически грамотным описанием неисправности;\n" +
+                        "• фото детали и маркировки — будут плюсом."
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                "Чек о покупке у нас не нужен — продажу найдём сами. Поможем оформить акты на установку, снятие и заключение.",
+                AppConfig.text("warranty.no_receipt", "Чек о покупке у нас не нужен — продажу найдём сами. Поможем оформить акты на установку, снятие и заключение."),
                 style = MaterialTheme.typography.bodyMedium, color = com.example.myapplication.ui.theme.DeliveryColors.today
             )
-            TextButton(onClick = { open(Warranties.page) }, contentPadding = PaddingValues(0.dp)) {
-                Text("Гарантия и возврат на avtodrug92.ru ↗")
+            TextButton(
+                onClick = { open(Warranties.page) }, contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            ) {
+                Text(AppConfig.text("warranty.page_link", "Гарантия и возврат на avtodrug92.ru ↗"))
             }
         }
     }

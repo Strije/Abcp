@@ -58,9 +58,22 @@ private val Light = lightColorScheme(
     secondaryContainer = Color(0xFFFFE3C8),
     onSecondaryContainer = Color(0xFF4A2600),
     background = Color(0xFFF5F6F9),
+    onBackground = Color(0xFF141821),
     surface = Color.White,
+    onSurface = Color(0xFF141821),
+    // Явно задаём поверхности и текст: стоковые значения Material уходят в сиреневый оттенок
+    surfaceContainerLow = Color(0xFFFEFEFF),
+    surfaceContainer = Color(0xFFF0F2F6),
+    surfaceContainerHigh = Color(0xFFE9ECF2),
+    surfaceContainerHighest = Color(0xFFE2E6ED),
     surfaceVariant = Color(0xFFE9ECF2),
-    outline = Color(0xFFC4C9D4)
+    onSurfaceVariant = Color(0xFF5B6373),
+    outline = Color(0xFFC4C9D4),
+    outlineVariant = Color(0xFFD5DAE3),
+    error = Color(0xFFB3261E),
+    onError = Color.White,
+    errorContainer = Color(0xFFFCE8E6),
+    onErrorContainer = Color(0xFF5F1410)
 )
 
 private val Dark = darkColorScheme(
@@ -73,9 +86,21 @@ private val Dark = darkColorScheme(
     secondaryContainer = Color(0xFF6B3A00),
     onSecondaryContainer = Color(0xFFFFE3C8),
     background = Color(0xFF0F1115),
+    onBackground = Color(0xFFF2F4F8),
     surface = Color(0xFF171A20),
+    onSurface = Color(0xFFF2F4F8),
+    surfaceContainerLow = Color(0xFF1B1F26),
+    surfaceContainer = Color(0xFF1F242C),
+    surfaceContainerHigh = Color(0xFF262B34),
+    surfaceContainerHighest = Color(0xFF2D333D),
     surfaceVariant = Color(0xFF23272F),
-    outline = Color(0xFF444B57)
+    onSurfaceVariant = Color(0xFFAEB6C4),
+    outline = Color(0xFF444B57),
+    outlineVariant = Color(0xFF3A414D),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF5C1A1A),
+    onErrorContainer = Color(0xFFFFDAD6)
 )
 
 private val AppShapes = Shapes(

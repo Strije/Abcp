@@ -27,11 +27,15 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `tab.home`, `tab.search`, `tab.garage`, `tab.orders`, `tab.cart` | подписи нижнего меню |
 | `home.greeting`, `home.login`, `home.search_hint` | главная, шапка |
 | `home.tile.vin.*`, `home.tile.chat.*`, `home.tile.orders.*`, `home.tile.cart.title` | плитки главной |
+| `home.balance`, `home.debt`, `home.credit_limit`, `home.no_debt` | баланс и долг на главной |
+| `home.cart_count`, `home.cart_empty` | плитка корзины на главной |
 | `home.stores.title` | заголовок «Наши магазины» |
-| `news.title` | блок новостей |
+| `news.title`, `news.on_site` | блок новостей и кнопка «На сайте» |
 | `onboarding.1…4.title`, `onboarding.1…4.text` | приветствие |
 | `onboarding.skip`, `onboarding.next`, `onboarding.start`, `onboarding.start_no_push` | кнопки приветствия |
-| `checkout.comment`, `checkout.submit`, `checkout.sending` | оформление заказа |
+| `checkout.title`, `checkout.comment`, `checkout.submit`, `checkout.sending` | оформление заказа |
+| `checkout.payment`, `checkout.shipment_method`, `checkout.pickup`, `checkout.delivery`, `checkout.pickup_place`, `checkout.address`, `checkout.date`, `checkout.other_date`, `checkout.show_items`, `checkout.hide_items` | подписи и переключатели оформления |
+| `checkout.done`, `checkout.maybe_done`, `checkout.leftover`, `checkout.my_orders`, `checkout.empty_basket`, `checkout.empty_hint`, `checkout.load_error`, `checkout.summary`, `checkout.ready_at` | экран после оформления и пустая корзина |
 | `checkout.terms`, `checkout.terms.url`, `checkout.terms.link_text` | галочка согласия |
 | `checkout.check_manager` | галочка «разрешить проверку менеджером» |
 | `checkout.site_fields` | `on` — передавать поля сайта прямо в API (по умолчанию `off`) |
@@ -42,10 +46,14 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `garage.*` | гараж: «Найти авто», «Подобрать запчасти» |
 | `login.*`, `account.*` | вход, регистрация, восстановление пароля |
 | `search.*`, `vin.*` | поиск по номеру и по автомобилю |
-| `laximo.*` | подбор по авто: «Все узлы», «Схема», «Сбросить» |
-| `chat.*` | чат: поле ввода, счётчик символов |
+| `laximo.*` | подбор по авто: «Все узлы», «Схема», «Сбросить», карточка детали, подсказки схемы |
+| `warranty.*` | шторка гарантии: рейтинг, условия, памятка, ссылки |
+| `vpn.*` | карточка «Включён VPN» и подсказка в ошибках связи |
+| `battery.*` | карточка про экономию батареи после заказа |
+| `access.*` | заявка на доступ к API ABCP |
+| `chat.*` | чат: поле ввода, счётчик символов, заголовок и подсказка MAX |
 | `update.*` | окно обновления и уведомление «Доступно обновление» |
-| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», `common.no_return`, `common.used` |
+| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», «Обновить», «Скопировано», `common.no_return`, `common.used` |
 
 В тексте можно писать `{0}`, `{1}` — подставятся значения:
 

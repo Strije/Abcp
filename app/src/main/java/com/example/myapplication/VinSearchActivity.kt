@@ -332,6 +332,7 @@ class VinSearchActivity : ComponentActivity() {
                                                     color = com.example.myapplication.ui.theme.DeliveryColors.today, modifier = Modifier.padding(vertical = 8.dp))
                                                 if (!guest && !carInGarage) TextButton(
                                                     contentPadding = PaddingValues(0.dp),
+                                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                                                     enabled = !addingToGarage,
                                                     onClick = {
                                                         if (!addingToGarage) {
@@ -377,8 +378,12 @@ class VinSearchActivity : ComponentActivity() {
                                                             )
                                                         }
                                                     }
-                                                    if (attrs.size > 4) TextButton(onClick = { more = !more }, contentPadding = PaddingValues(0.dp)) {
-                                                        Text(if (more) "Свернуть" else "Все характеристики (${attrs.size})")
+                                                    if (attrs.size > 4) TextButton(
+                                                        onClick = { more = !more }, contentPadding = PaddingValues(0.dp),
+                                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                                    ) {
+                                                        Text(if (more) AppConfig.text("vin.collapse", "Свернуть")
+                                                        else AppConfig.text("vin.all_attrs", "Все характеристики ({0})", attrs.size))
                                                     }
                                                 }
                                                 // Явная кнопка: по карточке не видно, что на неё можно нажать (телефон 10.11)

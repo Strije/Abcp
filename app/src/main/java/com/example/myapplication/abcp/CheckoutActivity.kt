@@ -159,17 +159,17 @@ class CheckoutActivity : ComponentActivity() {
                                 if (numbers.isEmpty()) {
                                     // Связь оборвалась на подтверждении, а корзина после этого пуста
                                     Text(
-                                        "Заказ, скорее всего, оформлен — проверьте в «Моих заказах»",
+                                        AppConfig.text("checkout.maybe_done", "Заказ, скорее всего, оформлен — проверьте в «Моих заказах»"),
                                         style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center
                                     )
                                 } else {
-                                    Text("Заказ оформлен", style = MaterialTheme.typography.headlineSmall)
+                                    Text(AppConfig.text("checkout.done", "Заказ оформлен"), style = MaterialTheme.typography.headlineSmall)
                                     Text("№ " + numbers.joinToString(", "))
                                 }
                                 if (leftover > 0) {
                                     Spacer(Modifier.height(8.dp))
                                     Text(
-                                        "В заказ не попали $leftover поз. — они остались в корзине",
+                                        AppConfig.text("checkout.leftover", "В заказ не попали {0} поз. — они остались в корзине", leftover),
                                         color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center
                                     )
                                 }
@@ -178,23 +178,23 @@ class CheckoutActivity : ComponentActivity() {
                                 Button(onClick = {
                                     startActivity(Intent(this@CheckoutActivity, OrdersActivity::class.java))
                                     finish()
-                                }) { Text("Мои заказы") }
+                                }) { Text(AppConfig.text("checkout.my_orders", "Мои заказы")) }
                             }
                             emptyBasket -> Column(
                                 Modifier.align(Alignment.Center).padding(24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("Корзина пуста", style = MaterialTheme.typography.headlineSmall)
+                                Text(AppConfig.text("checkout.empty_basket", "Корзина пуста"), style = MaterialTheme.typography.headlineSmall)
                                 Spacer(Modifier.height(8.dp))
-                                Text("Если вы только что оформляли заказ, он в «Моих заказах».", textAlign = TextAlign.Center)
+                                Text(AppConfig.text("checkout.empty_hint", "Если вы только что оформляли заказ, он в «Моих заказах»."), textAlign = TextAlign.Center)
                                 Spacer(Modifier.height(16.dp))
                                 Button(onClick = {
                                     startActivity(Intent(this@CheckoutActivity, OrdersActivity::class.java))
                                     finish()
-                                }) { Text("Мои заказы") }
+                                }) { Text(AppConfig.text("checkout.my_orders", "Мои заказы")) }
                             }
                             o == null -> com.example.myapplication.ui.ErrorState(
-                                error ?: "Не удалось загрузить варианты оформления", Modifier.align(Alignment.Center),
+                                error ?: AppConfig.text("checkout.load_error", "Не удалось загрузить варианты оформления"), Modifier.align(Alignment.Center),
                                 onRetry = { reload++ }
                             )
                             else -> Column(
@@ -203,9 +203,9 @@ class CheckoutActivity : ComponentActivity() {
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 val total = basket.sumOf { it.price * it.quantity }
-                                Text("${basket.size} поз. на ${formatRub(total)}", style = MaterialTheme.typography.titleMedium)
+                                Text(AppConfig.text("checkout.summary", "{0} поз. на {1}", basket.size, formatRub(total)), style = MaterialTheme.typography.titleMedium)
                                 val ready = remember(basket) { estimate(basket) }
-                                Text("Когда забрать: ${ready.text}")
+                                Text(AppConfig.text("checkout.ready_at", "Когда забрать: {0}", ready.text))
                                 // Что заказываем — свёрнуто; позиции с замечанием ABCP (нет в наличии, цена) видны сразу
                                 notice?.let {
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
@@ -217,8 +217,12 @@ class CheckoutActivity : ComponentActivity() {
                                     Text("⚠ ${b.brand} ${b.number}: ${b.errorMessage}", color = MaterialTheme.colorScheme.error,
                                         style = MaterialTheme.typography.bodySmall)
                                 }
-                                TextButton(onClick = { showItems = !showItems }, contentPadding = PaddingValues(0.dp)) {
-                                    Text(if (showItems) "Скрыть состав заказа" else "Показать состав заказа")
+                                TextButton(
+                                    onClick = { showItems = !showItems }, contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                ) {
+                                    Text(if (showItems) AppConfig.text("checkout.hide_items", "Скрыть состав заказа")
+                                    else AppConfig.text("checkout.show_items", "Показать состав заказа"))
                                 }
                                 if (showItems) basket.forEach { b ->
                                     Row(Modifier.fillMaxWidth()) {

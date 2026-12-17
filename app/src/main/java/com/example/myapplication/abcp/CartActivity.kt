@@ -309,7 +309,7 @@ fun CartScreen(reloadKey: Int) {
         AlertDialog(
             onDismissRequest = { notReturned = null },
             title = { Text(AppConfig.text("cart.not_all_title", "Не все позиции удалось вернуть")) },
-            text = { Text("Не удалось вернуть в корзину:\n" + lost.joinToString("\n") + "\n\nДобавьте их заново через поиск.") },
+            text = { Text(AppConfig.text("cart.not_all_text", "Не удалось вернуть в корзину:\n{0}\n\nДобавьте их заново через поиск.", lost.joinToString("\n"))) },
             confirmButton = { TextButton(onClick = { notReturned = null }) { Text(AppConfig.text("common.understood", "Понятно")) } }
         )
     }

@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.Analytics
+import com.example.myapplication.AppConfig
 import com.example.myapplication.DeepLink
 import com.example.myapplication.SearchActivity
 import com.example.myapplication.ui.BackButton
@@ -80,7 +81,7 @@ class DynamicScreenActivity : ComponentActivity() {
                         TopAppBar(
                             navigationIcon = { BackButton() },
                             title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            actions = { TextButton(onClick = { reload++ }) { Text("Обновить") } }
+                            actions = { TextButton(onClick = { reload++ }) { Text(AppConfig.text("common.refresh", "Обновить")) } }
                         )
                     }
                 ) { padding ->
@@ -117,7 +118,7 @@ class DynamicScreenActivity : ComponentActivity() {
             UiAction.Type.Copy -> {
                 getSystemService(ClipboardManager::class.java)
                     ?.setPrimaryClip(ClipData.newPlainText("Автодруг", action.value))
-                Toast.makeText(this, "Скопировано", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, AppConfig.text("common.copied", "Скопировано"), Toast.LENGTH_SHORT).show()
             }
             UiAction.Type.Screen -> startActivity(
                 Intent(this, DynamicScreenActivity::class.java).putExtra(EXTRA_NAME, action.value)

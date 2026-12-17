@@ -24,6 +24,7 @@ import com.example.myapplication.abcp.GarageCar
 import com.example.myapplication.ui.EmptyState
 import com.example.myapplication.ui.OnResume
 import com.example.myapplication.ui.RefreshableContent
+import com.example.myapplication.ui.theme.AccentColors
 import com.example.myapplication.ui.theme.AvtodrugTheme
 
 class GarageActivity : ComponentActivity() {
@@ -133,7 +134,7 @@ fun GarageScreen() {
                                 com.example.myapplication.abcp.GarageFavorite.set(ctx, favorite)
                             }) {
                                 Text(if (isFav) "★" else "☆", style = MaterialTheme.typography.headlineSmall,
-                                    color = if (isFav) androidx.compose.ui.graphics.Color(0xFFF2B01E) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    color = if (isFav) AccentColors.star else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (car.id.isNotBlank()) IconButton(onClick = { toDelete = car }) {
                                 Icon(Icons.Default.Delete, "Удалить из гаража", tint = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -174,11 +174,11 @@ class NewsActivity : ComponentActivity() {
                     topBar = {
                         TopAppBar(
                             navigationIcon = { com.example.myapplication.ui.BackButton() },
-                            title = { Text("Новости и акции") },
+                            title = { Text(AppConfig.text("news.title", "Новости и акции")) },
                             actions = {
                                 if (url.isNotBlank()) TextButton(onClick = {
                                     com.example.myapplication.ui.openExternal(this@NewsActivity, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                }) { Text("На сайте") }
+                                }) { Text(AppConfig.text("news.on_site", "На сайте")) }
                             }
                         )
                     }

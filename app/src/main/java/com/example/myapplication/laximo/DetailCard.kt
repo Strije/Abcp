@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.AppConfig
 import com.example.myapplication.laximo.model.LaximoDetail
 
 // Названия атрибутов по-русски: каталог часть из них присылает английскими ключами («side», «usage», «Range»)
@@ -94,15 +95,15 @@ fun DetailCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(d.name ?: "Деталь", style = MaterialTheme.typography.titleSmall)
+                Text(d.name ?: AppConfig.text("laximo.detail", "Деталь"), style = MaterialTheme.typography.titleSmall)
                 if (!isOemEmpty) {
                     Spacer(Modifier.height(4.dp))
-                    Text("Оригинальный номер: $oem", style = MaterialTheme.typography.bodySmall)
+                    Text(AppConfig.text("laximo.oem", "Оригинальный номер: {0}", oem), style = MaterialTheme.typography.bodySmall)
                 }
                 d.codeOnImage?.let { code ->
                     if (code.isNotBlank()) {
                         Spacer(Modifier.height(2.dp))
-                        Text("Номер на схеме: $code", style = MaterialTheme.typography.bodySmall)
+                        Text(AppConfig.text("laximo.code_on_scheme", "Номер на схеме: {0}", code), style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 // Примечание, применимость, сторона, количество — без них легко заказать не ту деталь
@@ -120,7 +121,7 @@ fun DetailCard(
             if (!isOemEmpty) {
                 Spacer(Modifier.width(8.dp))
                 FilledTonalButton(onClick = { onCartClick(oem) }, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                    Text("Цены")
+                    Text(AppConfig.text("laximo.prices", "Цены"))
                 }
             }
         }

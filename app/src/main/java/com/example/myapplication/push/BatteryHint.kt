@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.Analytics
+import com.example.myapplication.AppConfig
 import com.example.myapplication.Tips
 
 /**
@@ -48,10 +49,13 @@ fun BatteryHintCard(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { BatteryHint.dismiss(ctx); Analytics.event("battery_hint_shown") }
     Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Чтобы уведомления приходили сразу", style = MaterialTheme.typography.titleSmall)
+            Text(AppConfig.text("battery.title", "Чтобы уведомления приходили сразу"), style = MaterialTheme.typography.titleSmall)
             Text(
-                "Телефон экономит батарею и может придерживать уведомления — «Заказ готов к выдаче» придёт с опозданием. " +
-                    "Разрешите «Автодругу» работать в фоне: заряд это почти не тратит.",
+                AppConfig.text(
+                    "battery.text",
+                    "Телефон экономит батарею и может придерживать уведомления — «Заказ готов к выдаче» придёт с опозданием. " +
+                        "Разрешите «Автодругу» работать в фоне: заряд это почти не тратит."
+                ),
                 style = MaterialTheme.typography.bodySmall
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -59,8 +63,8 @@ fun BatteryHintCard(modifier: Modifier = Modifier) {
                     // Полная настройка под марку телефона: фон, автозапуск, RuStore и проверка
                     ctx.startActivity(Intent(ctx, NotificationSetupActivity::class.java))
                     visible = false
-                }) { Text("Настроить") }
-                TextButton(onClick = { visible = false }) { Text("Не сейчас") }
+                }) { Text(AppConfig.text("battery.setup", "Настроить")) }
+                TextButton(onClick = { visible = false }) { Text(AppConfig.text("battery.later", "Не сейчас")) }
             }
         }
     }

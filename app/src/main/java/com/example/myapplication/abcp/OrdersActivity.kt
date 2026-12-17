@@ -78,7 +78,7 @@ fun OrdersScreen() {
             if (isParseError(e)) {
                 if (orders == null) orders = emptyList()
             } else {
-                error = "Не удалось загрузить заказы. Проверьте интернет."
+                error = AppConfig.text("orders.load_error", "Не удалось загрузить заказы. Проверьте интернет.")
             }
         } finally {
             loading = false

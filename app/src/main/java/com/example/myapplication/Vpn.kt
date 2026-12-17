@@ -30,7 +30,7 @@ object Vpn {
         }.getOrDefault(false)
 
     /** Приписка к ошибкам связи */
-    fun hint(): String = if (active) "\nУ вас включён VPN — выключите его: через VPN магазин отвечает с перебоями." else ""
+    fun hint(): String = if (active) "\n" + AppConfig.text("vpn.hint", "У вас включён VPN — выключите его: через VPN магазин отвечает с перебоями.") else ""
 
     /** «Понятно» прячет карточку до следующего запуска приложения */
     var dismissed by mutableStateOf(false)
@@ -49,18 +49,21 @@ fun VpnWarningCard(modifier: Modifier = Modifier) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Включён VPN", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(AppConfig.text("vpn.title", "Включён VPN"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(
-                "Магазин работает в России — через VPN поиск, корзина и заказы могут не загружаться. " +
-                    "Для стабильной работы выключите VPN, пока пользуетесь приложением.",
+                AppConfig.text(
+                    "vpn.text",
+                    "Магазин работает в России — через VPN поиск, корзина и заказы могут не загружаться. " +
+                        "Для стабильной работы выключите VPN, пока пользуетесь приложением."
+                ),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     runCatching { ctx.startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
                         .onFailure { runCatching { ctx.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) } }
-                }) { Text("Настройки VPN") }
-                TextButton(onClick = { Vpn.dismissed = true }) { Text("Понятно") }
+                }) { Text(AppConfig.text("vpn.settings", "Настройки VPN")) }
+                TextButton(onClick = { Vpn.dismissed = true }) { Text(AppConfig.text("common.understood", "Понятно")) }
             }
         }
     }

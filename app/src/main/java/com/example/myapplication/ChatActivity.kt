@@ -148,7 +148,7 @@ class ChatActivity : ComponentActivity() {
                             title = {
                                 Column {
                                     // Одна строка с многоточием: на узком экране кнопки справа не должны ломать шапку
-                                    Text("Чат с менеджером", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(AppConfig.text("chat.title", "Чат с менеджером"), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
                                         StoreInfo.hours, style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -161,7 +161,7 @@ class ChatActivity : ComponentActivity() {
                                         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(StoreInfo.maxChatUrl))) }
                                     },
                                     // Для озвучки экрана: «MAX» само по себе непонятно
-                                    modifier = Modifier.semantics { contentDescription = "Написать в MAX" }
+                                    modifier = Modifier.semantics { contentDescription = AppConfig.text("chat.max_hint", "Написать в MAX") }
                                 ) { Text("MAX") }
                                 Box {
                                     IconButton(onClick = { callMenu = true }) { Icon(Icons.Default.Call, "Позвонить") }

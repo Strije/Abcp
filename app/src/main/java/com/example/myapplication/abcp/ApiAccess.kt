@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.AbcpErrorDto
+import com.example.myapplication.AppConfig
 import com.example.myapplication.SessionManager
 import com.example.myapplication.server.AppServer
 import com.google.gson.Gson
@@ -175,13 +176,16 @@ fun ApiAccessCard() {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Включим поиск и заказы в приложении", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(AppConfig.text("access.title", "Включим поиск и заказы в приложении"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
                 if (requested == null)
-                    "Для вашего аккаунта нужно один раз включить доступ из приложения. Отправьте заявку — менеджер включит его в рабочее время."
+                    AppConfig.text("access.need", "Для вашего аккаунта нужно один раз включить доступ из приложения. Отправьте заявку — менеджер включит его в рабочее время.")
                 else
-                    "Заявка отправлена ${SimpleDateFormat("d MMMM, HH:mm", Locale("ru")).format(Date(requested))}. " +
-                        "Менеджер включит доступ в рабочее время — после этого нажмите «Проверить».",
+                    AppConfig.text(
+                        "access.sent",
+                        "Заявка отправлена {0}. Менеджер включит доступ в рабочее время — после этого нажмите «Проверить».",
+                        SimpleDateFormat("d MMMM, HH:mm", Locale("ru")).format(Date(requested))
+                    ),
                 style = MaterialTheme.typography.bodyMedium
             )
             message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -191,19 +195,19 @@ fun ApiAccessCard() {
                     scope.launch {
                         try { ApiAccess.request(ctx) } catch (e: Exception) {
                             com.example.myapplication.Analytics.error("Доступ → отправить заявку", e)
-                            message = e.message ?: "Не удалось отправить заявку"
+                            message = e.message ?: AppConfig.text("access.send_error", "Не удалось отправить заявку")
                         }
                         busy = false
                     }
-                }) { Text(if (busy) "Отправляем…" else "Отправить заявку") }
+                }) { Text(if (busy) AppConfig.text("access.sending", "Отправляем…") else AppConfig.text("access.send", "Отправить заявку")) }
                 OutlinedButton(enabled = !busy, onClick = {
                     busy = true; message = null
                     scope.launch {
                         ApiAccess.check(ctx, force = true)
-                        if (!ApiAccess.missing.isNullOrEmpty()) message = "Доступ пока не включён"
+                        if (!ApiAccess.missing.isNullOrEmpty()) message = AppConfig.text("access.not_yet", "Доступ пока не включён")
                         busy = false
                     }
-                }) { Text("Проверить") }
+                }) { Text(AppConfig.text("access.check", "Проверить")) }
             }
         }
     }
