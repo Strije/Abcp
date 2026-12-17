@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -323,7 +324,9 @@ fun UnitSchemeWithMap(
 
 @Composable
 private fun NumberBadge(text: String, selected: Boolean, badgeScale: () -> Float, modifier: Modifier = Modifier) {
-    val bg = if (selected) Color(0xFFF08A24) else Color(0xAA1C3A6E)
+    // Сплошные цвета с контрастом ≥ 4.5:1: на оранжевом — тёмный текст (белый давал ~2.5), на синем — белый
+    val bg = if (selected) Color(0xFFF08A24) else Color(0xFF1C3A6E)
+    val fg = if (selected) Color(0xFF1B1F27) else Color.White
     Box(
         modifier = modifier
             // Центр значка — в заданной точке, чуть левее и выше (как просили: на 2dp)
@@ -339,16 +342,15 @@ private fun NumberBadge(text: String, selected: Boolean, badgeScale: () -> Float
                 scaleX = s
                 scaleY = s
             }
-            // «Пилюля»: номера из 4–6 знаков не обрезаются
-            .widthIn(min = 24.dp)
-            .height(24.dp)
+            // «Пилюля»: номера из 4–6 знаков не обрезаются; высота растёт при крупном системном шрифте
+            .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
             .background(bg, CircleShape)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = Color.White,
+            color = fg,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             softWrap = false

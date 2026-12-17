@@ -452,7 +452,7 @@ private fun OrderDetailsContent(
                     val confirmed = wholeQuantity(p.quantity)
                     val ordered = wholeQuantity(p.quantityOrdered)
                     if (confirmed != null && ordered != null && confirmed in 1 until ordered) Text(
-                        "Подтверждено $confirmed из $ordered шт.",
+                        AppConfig.text("order.confirmed_partial", "Подтверждено {0} из {1} шт.", confirmed, ordered),
                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium
                     )
                     val info = statusInfo(p.status, serverStatuses)

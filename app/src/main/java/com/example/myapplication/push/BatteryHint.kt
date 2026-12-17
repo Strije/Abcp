@@ -48,7 +48,7 @@ fun BatteryHintCard(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { BatteryHint.dismiss(ctx); Analytics.event("battery_hint_shown") }
     Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("🔔 Чтобы уведомления приходили сразу", style = MaterialTheme.typography.titleSmall)
+            Text("Чтобы уведомления приходили сразу", style = MaterialTheme.typography.titleSmall)
             Text(
                 "Телефон экономит батарею и может придерживать уведомления — «Заказ готов к выдаче» придёт с опозданием. " +
                     "Разрешите «Автодругу» работать в фоне: заряд это почти не тратит.",

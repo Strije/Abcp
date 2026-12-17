@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.myapplication.ui.FaGlyph
+import com.example.myapplication.ui.FaIcons
 import com.example.myapplication.ui.theme.AvtodrugTheme
 import kotlinx.coroutines.launch
 
@@ -41,20 +43,20 @@ object Tips {
     fun markSeen(ctx: Context, key: String) = prefs(ctx).edit().putBoolean("hint_$key", true).apply()
 }
 
-private data class Slide(val emoji: String, val title: String, val text: String)
+private data class Slide(val glyph: String, val title: String, val text: String)
 
 /**
  * Тексты приветствия — из настроек приложения (AppConfig), с зашитыми значениями по умолчанию.
  * Владелец меняет их на странице avtodrug92.ru/api или командой /config в боте — без выпуска версии.
  */
 private fun onboardingSlides() = listOf(
-    Slide("🔎", AppConfig.text("onboarding.1.title", "Ищите как удобно"),
+    Slide(FaIcons.Search, AppConfig.text("onboarding.1.title", "Ищите как удобно"),
         AppConfig.text("onboarding.1.text", "Артикул, VIN, номер кузова или госномер — в одном поле на главной. Приложение само поймёт, что вы ввели.")),
-    Slide("📷", AppConfig.text("onboarding.2.title", "Фото вместо ввода"),
+    Slide(FaIcons.Camera, AppConfig.text("onboarding.2.title", "Фото вместо ввода"),
         AppConfig.text("onboarding.2.text", "Сфотографируйте табличку VIN, СТС или упаковку детали — номер распознается прямо на телефоне.")),
-    Slide("🚗", AppConfig.text("onboarding.3.title", "Моя машина"),
+    Slide(FaIcons.Car, AppConfig.text("onboarding.3.title", "Моя машина"),
         AppConfig.text("onboarding.3.text", "Добавьте машину в гараж и отметьте ★ — на главной появятся фильтры, тормоза и другие разделы в одно касание.")),
-    Slide("🔔", AppConfig.text("onboarding.4.title", "Заказы под контролем"),
+    Slide(FaIcons.Bell, AppConfig.text("onboarding.4.title", "Заказы под контролем"),
         AppConfig.text("onboarding.4.text", "Сообщим, когда заказ готов к выдаче, и покажем маршрут до магазина. Оплатить долг или пополнить баланс — прямо в приложении."))
 )
 
@@ -85,7 +87,7 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                 Box(
                     Modifier.size(140.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
-                ) { Text(s.emoji, fontSize = 64.sp) }
+                ) { FaGlyph(s.glyph, contentDescription = null, size = 56.sp, color = MaterialTheme.colorScheme.onPrimaryContainer) }
                 Spacer(Modifier.height(32.dp))
                 Text(s.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))

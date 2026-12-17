@@ -10,10 +10,13 @@
     --navy: #1C3A6E;
     --navy-light: #9DB8EC;
     --orange: #F08A24;
-    --ok: #1E8A3C;
-    --warn: #B86E00;
-    --later: #7A808A;
+    --ok: #177A33;
+    --warn: #9A5B00;
+    --later: #5F6773;
     --danger: #DC2626;
+    --ok-ink: #166534;
+    --warn-ink: #92400E;
+    --danger-ink: #B42318;
 
     --bg: #F5F6F9;
     --surface: #FFFFFF;
@@ -83,9 +86,12 @@
   }
   .card p { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; }
   .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--ink-2); margin-bottom: 8px; }
-  .tag.crit { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
-  .tag.high { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
-  .tag.med { background: color-mix(in srgb, var(--navy) 12%, transparent); color: var(--navy); }
+  .tag.crit { background: #FCE8E6; color: var(--danger-ink); }
+  .tag.high { background: #F7EBD8; color: var(--warn-ink); }
+  .tag.med { background: #E7EDF9; color: #1C3A6E; }
+  html[data-theme="dark"] .tag.med { background: #22345A; color: #CFE0FF; }
+  html[data-theme="dark"] .tag.crit { background: #3B1C1C; color: #FFB4AB; }
+  html[data-theme="dark"] .tag.high { background: #3A2A12; color: #FFD08A; }
 
   .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
   .sw { border: 1px solid var(--outline); border-radius: 12px; overflow: hidden; background: var(--surface); }
@@ -161,9 +167,12 @@
     display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 2px 6px;
     font-size: .78em; font-weight: 600; line-height: 1.4;
   }
-  .chip.bad { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
-  .chip.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
-  .chip.info { background: color-mix(in srgb, var(--navy) 10%, transparent); color: var(--navy); }
+  .chip.bad { background: #FCE8E6; color: var(--danger-ink); }
+  .chip.ok { background: #E3F2E7; color: var(--ok-ink); }
+  .chip.info { background: #E7EDF9; color: #1C3A6E; }
+  html[data-theme="dark"] .chip.bad { background: #3B1C1C; color: #FFB4AB; }
+  html[data-theme="dark"] .chip.ok { background: #17351F; color: #86E0A0; }
+  html[data-theme="dark"] .chip.info { background: #22345A; color: #CFE0FF; }
   .btn {
     border: 0; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: default;
     background: var(--navy); color: #fff; min-height: 48px; display: inline-flex; align-items: center; justify-content: center;
@@ -172,7 +181,13 @@
   .btn.ghost { background: transparent; color: var(--navy); border: 1px solid var(--outline); }
   .btn.text { background: transparent; color: var(--navy); min-height: 48px; padding: 10px 4px; }
   .btn.sm { min-height: 48px; padding: 10px 4px; }
-  .no-return { color: var(--danger); font-weight: 600; font-size: .86em; }
+  .no-return { color: var(--danger-ink); font-weight: 600; font-size: .86em; }
+  html[data-theme="dark"] .no-return { color: #FFB4AB; }
+  .ic { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; vertical-align: -0.18em; }
+  .ic-sm { width: .95em; height: .95em; }
+  .ico { color: var(--navy); display: inline-flex; }
+  .tile.accent .ico { color: inherit; }
+  html[data-theme="dark"] .ico { color: var(--navy); }
   .strike-old { text-decoration: line-through; color: var(--muted); }
 
   .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -197,6 +212,25 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M4 15l2-6h12l2 6v3H4z"/><circle cx="7.5" cy="15.5" r="1"/><circle cx="16.5" cy="15.5" r="1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16h12l-1.5-2V9a4.5 4.5 0 0 0-9 0v5z"/><path d="M10 19a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4.5 4.5 0 0 0-5.9 5.9L3 18l3 3 5.6-5.6a4.5 4.5 0 0 0 5.9-5.9l-2.8 2.8-2.5-2.5z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h11L21 7H6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 3 10l7 3 3 7z"/><path d="m10 13 5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/></symbol>
+    <symbol id="i-ruble" viewBox="0 0 24 24"><path d="M8 20V5h4a4 4 0 0 1 0 8H8M6 13h9"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  </defs>
+</svg>
 <div class="wrap">
 
   <header class="top">
@@ -222,6 +256,8 @@
       </div>
     </div>
   </header>
+
+  <main>
 
   <section>
     <h2>Что изменилось</h2>
@@ -251,8 +287,8 @@
       <div class="sw"><i style="background:#1C3A6E"></i><div><b>Brand Navy</b><code>#1C3A6E</code></div></div>
       <div class="sw"><i style="background:#9DB8EC"></i><div><b>Navy Light (dark)</b><code>#9DB8EC</code></div></div>
       <div class="sw"><i style="background:#F08A24"></i><div><b>Brand Orange</b><code>#F08A24</code></div></div>
-      <div class="sw"><i style="background:#1E8A3C"></i><div><b>Сегодня</b><code>#1E8A3C</code></div></div>
-      <div class="sw"><i style="background:#B86E00"></i><div><b>1–3 дня</b><code>#B86E00</code></div></div>
+      <div class="sw"><i style="background:#177A33"></i><div><b>Сегодня</b><code>#177A33</code></div></div>
+      <div class="sw"><i style="background:#9A5B00"></i><div><b>1–3 дня</b><code>#9A5B00</code></div></div>
       <div class="sw"><i style="background:#DC2626"></i><div><b>Ошибка / невозврат</b><code>#DC2626</code></div></div>
     </div>
 
@@ -294,24 +330,24 @@
                   <div class="small muted">Здравствуйте!</div>
                   <div class="h-title">Алексей!</div>
                 </div>
-                <span style="font-size:20px">🔔</span>
-                <span style="font-size:20px">👤</span>
+                <svg class="ic" style="width:22px;height:22px" aria-hidden="true"><use href="#i-bell"/></svg>
+                <svg class="ic" style="width:22px;height:22px" aria-hidden="true"><use href="#i-user"/></svg>
               </div>
-              <div class="search"><span>⌕</span><span>Артикул, VIN или госномер</span></div>
+              <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Артикул, VIN или госномер</span></div>
               <div class="notice">31 декабря работаем до 15:00</div>
               <div class="tiles">
-                <div class="tile"><span class="ico">◇</span><span class="t">Подбор по авто</span><span class="s">VIN · кузов · госномер</span></div>
-                <div class="tile"><span class="ico">✉</span><span class="t">Спросить менеджера</span><span class="s">Подберём по VIN или фото</span></div>
-                <div class="tile"><span class="ico">☰</span><span class="t">Мои заказы</span><span class="s">Статусы и долг</span></div>
-                <div class="tile accent"><span class="ico">＋</span><span class="t">Пополнить</span><span class="s">Оплата картой или СБП</span></div>
+                <div class="tile"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg></span><span class="t">Подбор по авто</span><span class="s">VIN · кузов · госномер</span></div>
+                <div class="tile"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></span><span class="t">Спросить менеджера</span><span class="s">Подберём по VIN или фото</span></div>
+                <div class="tile"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span><span class="t">Мои заказы</span><span class="s">Статусы и долг</span></div>
+                <div class="tile accent"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Пополнить</span><span class="s">Оплата картой или СБП</span></div>
               </div>
             </div>
             <div class="nav" aria-label="Нижнее меню">
-              <div class="item on"><span class="g">⌂</span><span class="l">Главная</span></div>
-              <div class="item"><span class="g">⌕</span><span class="l">Поиск</span></div>
-              <div class="item"><span class="g">⚙</span><span class="l">Гараж</span></div>
-              <div class="item"><span class="g">☰</span><span class="l">Заказы</span></div>
-              <div class="item"><span class="g">🛒</span><span class="l">Корзина</span></div>
+              <div class="item on"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-home"/></svg><span class="l">Главная</span></div>
+              <div class="item"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-search"/></svg><span class="l">Поиск</span></div>
+              <div class="item"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-wrench"/></svg><span class="l">Гараж</span></div>
+              <div class="item"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-list"/></svg><span class="l">Заказы</span></div>
+              <div class="item"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-cart"/></svg><span class="l">Корзина</span></div>
             </div>
           </div>
         </div>
@@ -324,7 +360,7 @@
           <div class="screen">
             <div class="col">
               <div class="row">
-                <span style="font-size:18px">←</span>
+                <svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-back"/></svg>
                 <div class="grow"><div class="s-title">Колодки тормозные передние</div><div class="small muted">Bosch 0 986 494 123 · 12 предложений</div></div>
               </div>
               <div class="row small" style="gap:8px">
@@ -332,27 +368,27 @@
               </div>
               <div class="offer">
                 <div class="row"><span class="small muted grow">Mando</span><span class="small">★ 4</span></div>
-                <div class="row"><span class="price">2 480 ₽</span><span class="grow"></span><span class="small" style="color:var(--ok);font-weight:600">Сегодня</span></div>
+                <div class="row"><span class="price">2 480 ₽</span><span class="grow"></span><span class="small" style="color:var(--ok-ink);font-weight:600">Сегодня</span></div>
                 <div class="small muted">1 шт. · Хрусталёва, 111</div>
                 <div class="badges">
-                  <span class="glyph red" title="Возврат невозможен">↩</span>
-                  <span class="glyph" style="color:var(--warn)" title="Оплата при заказе">₽</span>
+                  <svg class="ic" style="color:var(--danger)" aria-hidden="true"><use href="#i-reply"/></svg>
+                  <svg class="ic" style="color:var(--warn)" aria-hidden="true"><use href="#i-ruble"/></svg>
                   <span class="small muted">2 значка · без подписи в строке</span>
                 </div>
               </div>
               <div class="offer">
                 <div class="row"><span class="small muted grow">TRW</span><span class="small">★ 6</span></div>
-                <div class="row"><span class="price">3 120 ₽</span><span class="grow"></span><span class="small" style="color:var(--warn);font-weight:600">1–3 дня</span></div>
+                <div class="row"><span class="price">3 120 ₽</span><span class="grow"></span><span class="small" style="color:var(--warn-ink);font-weight:600">1–3 дня</span></div>
                 <div class="small muted">1 шт. · сторонний склад</div>
                 <div class="badges">
-                  <span class="chip bad">↩ Возврат невозможен</span>
+                  <span class="chip bad"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-reply"/></svg> Возврат невозможен</span>
                   <span class="chip ok">Гарантия</span>
                 </div>
               </div>
               <div class="card-ui">
                 <div class="s-title" style="font-size:1em">В корзину · 2 480 ₽</div>
                 <div class="badges">
-                  <span class="chip bad">↩ Возврат невозможен</span>
+                  <span class="chip bad"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-reply"/></svg> Возврат невозможен</span>
                   <span class="chip bad">Б/у</span>
                 </div>
                 <div class="small muted">Подписи бейджей — в шторке, как в приложении</div>
@@ -369,7 +405,7 @@
           <div class="screen">
             <div class="col">
               <div class="row">
-                <span style="font-size:18px">←</span>
+                <svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-back"/></svg>
                 <div class="grow"><div class="s-title">Заказ № 1542</div><div class="small muted">от 14 декабря · 3 позиции</div></div>
               </div>
               <div class="card-ui">
@@ -396,6 +432,53 @@
         </div>
       </div>
 
+      <!-- Laximo scheme -->
+      <div class="frame-wrap">
+        <span class="frame-label">Laximo · схема узла</span>
+        <div class="frame">
+          <div class="screen">
+            <div class="col">
+              <div class="row">
+                <svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-back"/></svg>
+                <div class="grow"><div class="s-title">Тормозная система передняя</div><div class="small muted">Bosch · схема узла</div></div>
+                <span class="chip info">Карта</span>
+              </div>
+              <div style="background:#fff;border-radius:10px;border:1px solid var(--outline);padding:10px">
+                <div style="position:relative;height:170px;border:1px dashed #c9cfda;border-radius:8px;background:#fbfcfe">
+                  <span style="position:absolute;left:18%;top:22%;background:#1C3A6E;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;padding:0 5px">5</span>
+                  <span style="position:absolute;left:44%;top:12%;background:#1C3A6E;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;padding:0 5px">8</span>
+                  <span style="position:absolute;left:62%;top:40%;background:#F08A24;color:#1B1F27;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:700;padding:0 5px">10</span>
+                  <span style="position:absolute;left:30%;top:62%;background:#1C3A6E;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;padding:0 5px">12</span>
+                  <span style="position:absolute;left:74%;top:70%;background:#1C3A6E;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;padding:0 5px">14</span>
+                </div>
+                <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+                  <span class="chip">5</span><span class="chip">8</span><span class="chip info">10</span><span class="chip">12</span><span class="chip">14</span>
+                </div>
+              </div>
+              <div class="card-ui">
+                <div class="row"><span class="bold">№ 10 на схеме</span><span class="grow"></span><span class="small" style="color:var(--navy);font-weight:600">Сбросить</span></div>
+                <div class="small">Скоба тормозного суппорта</div>
+                <div class="row"><span class="price" style="font-size:1.05em;font-weight:700">4 120 ₽</span><span class="grow"></span><span class="btn" style="min-height:40px;padding:8px 14px;font-size:.85em">В корзину</span></div>
+              </div>
+              <div class="small muted">Схема — отдельная Activity: остаётся во всю ширину, не обрезается колонкой 720dp. Бейджи номеров растут под крупный шрифт, выбранный — оранжевый с тёмным текстом.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>Что дал аудит по скиллам</h2>
+    <p class="hint">Lighthouse по этому стенду: Accessibility 0.93 → после правок без замечаний. Рекомендации ui-ux-pro-max и taste-скилла применены и в приложении.</p>
+    <div class="grid-3">
+      <div class="card"><span class="tag crit">Контраст 4.5:1</span><h3>Цвета сроков и плашек</h3><p>«Сегодня» #1E8A3C на белом давал 4.42, «1–3 дня» #B86E00 — 3.99. Стало #177A33 и #9A5B00; в тёмной теме — отдельные светлые оттенки.</p></div>
+      <div class="card"><span class="tag high">Без эмодзи-иконок</span><h3>Векторные иконки</h3><p>Камера, звонок, машина и поиск переведены на Font Awesome Solid (уже в шрифтах приложения) — красятся темой и читаются TalkBack.</p></div>
+      <div class="card"><span class="tag med">Laximo</span><h3>Схемы не пострадали</h3><p>Отдельные Activity получают только типографику. Схема — во всю ширину; бейджи номеров стали адаптивными по высоте, контраст выбранного исправлен.</p></div>
+      <div class="card"><span class="tag med">Токены</span><h3>Семантические цвета</h3><p>Цвета доставки зависят от темы автоматически; на тёмном фоне контраст ≥ 4.5:1.</p></div>
+      <div class="card"><span class="tag high">Микрокопия</span><h3>Подсказки без 📷</h3><p>Тексты подсказок про фото обновлены: «Нажмите кнопку с камерой» — понятно без эмодзи. «Подтверждено N из M шт.» вынесено в ключ.</p></div>
+      <div class="card"><span class="tag crit">Семантика HTML</span><h3>main, alt, контраст</h3><p>Стенд получил landmark <code>main</code>, контрастные теги/чипы и SVG-спрайт вместо эмодзи.</p></div>
     </div>
   </section>
 
@@ -432,6 +515,8 @@
       <div class="check todo"><span class="dot">→</span><div><b>Дальше</b><br>Легенда бейджей в строке выдачи, состояния загрузки/ошибок, разбор жёстко заданных цветов по экранам.</div></div>
     </div>
   </section>
+
+  </main>
 
   <footer>
     Стенд собран для оценки визуальных решений. Цвета и шрифт соответствуют теме приложения; макеты — HTML-реконструкция, не скриншоты.

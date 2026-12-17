@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.myapplication.ui.FaGlyph
+import com.example.myapplication.ui.FaIcons
 import com.example.myapplication.laximo.LaximoClient
 import com.example.myapplication.laximo.LaximoRepository
 import com.example.myapplication.laximo.QuickGroupsActivity
@@ -235,7 +237,8 @@ class VinSearchActivity : ComponentActivity() {
                             trailingIcon = {
                                 Box {
                                     IconButton(onClick = { scanMenu = true }, enabled = !scanning) {
-                                        Text(if (scanning) "…" else "📷", style = MaterialTheme.typography.titleLarge)
+                                        if (scanning) Text("…", style = MaterialTheme.typography.titleLarge)
+                                        else FaGlyph(FaIcons.Camera, AppConfig.text("vin.photo", "Сфотографировать VIN, СТС или номер"))
                                     }
                                     DropdownMenu(expanded = scanMenu, onDismissRequest = { scanMenu = false }) {
                                         DropdownMenuItem(
@@ -268,7 +271,7 @@ class VinSearchActivity : ComponentActivity() {
                         )
                         // Одна подсказка про фото (раньше была ещё разовая карточка с тем же текстом)
                         Text(
-                            "Нажмите 📷 в поле и сфотографируйте табличку VIN, СТС или номер машины — распознаем сами",
+                            "Нажмите кнопку с камерой в поле и сфотографируйте табличку VIN, СТС или номер машины — распознаем сами",
                             style = MaterialTheme.typography.bodySmall
                         )
 

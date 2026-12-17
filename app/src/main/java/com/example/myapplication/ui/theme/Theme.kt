@@ -9,6 +9,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -19,12 +20,25 @@ val BrandNavy = Color(0xFF1C3A6E)
 val BrandNavyLight = Color(0xFF9DB8EC)
 val BrandOrange = Color(0xFFF08A24)
 
-/** Срок поставки цветом: сегодня в магазине / 1–3 дня / дольше */
+/**
+ * Срок поставки цветом: сегодня в магазине / 1–3 дня / дольше.
+ * Светлая и тёмная темы — разные оттенки: каждый даёт контраст ≥ 4.5:1 к своему фону
+ * (проверено по WCAG; прежний #1E8A3C на белом давал 4.42, #B86E00 — 3.99).
+ */
 object DeliveryColors {
-    // Подобраны под контраст ≥ 4:1 и на белом, и на тёмном фоне (прежний жёлтый #E0A100 на белом был ~2:1)
-    val today = Color(0xFF1E8A3C)
-    val soon = Color(0xFFB86E00)
-    val later = Color(0xFF7A808A)
+    private val LightToday = Color(0xFF177A33)
+    private val LightSoon = Color(0xFF9A5B00)
+    private val LightLater = Color(0xFF5F6773)
+    private val DarkToday = Color(0xFF6FD08C)
+    private val DarkSoon = Color(0xFFE0A34A)
+    private val DarkLater = Color(0xFF9AA3B2)
+
+    private val isDark: Boolean @Composable
+        get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+    val today: Color @Composable get() = if (isDark) DarkToday else LightToday
+    val soon: Color @Composable get() = if (isDark) DarkSoon else LightSoon
+    val later: Color @Composable get() = if (isDark) DarkLater else LightLater
 }
 
 private val Light = lightColorScheme(

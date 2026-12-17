@@ -19,6 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.example.myapplication.ui.ErrorState
+import com.example.myapplication.ui.FaGlyph
+import com.example.myapplication.ui.FaIcons
 import com.example.myapplication.ui.WaitingState
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material3.*
@@ -209,7 +211,8 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                         Icon(Icons.Default.Close, "Очистить")
                     } else Box {
                         IconButton(onClick = { scanMenu = true }, enabled = !scanning) {
-                            Text(if (scanning) "…" else "📷", style = MaterialTheme.typography.titleLarge)
+                            if (scanning) Text("…", style = MaterialTheme.typography.titleLarge)
+                            else FaGlyph(FaIcons.Camera, AppConfig.text("search.photo", "Сфотографировать упаковку"))
                         }
                         DropdownMenu(expanded = scanMenu, onDismissRequest = { scanMenu = false }) {
                             DropdownMenuItem(text = { Text(AppConfig.text("search.photo", "Сфотографировать упаковку")) }, onClick = { scanMenu = false; takePhoto.launch(photoUri) })
@@ -227,7 +230,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                 Button(onClick = { search() }, modifier = Modifier.fillMaxWidth()) { Text(AppConfig.text("search.find", "Найти")) }
             }
 
-            if (query.isBlank()) OneTimeHint("label_photo", AppConfig.text("search.photo_hint", "Нет номера под рукой? Нажмите 📷 и сфотографируйте упаковку детали — найдём по штрихкоду или надписи."))
+            if (query.isBlank()) OneTimeHint("label_photo", AppConfig.text("search.photo_hint", "Нет номера под рукой? Нажмите кнопку с камерой и сфотографируйте упаковку детали — найдём по штрихкоду или надписи."))
             candidates?.let { list ->
                 AlertDialog(
                     onDismissRequest = { candidates = null },
