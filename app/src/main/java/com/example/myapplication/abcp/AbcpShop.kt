@@ -1,5 +1,6 @@
 package com.example.myapplication.abcp
 
+import com.example.myapplication.AppConfig
 import com.example.myapplication.SessionManager
 import com.example.myapplication.performRequestWithRetry
 import com.google.gson.JsonArray
@@ -634,8 +635,12 @@ class AbcpShop(private val session: SessionManager) {
             shipmentMethods = idNames(call { api.shipmentMethods(owner, psw) }),
             offices = idNames(call { api.shipmentOffices(owner, psw) }),
             addresses = idNames(call { api.shipmentAddresses(owner, psw) }),
-            // Опция необязательна: если метод не ответил, считаем, что новый адрес создать можно
-            canAddAddress = runCatching { basketAddAddressAllowed(call { api.basketOptions(owner, psw) }) }.getOrDefault(true)
+            // basket/options спрашиваем только при включённой настройке checkout.add_address:
+            // у ABCP жёсткие лимиты на «прочие» операции, лишний запрос на каждое оформление не нужен
+            canAddAddress = if (AppConfig.text("checkout.add_address", "нет").trim().lowercase() !in setOf("нет", "off", "-", "")) {
+                // Опция необязательна: если метод не ответил, считаем, что новый адрес создать можно
+                runCatching { basketAddAddressAllowed(call { api.basketOptions(owner, psw) }) }.getOrDefault(true)
+            } else false
         ).also { MemoryCache.checkoutLists = Timed(it, owner) }
         return CheckoutOptions(
             payments = lists.payments,
