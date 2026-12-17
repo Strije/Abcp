@@ -2,6 +2,7 @@ package com.example.myapplication.abcp
 
 import com.example.myapplication.SessionManager
 import com.example.myapplication.performRequestWithRetry
+import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
@@ -51,7 +52,9 @@ data class BrandHit(
     val number: String,
     val description: String,
     /** ABCP: «есть в наличии» у этого бренда с этим номером */
-    val available: Boolean = false
+    val available: Boolean = false,
+    /** advices/batch: сколько заказов содержат это сочетание товаров */
+    val total: Int = 0
 )
 
 /**
@@ -189,7 +192,9 @@ data class CheckoutOptions(
     val shipmentMethods: List<IdName>,
     val offices: List<IdName>,
     val addresses: List<IdName>,
-    val dates: List<ShipmentDate>
+    val dates: List<ShipmentDate>,
+    /** ABCP не запрещает создавать новые адреса доставки (опция basket/options) */
+    val canAddAddress: Boolean = true
 )
 
 data class OrderChoice(
@@ -628,13 +633,16 @@ class AbcpShop(private val session: SessionManager) {
             payments = idNames(call { api.paymentMethods(owner, psw) }),
             shipmentMethods = idNames(call { api.shipmentMethods(owner, psw) }),
             offices = idNames(call { api.shipmentOffices(owner, psw) }),
-            addresses = idNames(call { api.shipmentAddresses(owner, psw) })
+            addresses = idNames(call { api.shipmentAddresses(owner, psw) }),
+            // Опция необязательна: если метод не ответил, считаем, что новый адрес создать можно
+            canAddAddress = runCatching { basketAddAddressAllowed(call { api.basketOptions(owner, psw) }) }.getOrDefault(true)
         ).also { MemoryCache.checkoutLists = Timed(it, owner) }
         return CheckoutOptions(
             payments = lists.payments,
             shipmentMethods = lists.shipmentMethods,
             offices = lists.offices,
             addresses = lists.addresses,
+            canAddAddress = lists.canAddAddress,
             // Даты не запоминаем: они зависят от корзины и времени
             dates = items(call { api.shipmentDates(login, psw, minH, maxH) }).mapNotNull {
                 val o = it.asJsonObjectOrNull() ?: return@mapNotNull null
@@ -642,6 +650,65 @@ class AbcpShop(private val session: SessionManager) {
                 ShipmentDate(d, o.str("name") ?: d)
             }
         )
+    }
+
+    /**
+     * Добавить новый адрес доставки (basket/shipmentAddress) и вернуть его id.
+     * В интерфейсе включается настройкой checkout.add_address (по умолчанию выключено).
+     */
+    suspend fun addShipmentAddress(address: String): String {
+        val r = call(retry = false) { api.shipmentAddress(auth() + mapOf("address" to address.trim())) }.asJsonObjectOrNull()
+        val id = r?.str("shipmentAddressId")
+        if (id.isNullOrBlank()) throw AbcpException(cleanAbcpMessage(r?.str("errorMessage")) ?: "Не удалось добавить адрес")
+        // Справочник адресов изменился — следующий заход на оформление перечитает список
+        MemoryCache.checkoutLists = null
+        return id
+    }
+
+    /**
+     * Пакетный «с этим товаром покупают» (advices/batch) для списка пар «бренд — номер».
+     * Пока не используется в UI: задел на рекомендации в корзине/заказе. Лимит ABCP — 100 позиций.
+     * Возвращает map: «бренд|очищенный номер» → список сопутствующих товаров.
+     */
+    suspend fun advicesBatch(items: List<Pair<String, String>>, limit: Int = 5): Map<String, List<BrandHit>> {
+        val list = items.map { it.first.trim() to cleanNumber(it.second) }
+            .filter { it.first.isNotBlank() && it.second.isNotBlank() }.distinct().take(100)
+        if (list.isEmpty()) return emptyMap()
+        val body = JsonObject().apply {
+            addProperty("userlogin", login)
+            addProperty("userpsw", psw)
+            addProperty("limit", limit)
+            add("articles", JsonArray().apply {
+                list.forEach { (brand, number) ->
+                    add(JsonObject().apply {
+                        addProperty("brand", brand)
+                        addProperty("number", number)
+                    })
+                }
+            })
+        }
+        val response = try {
+            call { api.advicesBatch(body) }
+        } catch (e: NoApiAccess) {
+            return emptyMap()
+        } catch (e: AbcpException) {
+            if (e.message?.contains("no results", ignoreCase = true) == true) return emptyMap()
+            throw e
+        }
+        val out = mutableMapOf<String, List<BrandHit>>()
+        items(response).forEach { el ->
+            val o = el.asJsonObjectOrNull() ?: return@forEach
+            val brand = o.str("brand") ?: return@forEach
+            val number = o.str("number") ?: return@forEach
+            val advices = o.get("advices")?.let { items(it) }.orEmpty().mapNotNull { a ->
+                val ao = a.asJsonObjectOrNull() ?: return@mapNotNull null
+                val ab = ao.str("brand") ?: return@mapNotNull null
+                val an = ao.str("number") ?: return@mapNotNull null
+                BrandHit(ab, an, ao.str("description").orEmpty(), total = ao.int("total"))
+            }
+            out[offerBrandKey(brand) + "|" + cleanNumber(number)] = advices
+        }
+        return out
     }
 
     /** Оформляет каждую корзину, где есть позиции. Возвращает номера созданных заказов. */
@@ -733,6 +800,34 @@ internal fun items(e: JsonElement): List<JsonElement> = when {
     e.isJsonArray -> e.asJsonArray.toList()
     e.isJsonObject -> e.asJsonObject.entrySet().map { it.value }.filter { it.isJsonObject }
     else -> emptyList()
+}
+
+/**
+ * basket/options → можно ли создавать новые адреса доставки.
+ * ABCP может прислать options объектом {"disallow_new_shipment_address":"0"} или массивом
+ * [{"name":"disallow_new_shipment_address","value":"0"}] — понимаем оба вида; непонятный ответ — «можно».
+ */
+internal fun basketAddAddressAllowed(e: JsonElement): Boolean {
+    val opts = e.takeIf { it.isJsonObject }?.asJsonObject?.get("options") ?: return true
+    fun truthy(v: String?): Boolean {
+        val s = v?.trim()?.lowercase() ?: return false
+        return s == "1" || s == "true" || s == "on" || s == "да" || s == "вкл"
+    }
+    fun flagFromObject(o: JsonObject): String? {
+        o.entrySet().firstOrNull { it.key.equals("disallow_new_shipment_address", ignoreCase = true) }
+            ?.value?.takeIf { it.isJsonPrimitive }?.let { return it.asString }
+        if (o.entrySet().none { it.value.isJsonPrimitive && it.value.asString.equals("disallow_new_shipment_address", ignoreCase = true) }) return null
+        return o.entrySet().firstOrNull {
+            it.value.isJsonPrimitive && !it.value.asString.equals("disallow_new_shipment_address", ignoreCase = true)
+        }?.value?.asString
+    }
+    val value: String? = when {
+        opts.isJsonObject -> flagFromObject(opts.asJsonObject)
+        opts.isJsonArray -> opts.asJsonArray.mapNotNull { it.takeIf { j -> j.isJsonObject }?.asJsonObject }
+            .firstNotNullOfOrNull { flagFromObject(it) }
+        else -> null
+    }
+    return !truthy(value)
 }
 
 private fun idNames(e: JsonElement): List<IdName> = items(e).mapNotNull {

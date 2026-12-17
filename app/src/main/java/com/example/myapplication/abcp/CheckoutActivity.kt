@@ -64,6 +64,12 @@ class CheckoutActivity : ComponentActivity() {
                 var pickup by remember { mutableStateOf(true) }
                 var office by remember { mutableStateOf<String?>(null) }
                 var address by remember { mutableStateOf<String?>(null) }
+                // Новый адрес доставки (basket/shipmentAddress) — включается настройкой checkout.add_address
+                var pendingAddressId by remember { mutableStateOf<String?>(null) }
+                var addAddressOpen by remember { mutableStateOf(false) }
+                var newAddress by remember { mutableStateOf("") }
+                var addingAddress by remember { mutableStateOf(false) }
+                var addressError by remember { mutableStateOf<String?>(null) }
                 var date by remember { mutableStateOf<String?>(null) }
                 var comment by remember { mutableStateOf("") }
                 // Согласие с условиями (как на сайте): показывается только если владелец задал текст
@@ -103,7 +109,8 @@ class CheckoutActivity : ComponentActivity() {
                         payment = keep(payment, o.payments)
                         method = keep(method, o.shipmentMethods)
                         office = keep(office, o.offices)
-                        address = keep(address, o.addresses)
+                        address = pendingAddressId?.takeIf { id -> o.addresses.any { it.id == id } }
+                            ?.also { pendingAddressId = null } ?: keep(address, o.addresses)
                         // Дата по умолчанию — первая, к которой заказ уже приедет в магазин
                         date = date?.takeIf { d -> o.dates.any { it.date == d } }
                             ?: defaultShipmentDate(o.dates.map { it.date }, estimate(basket).date)
@@ -223,7 +230,11 @@ class CheckoutActivity : ComponentActivity() {
                                 Choice("Оплата", o.payments, payment) { payment = it }
                                 Choice("Способ доставки", o.shipmentMethods, method) { method = it }
 
-                                if (o.addresses.isNotEmpty()) {
+                                // «checkout.add_address»: по умолчанию «нет» — блок скрыт. Текст вместо «нет» включает
+                                // добавление нового адреса (basket/shipmentAddress), когда ABCP это не запрещает.
+                                val addAddressText = AppConfig.text("checkout.add_address", "нет").trim()
+                                val showAddAddress = addAddressText.lowercase() !in setOf("нет", "off", "-", "")
+                                if (o.addresses.isNotEmpty() || (showAddAddress && o.canAddAddress)) {
                                     Row {
                                         FilterChip(pickup, { pickup = true }, { Text("Самовывоз") })
                                         Spacer(Modifier.width(8.dp))
@@ -234,7 +245,16 @@ class CheckoutActivity : ComponentActivity() {
                                 if (pickup) Choice(
                                     "Где забрать", o.offices.map { IdName(it.id, AppConfig.officeName(it.id) ?: it.name) }, office
                                 ) { office = it }
-                                else Choice("Адрес доставки", o.addresses, address) { address = it }
+                                else {
+                                    Choice("Адрес доставки", o.addresses, address) { address = it }
+                                    if (showAddAddress && o.canAddAddress) {
+                                        TextButton(
+                                            onClick = { newAddress = ""; addressError = null; addAddressOpen = true },
+                                            contentPadding = PaddingValues(0.dp),
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        ) { Text(addAddressText) }
+                                    }
+                                }
 
                                 DateChoice(o.dates, date, ready.date) { date = it }
 
@@ -400,6 +420,54 @@ class CheckoutActivity : ComponentActivity() {
                                         }
                                     }
                                 ) { Text(if (sending) AppConfig.text("checkout.sending", "Отправляем…") else missing ?: AppConfig.text("checkout.submit", "Подтвердить заказ")) }
+
+                                if (addAddressOpen) AlertDialog(
+                                    onDismissRequest = { if (!addingAddress) addAddressOpen = false },
+                                    title = { Text(AppConfig.text("checkout.add_address_title", "Новый адрес доставки")) },
+                                    text = {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedTextField(
+                                                value = newAddress,
+                                                onValueChange = { newAddress = it; addressError = null },
+                                                label = { Text(AppConfig.text("checkout.add_address_hint", "Адрес доставки")) },
+                                                maxLines = 3,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            addressError?.let {
+                                                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    },
+                                    confirmButton = {
+                                        TextButton(
+                                            enabled = newAddress.isNotBlank() && !addingAddress,
+                                            onClick = {
+                                                addingAddress = true
+                                                addressError = null
+                                                scope.launch {
+                                                    try {
+                                                        val id = shop.addShipmentAddress(newAddress)
+                                                        pendingAddressId = id
+                                                        addAddressOpen = false
+                                                        reload++
+                                                    } catch (e: CancellationException) {
+                                                        throw e
+                                                    } catch (e: Exception) {
+                                                        com.example.myapplication.Analytics.error("Оформление → новый адрес", e)
+                                                        addressError = e.message ?: "Не удалось добавить адрес"
+                                                    } finally {
+                                                        addingAddress = false
+                                                    }
+                                                }
+                                            }
+                                        ) { Text(if (addingAddress) "Добавляем…" else AppConfig.text("checkout.add_address_save", "Добавить")) }
+                                    },
+                                    dismissButton = {
+                                        TextButton(enabled = !addingAddress, onClick = { addAddressOpen = false }) {
+                                            Text(AppConfig.text("common.cancel", "Отмена"))
+                                        }
+                                    }
+                                )
                             }
                         }
                     }

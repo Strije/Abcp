@@ -18,7 +18,8 @@ data class CheckoutLists(
     val payments: List<IdName>,
     val shipmentMethods: List<IdName>,
     val offices: List<IdName>,
-    val addresses: List<IdName>
+    val addresses: List<IdName>,
+    val canAddAddress: Boolean = true
 )
 
 /**

@@ -3,7 +3,9 @@ package com.example.myapplication.abcp
 import com.example.myapplication.OrdersResponseDto
 import com.example.myapplication.UserInfoDto
 import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import retrofit2.Response
+import retrofit2.http.Body
 import retrofit2.http.FieldMap
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
@@ -87,6 +89,10 @@ interface AbcpApi {
         @Query("limit") limit: Int = 8
     ): Response<JsonElement>
 
+    /** Пакетный «с этим товаром покупают»: до 100 позиций за запрос, тело — raw JSON. Пока не используется в UI. */
+    @POST("advices/batch")
+    suspend fun advicesBatch(@Body body: JsonObject): Response<JsonElement>
+
     @GET("search/tips")
     suspend fun searchTips(
         @Query("userlogin") userlogin: String,
@@ -152,6 +158,18 @@ interface AbcpApi {
         @Query("minDeadlineTime") minDeadlineTime: Int,
         @Query("maxDeadlineTime") maxDeadlineTime: Int
     ): Response<JsonElement>
+
+    /** Опции корзины: disallow_new_shipment_address, self_shipment */
+    @GET("basket/options")
+    suspend fun basketOptions(
+        @Query("userlogin") userlogin: String,
+        @Query("userpsw") userpsw: String
+    ): Response<JsonElement>
+
+    /** Добавить новый адрес доставки; возвращает shipmentAddressId */
+    @FormUrlEncoded
+    @POST("basket/shipmentAddress")
+    suspend fun shipmentAddress(@FieldMap fields: Map<String, String>): Response<JsonElement>
 
     /** name/vin/frame/vehicleRegPlate — обязательно одно из vin, frame, name */
     @FormUrlEncoded
