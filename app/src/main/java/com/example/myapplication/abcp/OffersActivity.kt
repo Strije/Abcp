@@ -578,10 +578,12 @@ private fun faColor(c: String?, fallback: Color): Color = when (c) {
 /** Значки поставщика, как на сайте (Font Awesome из supplierDescription). Подписи — в шторке «В корзину». */
 @Composable
 private fun SupplierIcons(o: Offer, ink: Color) {
+    val noReturnText = AppConfig.text("common.no_return", "Возврат невозможен")
+    val usedText = AppConfig.text("common.used", "Б/у")
     val list = buildList {
         addAll(o.badges)
-        if (o.noReturn && o.badges.none { it.icon == "reply" }) add(SupplierBadge("Возврат невозможен", BadgeKind.Bad, "reply", "red"))
-        if (o.isUsed) add(SupplierBadge("Б/у", BadgeKind.Bad))
+        if (o.noReturn && o.badges.none { it.icon == "reply" }) add(SupplierBadge(noReturnText, BadgeKind.Bad, "reply", "red"))
+        if (o.isUsed) add(SupplierBadge(usedText, BadgeKind.Bad))
     }
     if (list.isEmpty()) return
     Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -590,7 +592,7 @@ private fun SupplierIcons(o: Offer, ink: Color) {
             if (glyph != null) {
                 Text(glyph, fontFamily = FontAwesome, color = faColor(b.color, ink), fontSize = 16.sp)
             } else {
-                Text(if (b.text == "Б/у") "Б/у" else "•", color = faColor(if (b.kind == BadgeKind.Bad) "red" else b.color, ink),
+                Text(if (b.text == usedText) usedText else "•", color = faColor(if (b.kind == BadgeKind.Bad) "red" else b.color, ink),
                     fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -601,9 +603,9 @@ private fun SupplierIcons(o: Offer, ink: Color) {
 @Composable
 private fun Badges(o: Offer) {
     val list = buildList {
-        if (o.isUsed) add(SupplierBadge("Б/у", BadgeKind.Bad))
+        if (o.isUsed) add(SupplierBadge(AppConfig.text("common.used", "Б/у"), BadgeKind.Bad))
         addAll(o.badges)
-        if (o.badges.isEmpty() && o.noReturn) add(SupplierBadge("Возврат невозможен", BadgeKind.Bad))
+        if (o.badges.isEmpty() && o.noReturn) add(SupplierBadge(AppConfig.text("common.no_return", "Возврат невозможен"), BadgeKind.Bad))
     }
     Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         list.forEach { b ->

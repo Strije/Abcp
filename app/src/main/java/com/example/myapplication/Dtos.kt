@@ -105,6 +105,9 @@ data class OrderPositionDto(
     val statusColor: String? = null,
     val statusDate: String? = null,
 
+    /** ABCP «noReturn»: позиция не подлежит возврату. Приходит строкой «1»/«true» или булевым. */
+    val noReturn: String? = null,
+
     val comment: String? = null,
     val commentAnswer: String? = null
 )

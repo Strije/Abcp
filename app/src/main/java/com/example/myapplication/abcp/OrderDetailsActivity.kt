@@ -442,6 +442,12 @@ private fun OrderDetailsContent(
                     val qty = p.quantity ?: p.quantityOrdered ?: "-"
                     val price = (p.priceInSiteCurrency ?: p.price)?.let(::parseAbcpNumber)?.takeIf { it > 0 }
                     Text(AppConfig.text("order.qty", "{0} шт.", qty) + (price?.let { " × ${formatRub(it)}" } ?: ""))
+                    // ABCP помечает позиции, которые нельзя вернуть — показываем сразу под количеством
+                    if (p.noReturn == "1" || p.noReturn.equals("true", ignoreCase = true)) Text(
+                        AppConfig.text("common.no_return", "Возврат невозможен"),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                     // Поставщик подтвердил меньше, чем заказано. Ноль не считаем: до подтверждения там может быть пусто
                     val confirmed = wholeQuantity(p.quantity)
                     val ordered = wholeQuantity(p.quantityOrdered)
