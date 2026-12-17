@@ -214,8 +214,10 @@ data class OrderChoice(
 
 open class AbcpException(message: String) : Exception(message)
 
-/** Нет связи или таймаут: запрос мог дойти до ABCP, а мог и нет — в отличие от отказа самого ABCP. */
-class AbcpNetworkError(message: String) : AbcpException(message)
+/** Нет связи или таймаут: запрос мог дойти до ABCP, а мог и нет — в отличие от отказа самого ABCP.
+ * [originalCause] — исходное исключение (UnknownHostException, ConnectException, SocketTimeoutException и т.п.)
+ * для диагностики: есть ли интернет вообще, проблемы с DNS или сервер просто молчит. */
+class AbcpNetworkError(message: String, val originalCause: Throwable? = null) : AbcpException(message)
 
 /** Меняли количество (удалить + добавить), а вернуть позицию в корзину не вышло. Экран показывает это диалогом. */
 class BasketPositionLost(message: String) : AbcpException(message)
@@ -698,7 +700,18 @@ class AbcpShop(private val session: SessionManager) {
         val resp = try {
             if (retry) performRequestWithRetry { request() } else request()
         } catch (e: java.io.IOException) {
-            throw AbcpNetworkError(networkErrorText(e))
+            // Сохраняем причину (DNS, таймаут, отказ соединения) и шлём в метрику с контекстом:
+            // тип исключения, включён ли VPN, тип сети (Wi-Fi/мобильная). Так понятно,
+            // где именно рвётся связь — у пользователя или у магазина.
+            val ctx = session.context
+            val err = AbcpNetworkError(networkErrorText(e, ctx), e)
+            com.example.myapplication.Analytics.event("network_error", mapOf(
+                "where" to "basket_api",
+                "kind" to e.javaClass.simpleName,
+                "vpn" to com.example.myapplication.Vpn.active,
+                "net" to networkType(ctx)
+            ))
+            throw err
         }
         if (!resp.isSuccessful) {
             val raw = resp.errorBody()?.string()

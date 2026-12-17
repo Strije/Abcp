@@ -1,5 +1,10 @@
 package com.example.myapplication.abcp
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import com.example.myapplication.Vpn
+
 /**
  * Ошибки ABCP — понятным языком и с подсказкой, что делать. Незнакомые оставляем как есть (очищенными),
  * они уходят в AppMetrica — по отчётам добавляем сюда новые случаи.
@@ -32,10 +37,30 @@ fun explainAbcpError(message: String?, httpCode: Int = 0): String {
 }
 
 /** Сетевые сбои (нет интернета, таймаут) — одним понятным текстом; включён VPN — просим выключить. */
-fun networkErrorText(e: Throwable): String = when (e) {
+fun networkErrorText(e: Throwable, ctx: Context): String = when (e) {
     is java.net.UnknownHostException, is java.net.ConnectException ->
         "Нет связи с магазином. Проверьте интернет и попробуйте ещё раз."
     is java.io.InterruptedIOException ->
         "Магазин отвечает слишком долго. Попробуйте ещё раз."
     else -> "Связь прервалась. Проверьте интернет и попробуйте ещё раз."
-} + com.example.myapplication.Vpn.hint()
+} + networkHint(ctx) + com.example.myapplication.Vpn.hint()
+
+/** Тип сети для диагностики в метрике: wifi, mobile, vpn, unknown. */
+fun networkType(ctx: Context): String = runCatching {
+    val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return@runCatching "unknown"
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return@runCatching "unknown"
+    when {
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+        else -> "other"
+    }
+}.getOrDefault("unknown")
+
+/** Подсказка о типе сети для пользователя (Wi-Fi / мобильная). Пустая — если не удалось определить. */
+fun networkHint(ctx: Context): String = when (networkType(ctx)) {
+    "wifi" -> "\nВы в Wi-Fi."
+    "mobile" -> "\nВы в мобильном интернете."
+    "vpn" -> "\nВы в VPN."
+    else -> ""
+}
