@@ -147,7 +147,7 @@ class CheckoutActivity : ComponentActivity() {
                     }
                 }
 
-                Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text("Оформление заказа") }) }) { padding ->
+                Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("checkout.title", "Оформление заказа")) }) }) { padding ->
                     Box(Modifier.padding(padding).fillMaxSize()) {
                         when {
                             loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -227,8 +227,8 @@ class CheckoutActivity : ComponentActivity() {
                                     }
                                 }
 
-                                Choice("Оплата", o.payments, payment) { payment = it }
-                                Choice("Способ доставки", o.shipmentMethods, method) { method = it }
+                                Choice(AppConfig.text("checkout.payment", "Оплата"), o.payments, payment) { payment = it }
+                                Choice(AppConfig.text("checkout.shipment_method", "Способ доставки"), o.shipmentMethods, method) { method = it }
 
                                 // «checkout.add_address»: по умолчанию «нет» — блок скрыт. Текст вместо «нет» включает
                                 // добавление нового адреса (basket/shipmentAddress), когда ABCP это не запрещает.
@@ -236,17 +236,17 @@ class CheckoutActivity : ComponentActivity() {
                                 val showAddAddress = addAddressText.lowercase() !in setOf("нет", "off", "-", "")
                                 if (o.addresses.isNotEmpty() || (showAddAddress && o.canAddAddress)) {
                                     Row {
-                                        FilterChip(pickup, { pickup = true }, { Text("Самовывоз") })
+                                        FilterChip(pickup, { pickup = true }, { Text(AppConfig.text("checkout.pickup", "Самовывоз")) })
                                         Spacer(Modifier.width(8.dp))
-                                        FilterChip(!pickup, { pickup = false }, { Text("Доставка") })
+                                        FilterChip(!pickup, { pickup = false }, { Text(AppConfig.text("checkout.delivery", "Доставка")) })
                                     }
                                 }
                                 // Вместо «Первый офис/Второй офис» из ABCP — адрес магазина из настроек
                                 if (pickup) Choice(
-                                    "Где забрать", o.offices.map { IdName(it.id, AppConfig.officeName(it.id) ?: it.name) }, office
+                                    AppConfig.text("checkout.pickup_place", "Где забрать"), o.offices.map { IdName(it.id, AppConfig.officeName(it.id) ?: it.name) }, office
                                 ) { office = it }
                                 else {
-                                    Choice("Адрес доставки", o.addresses, address) { address = it }
+                                    Choice(AppConfig.text("checkout.address", "Адрес доставки"), o.addresses, address) { address = it }
                                     if (showAddAddress && o.canAddAddress) {
                                         TextButton(
                                             onClick = { newAddress = ""; addressError = null; addAddressOpen = true },
@@ -493,8 +493,8 @@ private fun DateChoice(dates: List<ShipmentDate>, selected: String?, pickupDate:
         IdName(d.date, if (label == null) d.name else if (d.date < pickupDate) "$label (заказ ещё не приедет)" else label)
     }
     Column {
-        Choice("Когда приедете", options, selected, onSelect)
-        if (count < dates.size) TextButton(onClick = { all = true }) { Text("Другая дата") }
+        Choice(AppConfig.text("checkout.date", "Когда приедете"), options, selected, onSelect)
+        if (count < dates.size) TextButton(onClick = { all = true }) { Text(AppConfig.text("checkout.other_date", "Другая дата")) }
     }
 }
 

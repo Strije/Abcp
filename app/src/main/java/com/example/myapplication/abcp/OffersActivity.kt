@@ -42,6 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.myapplication.SessionManager
 import com.example.myapplication.server.AppServer
+import com.example.myapplication.ui.theme.AccentColors
 import com.example.myapplication.ui.theme.AvtodrugTheme
 import com.example.myapplication.ui.theme.DeliveryColors
 import kotlinx.coroutines.launch
@@ -494,7 +495,7 @@ private fun ArticleCard(
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         // ★ — частая замена (у 2+ поставщиков); подробности по нажатию
                         val n = list.maxOf { it.confirm }
-                        if (n >= 2) Text(" ★", color = Color(0xFFF2B01E), style = MaterialTheme.typography.titleLarge,
+                        if (n >= 2) Text(" ★", color = AccentColors.star, style = MaterialTheme.typography.titleLarge,
                             modifier = Modifier.clickable { onStars(n) }.sizeIn(minWidth = 48.dp, minHeight = 48.dp).wrapContentSize())
                     }
                     warranty?.let { w -> WarrantyBadge(w) { onWarranty(w) } }
@@ -509,7 +510,7 @@ private fun ArticleCard(
                 Button(
                     onClick = { expanded = !expanded },
                     // Тёмный текст: белый на жёлтом не читался
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC52E), contentColor = Color(0xFF1B1B1B)),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentColors.yellow, contentColor = AccentColors.onYellow),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
@@ -546,14 +547,20 @@ private fun OfferRow(o: Offer, onClick: () -> Unit) {
         }
         Text(formatRub(o.price), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
         Text(
-            if (o.availability > 0) "${o.availability} шт." else "",
+            if (o.availability > 0) AppConfig.text("offers.qty", "{0} шт.", o.availability) else "",
             style = MaterialTheme.typography.labelSmall, color = inkSoft,
             modifier = Modifier.widthIn(min = 44.dp).padding(horizontal = 8.dp)
         )
+        // Зона нажатия 48dp (как требует Android), сам жёлтый квадрат остаётся 38dp
         Box(
-            Modifier.size(38.dp).background(Color(0xFFFFC52E), RoundedCornerShape(6.dp)).clickable(onClick = onClick),
+            Modifier.size(48.dp).clickable(onClick = onClick),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Default.ShoppingCart, "В корзину", tint = Color(0xFF1B1B1B), modifier = Modifier.size(20.dp)) }
+        ) {
+            Box(
+                Modifier.size(38.dp).background(AccentColors.yellow, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Default.ShoppingCart, "В корзину", tint = AccentColors.onYellow, modifier = Modifier.size(20.dp)) }
+        }
     }
 }
 

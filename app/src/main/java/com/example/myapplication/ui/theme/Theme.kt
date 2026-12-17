@@ -20,6 +20,13 @@ val BrandNavy = Color(0xFF1C3A6E)
 val BrandNavyLight = Color(0xFF9DB8EC)
 val BrandOrange = Color(0xFFF08A24)
 
+/** Акценты выдачи ABCP: жёлтая кнопка «В корзину»/«Показать ещё» и звезда частых замен. */
+object AccentColors {
+    val yellow = Color(0xFFFFC52E)
+    val onYellow = Color(0xFF1B1B1B)
+    val star = Color(0xFFF2B01E)
+}
+
 /**
  * Срок поставки цветом: сегодня в магазине / 1–3 дня / дольше.
  * Светлая и тёмная темы — разные оттенки: каждый даёт контраст ≥ 4.5:1 к своему фону

@@ -337,11 +337,11 @@ private fun HomeScreen(
             val value = f.balance - f.debt // долг по заказам — со знаком минус, как на счёте
             Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile(
-                    title = "Баланс ${formatRub(value)}",
+                    title = AppConfig.text("home.balance", "Баланс {0}", formatRub(value)),
                     subtitle = when {
-                        f.debt > 0 -> "Долг по заказам ${formatRub(f.debt)}"
-                        f.creditLimit > 0 -> "Кредитный лимит ${formatRub(f.creditLimit)}"
-                        else -> "Задолженности нет"
+                        f.debt > 0 -> AppConfig.text("home.debt", "Долг по заказам {0}", formatRub(f.debt))
+                        f.creditLimit > 0 -> AppConfig.text("home.credit_limit", "Кредитный лимит {0}", formatRub(f.creditLimit))
+                        else -> AppConfig.text("home.no_debt", "Задолженности нет")
                     },
                     icon = Icons.Default.AccountBox,
                     modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
@@ -382,7 +382,8 @@ private fun HomeScreen(
             ) { onOpenTab(HomeTab.Orders) }
             Tile(
                 AppConfig.text("home.tile.cart.title", "Корзина"),
-                if (CartState.count > 0) "${CartState.count} поз." else "Пусто",
+                if (CartState.count > 0) AppConfig.text("home.cart_count", "{0} поз.", CartState.count)
+                else AppConfig.text("home.cart_empty", "Пусто"),
                 Icons.Default.ShoppingCart, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp)
             ) { onOpenTab(HomeTab.Cart) }
         }

@@ -193,7 +193,7 @@ private fun UnitDetailsScreen(
                 item {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Номера на схеме",
+                        AppConfig.text("laximo.scheme_numbers", "Номера на схеме"),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(horizontal = 12.dp)
                     )
@@ -215,7 +215,7 @@ private fun UnitDetailsScreen(
 
             if (!loading && error == null && details.isEmpty()) item {
                 Text(
-                    "В этом узле каталог не показал деталей. Напишите менеджеру — подберём.",
+                    AppConfig.text("laximo.empty_unit", "В этом узле каталог не показал деталей. Напишите менеджеру — подберём."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp)
@@ -223,7 +223,7 @@ private fun UnitDetailsScreen(
             }
             if (!loading && error == null && details.isNotEmpty() && img != null) item {
                 Text(
-                    "Нажмите номер на схеме или деталь в списке, «Цены» — предложения магазина по этому номеру",
+                    AppConfig.text("laximo.scheme_hint", "Нажмите номер на схеме или деталь в списке, «Цены» — предложения магазина по этому номеру"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -241,7 +241,10 @@ private fun UnitDetailsScreen(
                 }
                 item {
                     TextButton(onClick = { showOthers = !showOthers }, modifier = Modifier.padding(horizontal = 4.dp)) {
-                        Text(if (showOthers) "Скрыть остальные детали" else "Остальные детали узла (${otherDetails.size}) ▾")
+                        Text(
+                            if (showOthers) AppConfig.text("laximo.hide_other_details", "Скрыть остальные детали")
+                            else AppConfig.text("laximo.other_details", "Остальные детали узла ({0}) ▾", otherDetails.size)
+                        )
                     }
                 }
             }
