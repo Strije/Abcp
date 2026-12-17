@@ -747,7 +747,7 @@ fun ImageViewer(urls: List<String>, onClose: () -> Unit) {
     }
 }
 
-/** Кнопка 📷 в карточке артикула: меню «Фото в Яндексе / Google». */
+/** Кнопка поиска фото (52dp, слева от номера): меню «Фото в Яндексе / Google». */
 @Composable
 private fun PhotoSearchButton(brand: String, number: String) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -755,7 +755,18 @@ private fun PhotoSearchButton(brand: String, number: String) {
     val q = android.net.Uri.encode("$brand $number".trim())
     fun open(url: String) = com.example.myapplication.ui.openExternal(ctx, android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
     Box {
-        FilledTonalIconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) { Text("📷") }
+        FilledTonalIconButton(
+            onClick = { menu = true },
+            modifier = Modifier.size(48.dp).semantics {
+                contentDescription = AppConfig.text("offers.photo_search", "Найти фото в интернете")
+            }
+        ) {
+            Text(
+                com.example.myapplication.ui.FaIcons.Camera,
+                fontFamily = com.example.myapplication.ui.FaSolid,
+                fontSize = 20.sp
+            )
+        }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(AppConfig.text("offers.photo_yandex", "Фото в Яндексе")) }, onClick = { menu = false; open("https://yandex.ru/images/search?text=$q") })
             DropdownMenuItem(text = { Text(AppConfig.text("offers.photo_google", "Фото в Google")) }, onClick = { menu = false; open("https://www.google.com/search?tbm=isch&q=$q") })

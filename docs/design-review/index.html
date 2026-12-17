@@ -355,7 +355,7 @@
 
       <!-- Offers -->
       <div class="frame-wrap">
-        <span class="frame-label">Выдача · бейджи поставщика</span>
+        <span class="frame-label">Выдача · фото/поиск в интернете и бейджи</span>
         <div class="frame">
           <div class="screen">
             <div class="col">
@@ -363,8 +363,20 @@
                 <svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-back"/></svg>
                 <div class="grow"><div class="s-title">Колодки тормозные передние</div><div class="small muted">Bosch 0 986 494 123 · 12 предложений</div></div>
               </div>
+              <div class="card-ui" style="gap:6px">
+                <div class="row" style="align-items:flex-start;gap:10px">
+                  <div style="width:52px;height:52px;border-radius:8px;border:1px dashed var(--outline);background:var(--surface-2);display:grid;place-items:center;flex:0 0 auto" aria-hidden="true">
+                    <svg class="ic" style="width:20px;height:20px;color:var(--navy)"><use href="#i-camera"/></svg>
+                  </div>
+                  <div class="grow">
+                    <div class="row" style="gap:8px;flex-wrap:wrap"><span class="bold" style="text-decoration:underline">0 986 494 123</span><span class="bold">Bosch</span></div>
+                    <div class="small muted">Колодки тормозные передние, комплект</div>
+                    <div class="small muted">Фото у ABCP нет → кнопка 52dp: «Фото в Яндексе / Google»</div>
+                  </div>
+                </div>
+              </div>
               <div class="row small" style="gap:8px">
-                <span class="chip info">Быстрее</span><span class="chip">Дешевле</span><span class="grow"></span><span class="muted">Сегодня · До 3 дней</span>
+                <span class="chip info"><svg class="ic ic-sm" aria-hidden="true"><use href="#i-sort"/></svg> Быстрее</span><span class="chip">Дешевле</span><span class="grow"></span><span class="muted">Сегодня · До 3 дней</span>
               </div>
               <div class="offer">
                 <div class="row"><span class="small muted grow">Mando</span><span class="small">★ 4</span></div>
@@ -479,6 +491,7 @@
       <div class="card"><span class="tag med">Токены</span><h3>Семантические цвета</h3><p>Цвета доставки зависят от темы автоматически; на тёмном фоне контраст ≥ 4.5:1.</p></div>
       <div class="card"><span class="tag high">Микрокопия</span><h3>Подсказки без 📷</h3><p>Тексты подсказок про фото обновлены: «Нажмите кнопку с камерой» — понятно без эмодзи. «Подтверждено N из M шт.» вынесено в ключ.</p></div>
       <div class="card"><span class="tag crit">Семантика HTML</span><h3>main, alt, контраст</h3><p>Стенд получил landmark <code>main</code>, контрастные теги/чипы и SVG-спрайт вместо эмодзи.</p></div>
+      <div class="card"><span class="tag high">Фото в выдаче</span><h3>52dp в шапке, не в строках</h3><p>Фото или кнопка поиска в Яндексе/Google — слева в шапке артикула. В строке поставщика места нет: срок, бейджи, цена, наличие и корзина. На планшете запас шире — при желании влезет миниатюра 44dp.</p></div>
     </div>
   </section>
 
