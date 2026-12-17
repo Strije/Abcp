@@ -155,31 +155,36 @@ class MainShellActivity : ComponentActivity() {
 
                 Scaffold(
                     bottomBar = {
-                        NavigationBar {
-                            HomeTab.entries.forEach { t ->
-                                val title = AppConfig.text(t.titleKey, t.titleDefault)
-                                NavigationBarItem(
-                                    selected = tab == t,
-                                    onClick = { if (t == HomeTab.Cart) visits++; tab = t },
-                                    icon = {
-                                        if (t == HomeTab.Cart && CartState.count > 0) {
-                                            BadgedBox(badge = { Badge { Text(CartState.count.toString()) } }) {
-                                                Icon(t.icon, title)
-                                            }
-                                        } else Icon(t.icon, title)
-                                    },
-                                    // Одна строка без переноса: при крупном шрифте «Главная» ломалась на «Главна-я» (телефон 13.11)
-                                    label = {
-                                        Text(title, maxLines = 1, softWrap = false,
-                                            overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
-                                            style = MaterialTheme.typography.labelSmall)
-                                    }
-                                )
+                        // На планшете/складном меню не растягиваем на всю ширину — держим по центру
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            NavigationBar(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
+                                HomeTab.entries.forEach { t ->
+                                    val title = AppConfig.text(t.titleKey, t.titleDefault)
+                                    NavigationBarItem(
+                                        selected = tab == t,
+                                        onClick = { if (t == HomeTab.Cart) visits++; tab = t },
+                                        icon = {
+                                            if (t == HomeTab.Cart && CartState.count > 0) {
+                                                BadgedBox(badge = { Badge { Text(CartState.count.toString()) } }) {
+                                                    Icon(t.icon, title)
+                                                }
+                                            } else Icon(t.icon, title)
+                                        },
+                                        // Одна строка: при крупном шрифте «Главная» ломалась на «Главна-я» (телефон 13.11)
+                                        label = {
+                                            Text(title, maxLines = 1, softWrap = false,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                                style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
                 ) { padding ->
-                    Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+                    Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        // Контент не шире 720dp: на телефоне — вся ширина, на планшете — читаемая колонка по центру
+                        Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                         tabState.SaveableStateProvider(tab.name) { when (tab) {
                             HomeTab.Home -> HomeScreen(
                                 guest = guest,
@@ -204,6 +209,7 @@ class MainShellActivity : ComponentActivity() {
                             HomeTab.Orders -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Orders.titleKey, HomeTab.Orders.titleDefault), toLogin) else OrdersScreen()
                             HomeTab.Cart -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Cart.titleKey, HomeTab.Cart.titleDefault), toLogin) else CartScreen(visits)
                         } }
+                        }
                     }
                 }
             }

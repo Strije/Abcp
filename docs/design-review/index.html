@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Автодруг92 — дизайн-ревью</title>
+<meta name="description" content="Интерактивный стенд: токены, адаптивность и доступность мобильного приложения Автодруг92.">
+<style>
+  :root {
+    --navy: #1C3A6E;
+    --navy-light: #9DB8EC;
+    --orange: #F08A24;
+    --ok: #1E8A3C;
+    --warn: #B86E00;
+    --later: #7A808A;
+    --danger: #DC2626;
+
+    --bg: #F5F6F9;
+    --surface: #FFFFFF;
+    --surface-2: #E9ECF2;
+    --ink: #141821;
+    --ink-2: #3C4353;
+    --muted: #5B6373;
+    --outline: #C4C9D4;
+
+    --radius-s: 10px;
+    --radius-m: 14px;
+    --radius-l: 20px;
+
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 24px;
+
+    --font-scale: 1;
+  }
+  html[data-theme="dark"] {
+    --navy: #9DB8EC;
+    --bg: #0F1115;
+    --surface: #171A20;
+    --surface-2: #23272F;
+    --ink: #F2F4F8;
+    --ink-2: #D5DAE3;
+    --muted: #9AA3B2;
+    --outline: #444B57;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.45;
+    transition: background .2s ease, color .2s ease;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+
+  header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { width: 44px; height: 44px; border-radius: 12px; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+  h1 { font-size: clamp(24px, 3vw, 34px); line-height: 1.1; margin: 0 0 4px; letter-spacing: -.02em; }
+  .sub { margin: 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; }
+  .ctl { background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; padding: 6px; display: flex; gap: 4px; }
+  .ctl button {
+    appearance: none; border: 0; background: transparent; color: var(--ink-2);
+    padding: 7px 12px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; min-height: 36px;
+  }
+  .ctl button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  html[data-theme="dark"] .ctl button[aria-pressed="true"] { color: #0E2248; }
+
+  section { margin-top: 44px; }
+  h2 { font-size: 20px; line-height: 1.2; margin: 0 0 14px; letter-spacing: -.01em; }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  .hint { color: var(--muted); font-size: 13px; margin: -6px 0 16px; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--outline); border-radius: var(--radius-m); padding: 16px;
+  }
+  .card p { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--ink-2); margin-bottom: 8px; }
+  .tag.crit { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+  .tag.high { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+  .tag.med { background: color-mix(in srgb, var(--navy) 12%, transparent); color: var(--navy); }
+
+  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .sw { border: 1px solid var(--outline); border-radius: 12px; overflow: hidden; background: var(--surface); }
+  .sw i { display: block; height: 56px; }
+  .sw div { padding: 8px 10px; font-size: 12px; }
+  .sw b { display: block; font-size: 13px; }
+  .sw code { color: var(--muted); }
+
+  .type-row { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; margin: 8px 0; }
+  .type-row small { color: var(--muted); font-size: 12px; min-width: 110px; }
+
+  .spacing { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+  .spacing div { text-align: center; font-size: 11px; color: var(--muted); }
+  .spacing i { display: block; background: var(--orange); border-radius: 4px; margin: 0 auto 4px; }
+
+  /* ── Screens preview ── */
+  .stage { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+  .frame-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .frame-label { font-size: 12px; color: var(--muted); padding-left: 4px; }
+  .frame {
+    width: var(--frame-w, 390px);
+    max-width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--outline);
+    border-radius: 28px;
+    padding: 10px;
+    box-shadow: 0 18px 40px rgba(10, 20, 40, .10);
+    transition: width .25s ease;
+  }
+  .screen {
+    background: var(--bg); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
+    font-size: calc(14px * var(--font-scale));
+    border: 1px solid color-mix(in srgb, var(--outline) 60%, transparent);
+  }
+  .screen .col { max-width: 720px; margin: 0 auto; width: 100%; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: .82em; }
+  .bold { font-weight: 700; }
+  .h-title { font-size: 1.55em; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+  .s-title { font-size: 1.14em; font-weight: 600; }
+  .search {
+    border: 1.5px solid var(--outline); background: var(--surface); border-radius: 20px;
+    padding: 12px 14px; display: flex; gap: 10px; align-items: center; color: var(--muted);
+  }
+  .notice { background: color-mix(in srgb, var(--orange) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--orange) 40%, transparent); color: var(--ink); border-radius: 14px; padding: 10px 12px; font-size: .9em; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { background: var(--surface); border: 1px solid var(--outline); border-radius: 14px; padding: 14px; min-height: 104px; display: flex; flex-direction: column; gap: 6px; }
+  .tile.accent { background: var(--navy); color: #fff; border-color: var(--navy); }
+  html[data-theme="dark"] .tile.accent { color: #0E2248; }
+  .tile .t { font-weight: 700; font-size: 1em; line-height: 1.2; }
+  .tile .s { font-size: .82em; opacity: .78; }
+  .tile .ico { font-size: 1.25em; opacity: .9; }
+
+  .nav {
+    display: flex; justify-content: space-around; align-items: stretch; gap: 0;
+    background: var(--surface); border-top: 1px solid var(--outline); padding: 6px 4px 8px;
+    max-width: 720px; margin: 0 auto; width: 100%;
+  }
+  .nav .item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: calc(11px * var(--font-scale)); color: var(--muted); min-width: 0; padding: 6px 2px; }
+  .nav .item.on { color: var(--navy); font-weight: 600; }
+  .nav .item .g { font-size: 18px; line-height: 1; }
+  .nav .item .l { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .card-ui { background: var(--surface); border: 1px solid var(--outline); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 5px; }
+  .offer { background: var(--surface); border: 1px solid var(--outline); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .offer .price { font-size: 1.2em; font-weight: 700; }
+  .badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+  .glyph { font-weight: 700; }
+  .glyph.red { color: var(--danger); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 2px 6px;
+    font-size: .78em; font-weight: 600; line-height: 1.4;
+  }
+  .chip.bad { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+  .chip.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  .chip.info { background: color-mix(in srgb, var(--navy) 10%, transparent); color: var(--navy); }
+  .btn {
+    border: 0; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: default;
+    background: var(--navy); color: #fff; min-height: 48px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  html[data-theme="dark"] .btn { color: #0E2248; }
+  .btn.ghost { background: transparent; color: var(--navy); border: 1px solid var(--outline); }
+  .btn.text { background: transparent; color: var(--navy); min-height: 48px; padding: 10px 4px; }
+  .btn.sm { min-height: 48px; padding: 10px 4px; }
+  .no-return { color: var(--danger); font-weight: 600; font-size: .86em; }
+  .strike-old { text-decoration: line-through; color: var(--muted); }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .compare .card { min-height: 0; }
+  .clip-old { display: inline-block; max-width: 58px; overflow: hidden; white-space: nowrap; clip-path: inset(0); color: var(--muted); }
+  .ellipsis-new { display: inline-block; max-width: 58px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .touch { outline: 2px dashed var(--orange); outline-offset: 2px; }
+
+  .checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .check { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; padding: 12px; font-size: 13px; }
+  .check .dot { width: 20px; height: 20px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .done .dot { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+  .todo .dot { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--warn); }
+
+  footer { margin-top: 48px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--outline); padding-top: 16px; }
+
+  @media (max-width: 640px) {
+    .compare { grid-template-columns: 1fr; }
+    .wrap { padding: 20px 12px 48px; }
+  }
+  html[data-theme="dark"] .frame { box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">А</div>
+      <div>
+        <h1>Автодруг92 · дизайн-ревью</h1>
+        <p class="sub">Токены, адаптивность и доступность. Переключатели ниже меняют тему, масштаб шрифта и ширину макетов — как на телефоне и планшете.</p>
+      </div>
+    </div>
+    <div class="controls" role="group" aria-label="Настройки предпросмотра">
+      <div class="ctl" role="group" aria-label="Тема">
+        <button type="button" id="thLight" aria-pressed="true">Светлая</button>
+        <button type="button" id="thDark" aria-pressed="false">Тёмная</button>
+      </div>
+      <div class="ctl" role="group" aria-label="Шрифт">
+        <button type="button" data-scale="1" aria-pressed="true">100%</button>
+        <button type="button" data-scale="1.3" aria-pressed="false">130%</button>
+      </div>
+      <div class="ctl" role="group" aria-label="Ширина экрана">
+        <button type="button" data-frame="390" aria-pressed="true">Телефон 390</button>
+        <button type="button" data-frame="820" aria-pressed="false">Планшет 820</button>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <h2>Что изменилось</h2>
+    <div class="grid-3">
+      <div class="card">
+        <span class="tag med">Типографика</span>
+        <h3>Своя типошкала</h3>
+        <p>Заголовки плотнее и жирнее, тело 14–16sp с межстрочным 1.4–1.5. Всё в <code>sp</code>, системный масштаб шрифта работает.</p>
+      </div>
+      <div class="card">
+        <span class="tag med">Адаптив</span>
+        <h3>Колонка до 720dp</h3>
+        <p>На планшете и складном контент и нижнее меню центрируются: строка не растягивается на всю ширину.</p>
+      </div>
+      <div class="card">
+        <span class="tag crit">Доступность</span>
+        <h3>Зоны нажатия 48dp</h3>
+        <p>Кнопки «Купить ещё» и «Отменить позицию» в карточке заказа получили минимальную высоту 48dp. Глифы бейджей озвучиваются TalkBack.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Токены</h2>
+    <p class="hint">Цвета бренда сохранены: тёмно-синий + оранжевый. Контрастные пары — для светлой и тёмной темы.</p>
+    <div class="swatches">
+      <div class="sw"><i style="background:#1C3A6E"></i><div><b>Brand Navy</b><code>#1C3A6E</code></div></div>
+      <div class="sw"><i style="background:#9DB8EC"></i><div><b>Navy Light (dark)</b><code>#9DB8EC</code></div></div>
+      <div class="sw"><i style="background:#F08A24"></i><div><b>Brand Orange</b><code>#F08A24</code></div></div>
+      <div class="sw"><i style="background:#1E8A3C"></i><div><b>Сегодня</b><code>#1E8A3C</code></div></div>
+      <div class="sw"><i style="background:#B86E00"></i><div><b>1–3 дня</b><code>#B86E00</code></div></div>
+      <div class="sw"><i style="background:#DC2626"></i><div><b>Ошибка / невозврат</b><code>#DC2626</code></div></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Типошкала</h3>
+      <div class="type-row"><small>headlineSmall · 24/30 Bold</small><span style="font-size:24px;font-weight:700;line-height:30px">Здравствуйте!</span></div>
+      <div class="type-row"><small>titleLarge · 20/26 SemiBold</small><span style="font-size:20px;font-weight:600;line-height:26px">Пополнить счёт</span></div>
+      <div class="type-row"><small>titleMedium · 16/22 SemiBold</small><span style="font-size:16px;font-weight:600;line-height:22px">Позиции (3)</span></div>
+      <div class="type-row"><small>bodyMedium · 14/20</small><span style="font-size:14px;line-height:20px">Колодки тормозные передние, комплект</span></div>
+      <div class="type-row"><small>bodySmall · 12/16</small><span style="font-size:12px;line-height:16px">Цены обновлены: сегодня, 14:20</span></div>
+      <div class="type-row"><small>labelSmall · 11/16 Medium</small><span style="font-size:11px;font-weight:500;line-height:16px">Главная · Поиск · Гараж</span></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>Отступы</h3>
+      <div class="spacing">
+        <div><i style="width:4px;height:4px"></i>xs 4</div>
+        <div><i style="width:8px;height:8px"></i>sm 8</div>
+        <div><i style="width:12px;height:12px"></i>md 12</div>
+        <div><i style="width:16px;height:16px"></i>lg 16</div>
+        <div><i style="width:24px;height:24px"></i>xl 24</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Экраны</h2>
+    <p class="hint">Макеты повторяют ключевые экраны приложения. Нажмите «Планшет 820» — видно, как колонка ограничивается 720dp и центрируется.</p>
+    <div class="stage">
+
+      <!-- Home -->
+      <div class="frame-wrap">
+        <span class="frame-label">Главная</span>
+        <div class="frame">
+          <div class="screen">
+            <div class="col">
+              <div class="row">
+                <div class="grow">
+                  <div class="small muted">Здравствуйте!</div>
+                  <div class="h-title">Алексей!</div>
+                </div>
+                <span style="font-size:20px">🔔</span>
+                <span style="font-size:20px">👤</span>
+              </div>
+              <div class="search"><span>⌕</span><span>Артикул, VIN или госномер</span></div>
+              <div class="notice">31 декабря работаем до 15:00</div>
+              <div class="tiles">
+                <div class="tile"><span class="ico">◇</span><span class="t">Подбор по авто</span><span class="s">VIN · кузов · госномер</span></div>
+                <div class="tile"><span class="ico">✉</span><span class="t">Спросить менеджера</span><span class="s">Подберём по VIN или фото</span></div>
+                <div class="tile"><span class="ico">☰</span><span class="t">Мои заказы</span><span class="s">Статусы и долг</span></div>
+                <div class="tile accent"><span class="ico">＋</span><span class="t">Пополнить</span><span class="s">Оплата картой или СБП</span></div>
+              </div>
+            </div>
+            <div class="nav" aria-label="Нижнее меню">
+              <div class="item on"><span class="g">⌂</span><span class="l">Главная</span></div>
+              <div class="item"><span class="g">⌕</span><span class="l">Поиск</span></div>
+              <div class="item"><span class="g">⚙</span><span class="l">Гараж</span></div>
+              <div class="item"><span class="g">☰</span><span class="l">Заказы</span></div>
+              <div class="item"><span class="g">🛒</span><span class="l">Корзина</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Offers -->
+      <div class="frame-wrap">
+        <span class="frame-label">Выдача · бейджи поставщика</span>
+        <div class="frame">
+          <div class="screen">
+            <div class="col">
+              <div class="row">
+                <span style="font-size:18px">←</span>
+                <div class="grow"><div class="s-title">Колодки тормозные передние</div><div class="small muted">Bosch 0 986 494 123 · 12 предложений</div></div>
+              </div>
+              <div class="row small" style="gap:8px">
+                <span class="chip info">Быстрее</span><span class="chip">Дешевле</span><span class="grow"></span><span class="muted">Сегодня · До 3 дней</span>
+              </div>
+              <div class="offer">
+                <div class="row"><span class="small muted grow">Mando</span><span class="small">★ 4</span></div>
+                <div class="row"><span class="price">2 480 ₽</span><span class="grow"></span><span class="small" style="color:var(--ok);font-weight:600">Сегодня</span></div>
+                <div class="small muted">1 шт. · Хрусталёва, 111</div>
+                <div class="badges">
+                  <span class="glyph red" title="Возврат невозможен">↩</span>
+                  <span class="glyph" style="color:var(--warn)" title="Оплата при заказе">₽</span>
+                  <span class="small muted">2 значка · без подписи в строке</span>
+                </div>
+              </div>
+              <div class="offer">
+                <div class="row"><span class="small muted grow">TRW</span><span class="small">★ 6</span></div>
+                <div class="row"><span class="price">3 120 ₽</span><span class="grow"></span><span class="small" style="color:var(--warn);font-weight:600">1–3 дня</span></div>
+                <div class="small muted">1 шт. · сторонний склад</div>
+                <div class="badges">
+                  <span class="chip bad">↩ Возврат невозможен</span>
+                  <span class="chip ok">Гарантия</span>
+                </div>
+              </div>
+              <div class="card-ui">
+                <div class="s-title" style="font-size:1em">В корзину · 2 480 ₽</div>
+                <div class="badges">
+                  <span class="chip bad">↩ Возврат невозможен</span>
+                  <span class="chip bad">Б/у</span>
+                </div>
+                <div class="small muted">Подписи бейджей — в шторке, как в приложении</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order -->
+      <div class="frame-wrap">
+        <span class="frame-label">Заказ · новая плашка noReturn</span>
+        <div class="frame">
+          <div class="screen">
+            <div class="col">
+              <div class="row">
+                <span style="font-size:18px">←</span>
+                <div class="grow"><div class="s-title">Заказ № 1542</div><div class="small muted">от 14 декабря · 3 позиции</div></div>
+              </div>
+              <div class="card-ui">
+                <div class="row"><span class="bold">Bosch 0 986 494 123</span></div>
+                <div class="small">Колодки тормозные передние, комплект</div>
+                <div class="small">1 шт. × 2 480 ₽</div>
+                <div class="no-return">Возврат невозможен</div>
+                <div class="small muted">Начисление ожидается · с 18 декабря</div>
+                <div class="row" style="margin-top:6px">
+                  <button class="btn text" style="font-size:.95em">Купить ещё</button>
+                  <span class="grow"></span>
+                  <button class="btn text" style="font-size:.95em;color:var(--danger)">Отменить позицию</button>
+                </div>
+                <div class="small muted">Высота кнопок 48dp — удобно нажимать</div>
+              </div>
+              <div class="card-ui">
+                <div class="row"><span class="bold">TRW GDB 1550</span></div>
+                <div class="small">Колодки тормозные задние</div>
+                <div class="small">2 шт. × 1 560 ₽</div>
+                <div class="small muted">В пути · с 20 декабря</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>До / После</h2>
+    <div class="compare">
+      <div class="card">
+        <span class="tag crit">Было</span>
+        <h3>Подписи вкладок обрезались</h3>
+        <p>При крупном шрифте «Главная» резалась по краю без многоточия — непонятно, что слово не влезло.</p>
+        <div style="margin-top:10px;font-size:calc(11px * var(--font-scale) * 1.6);font-weight:500">
+          <span class="clip-old">Главная</span> <span class="clip-old">Корзина</span>
+        </div>
+      </div>
+      <div class="card">
+        <span class="tag high">Стало</span>
+        <h3>Многоточие и ограничение ширины</h3>
+        <p>Текст вкладки обрезается аккуратно, меню и контент на планшете — колонка до 720dp по центру.</p>
+        <div style="margin-top:10px;font-size:calc(11px * var(--font-scale) * 1.6);font-weight:500">
+          <span class="ellipsis-new">Главная</span> <span class="ellipsis-new">Корзина</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Чек-лист</h2>
+    <div class="checklist">
+      <div class="check done"><span class="dot">✓</span><div><b>Типошкала</b><br>Единые стили заголовков, тела и подписей в <code>Theme.kt</code>.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Адаптивная ширина</b><br>Контент и нижнее меню не шире 720dp, по центру на широких экранах.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Подписи вкладок</b><br>Ключи <code>tab.*</code> + аккуратное обрезание с многоточием.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Зоны нажатия</b><br>Кнопки действий в заказе — минимум 48dp по высоте.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>TalkBack</b><br>Глифы бейджей озвучиваются подписью, декоративные скрыты.</div></div>
+      <div class="check todo"><span class="dot">→</span><div><b>Дальше</b><br>Легенда бейджей в строке выдачи, состояния загрузки/ошибок, разбор жёстко заданных цветов по экранам.</div></div>
+    </div>
+  </section>
+
+  <footer>
+    Стенд собран для оценки визуальных решений. Цвета и шрифт соответствуют теме приложения; макеты — HTML-реконструкция, не скриншоты.
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var light = document.getElementById('thLight');
+    var dark = document.getElementById('thDark');
+    function setTheme(t) {
+      root.setAttribute('data-theme', t);
+      light.setAttribute('aria-pressed', String(t === 'light'));
+      dark.setAttribute('aria-pressed', String(t === 'dark'));
+    }
+    light.addEventListener('click', function () { setTheme('light'); });
+    dark.addEventListener('click', function () { setTheme('dark'); });
+
+    document.querySelectorAll('[data-scale]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        root.style.setProperty('--font-scale', b.getAttribute('data-scale'));
+        document.querySelectorAll('[data-scale]').forEach(function (x) {
+          x.setAttribute('aria-pressed', String(x === b));
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-frame]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        root.style.setProperty('--frame-w', b.getAttribute('data-frame') + 'px');
+        document.querySelectorAll('[data-frame]').forEach(function (x) {
+          x.setAttribute('aria-pressed', String(x === b));
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

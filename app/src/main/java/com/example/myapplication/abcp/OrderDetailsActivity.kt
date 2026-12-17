@@ -482,12 +482,18 @@ private fun OrderDetailsContent(
                     }
                     Row {
                         // Та же деталь ещё раз — сразу к ценам по номеру
-                        if (!p.number.isNullOrBlank()) TextButton(onClick = { onBuyAgain(p) }, contentPadding = PaddingValues(0.dp)) {
+                        if (!p.number.isNullOrBlank()) TextButton(
+                            onClick = { onBuyAgain(p) }, contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
                             Text(AppConfig.text("order.buy_more", "Купить ещё"))
                         }
                         Spacer(Modifier.weight(1f))
                         if (canCancel(p)) {
-                            TextButton(onClick = { onCancel(p) }, enabled = !cancelling, contentPadding = PaddingValues(0.dp)) {
+                            TextButton(
+                                onClick = { onCancel(p) }, enabled = !cancelling, contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                            ) {
                                 Text(AppConfig.text("order.cancel", "Отменить позицию"), color = MaterialTheme.colorScheme.error)
                             }
                         }

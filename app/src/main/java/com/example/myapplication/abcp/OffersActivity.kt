@@ -30,6 +30,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -590,7 +593,9 @@ private fun SupplierIcons(o: Offer, ink: Color) {
         list.forEach { b ->
             val glyph = b.icon?.let { FA_GLYPHS[it] }
             if (glyph != null) {
-                Text(glyph, fontFamily = FontAwesome, color = faColor(b.color, ink), fontSize = 16.sp)
+                // Глиф из private-use области TalkBack сам не прочитает — озвучиваем подпись бейджа
+                Text(glyph, fontFamily = FontAwesome, color = faColor(b.color, ink), fontSize = 16.sp,
+                    modifier = Modifier.semantics { contentDescription = b.text })
             } else {
                 Text(if (b.text == usedText) usedText else "•", color = faColor(if (b.kind == BadgeKind.Bad) "red" else b.color, ink),
                     fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
@@ -619,7 +624,9 @@ private fun Badges(o: Offer) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 b.icon?.let { FA_GLYPHS[it] }?.let { g ->
-                    Text(g, fontFamily = FontAwesome, color = faColor(b.color, MaterialTheme.colorScheme.onSurface), fontSize = 12.sp)
+                    // Рядом есть текст бейджа — сам глиф для TalkBack декоративный
+                    Text(g, fontFamily = FontAwesome, color = faColor(b.color, MaterialTheme.colorScheme.onSurface), fontSize = 12.sp,
+                        modifier = Modifier.clearAndSetSemantics {})
                     Spacer(Modifier.width(4.dp))
                 }
                 Text(b.text, style = MaterialTheme.typography.labelSmall, color = c, maxLines = 1)
