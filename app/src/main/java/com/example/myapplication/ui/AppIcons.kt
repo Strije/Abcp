@@ -14,7 +14,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.R
 
-/** Векторные иконки Font Awesome Solid — шрифт уже лежит в ресурсах (не эмодзи, красятся темой). */
+/**
+ * Векторные иконки Font Awesome Solid — шрифт уже лежит в ресурсах (не эмодзи, красятся темой).
+ * В fa_solid.ttf только 9 глифов: 5 бейджей поставщиков и 4 иконки ниже.
+ * Добавляешь новую иконку — сначала добавь её глиф в шрифт (pyftsubset), иначе Android нарисует квадратики.
+ */
 val FaSolid = FontFamily(Font(R.font.fa_solid))
 
 object FaIcons {
