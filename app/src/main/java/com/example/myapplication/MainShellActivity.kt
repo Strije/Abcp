@@ -56,12 +56,13 @@ import kotlinx.coroutines.launch
 import com.example.myapplication.ui.theme.AvtodrugTheme
 import com.google.gson.Gson
 
-private enum class HomeTab(val title: String, val icon: ImageVector) {
-    Home("Главная", Icons.Default.Home),
-    Search("Поиск", Icons.Default.Search),
-    Garage("Гараж", Icons.Default.Build),
-    Orders("Заказы", Icons.Default.List),
-    Cart("Корзина", Icons.Default.ShoppingCart)
+/** Подписи вкладок — ключи AppConfig.text: меняются с сервера без выпуска версии. */
+private enum class HomeTab(val titleKey: String, val titleDefault: String, val icon: ImageVector) {
+    Home("tab.home", "Главная", Icons.Default.Home),
+    Search("tab.search", "Поиск", Icons.Default.Search),
+    Garage("tab.garage", "Гараж", Icons.Default.Build),
+    Orders("tab.orders", "Заказы", Icons.Default.List),
+    Cart("tab.cart", "Корзина", Icons.Default.ShoppingCart)
 }
 
 /** Основной экран после входа: нижнее меню (зона большого пальца) и вкладки. */
@@ -156,19 +157,20 @@ class MainShellActivity : ComponentActivity() {
                     bottomBar = {
                         NavigationBar {
                             HomeTab.entries.forEach { t ->
+                                val title = AppConfig.text(t.titleKey, t.titleDefault)
                                 NavigationBarItem(
                                     selected = tab == t,
                                     onClick = { if (t == HomeTab.Cart) visits++; tab = t },
                                     icon = {
                                         if (t == HomeTab.Cart && CartState.count > 0) {
                                             BadgedBox(badge = { Badge { Text(CartState.count.toString()) } }) {
-                                                Icon(t.icon, t.title)
+                                                Icon(t.icon, title)
                                             }
-                                        } else Icon(t.icon, t.title)
+                                        } else Icon(t.icon, title)
                                     },
                                     // Одна строка без переноса: при крупном шрифте «Главная» ломалась на «Главна-я» (телефон 13.11)
                                     label = {
-                                        Text(t.title, maxLines = 1, softWrap = false,
+                                        Text(title, maxLines = 1, softWrap = false,
                                             overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
                                             style = MaterialTheme.typography.labelSmall)
                                     }
@@ -198,9 +200,9 @@ class MainShellActivity : ComponentActivity() {
                                 }
                             )
                             HomeTab.Search -> SearchScreen()
-                            HomeTab.Garage -> if (guest) LoginPrompt(AppConfig.text("home.garage", "Гараж"), toLogin) else GarageScreen()
-                            HomeTab.Orders -> if (guest) LoginPrompt("Заказы", toLogin) else OrdersScreen()
-                            HomeTab.Cart -> if (guest) LoginPrompt("Корзина", toLogin) else CartScreen(visits)
+                            HomeTab.Garage -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Garage.titleKey, HomeTab.Garage.titleDefault), toLogin) else GarageScreen()
+                            HomeTab.Orders -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Orders.titleKey, HomeTab.Orders.titleDefault), toLogin) else OrdersScreen()
+                            HomeTab.Cart -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Cart.titleKey, HomeTab.Cart.titleDefault), toLogin) else CartScreen(visits)
                         } }
                     }
                 }

@@ -153,6 +153,20 @@ class AppConfigTest {
     }
 
     @Test
+    fun pluralForms() {
+        assertEquals("one", pluralForm(1))
+        assertEquals("one", pluralForm(21))
+        assertEquals("few", pluralForm(2))
+        assertEquals("few", pluralForm(4))
+        assertEquals("few", pluralForm(23))
+        assertEquals("many", pluralForm(5))
+        assertEquals("many", pluralForm(11))
+        assertEquals("many", pluralForm(14))
+        assertEquals("many", pluralForm(15))
+        assertEquals("many", pluralForm(111))
+    }
+
+    @Test
     fun clockParsing() {
         assertEquals(9 * 60, parseClock("09:00"))
         assertEquals(9 * 60 + 5, parseClock("9:05"))

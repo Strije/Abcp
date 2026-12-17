@@ -243,12 +243,14 @@ fun CartScreen(reloadKey: Int) {
         val keep = items.size - drop.size
         AlertDialog(
             onDismissRequest = { confirmRebuild = null },
-            title = { Text(AppConfig.text(if (drop.size == 1) "cart.stale_one" else "cart.stale_many", if (drop.size == 1) "Этой позиции больше нет у поставщика" else "Удалить позиции, которых больше нет?")) },
+            title = { Text(AppConfig.text(if (drop.size == 1) "cart.stale_one" else "cart.stale_many", if (drop.size == 1) "Удалить позицию, которой больше нет у поставщика?" else "Удалить позиции, которых больше нет?")) },
             text = {
                 Text(
                     drop.joinToString("\n") { "${it.brand} ${it.number}" } + "\n\n" +
-                        "Поставщик обновил прайс, и такие позиции не удаляются по одной. Очистим корзину" +
-                        (if (keep > 0) " и сразу положим обратно остальные позиции ($keep)." else ".")
+                        if (keep > 0) AppConfig.text("cart.stale_note_keep",
+                            "Поставщик обновил прайс, и такие позиции не удаляются по одной. Очистим корзину и сразу положим обратно остальные позиции ({0}).", keep)
+                        else AppConfig.text("cart.stale_note",
+                            "Поставщик обновил прайс, и такие позиции не удаляются по одной. Очистим корзину.")
                 )
             },
             confirmButton = {

@@ -141,6 +141,18 @@ object AppConfig {
     fun text(key: String, default: String, vararg args: Any): String =
         formatText(data.texts[key] ?: default, args)
 
+    /**
+     * Русское склонение по числу: 1 цифра, 2 цифры, 5 цифр. Сервер может задать все три формы
+     * ключами «ключ.one», «ключ.few», «ключ.many» — тогда формулировку можно менять без релиза.
+     */
+    fun pluralText(
+        key: String, one: String, few: String, many: String, count: Int, vararg args: Any
+    ): String {
+        val form = pluralForm(count)
+        val default = when (form) { "one" -> one; "few" -> few; else -> many }
+        return text("$key.$form", default, count, *args)
+    }
+
     /** Версии ниже этой показываем просьбу обновиться */
     val minVersion: Int get() = data.minVersion
     val updateText: String get() = data.updateText
@@ -171,6 +183,18 @@ private fun JsonObject.cfgArr(key: String): JsonArray? = get(key)?.takeIf { it.i
 /** Ключ текста: латиница, цифры, точка и подчёркивание — чтобы на странице сайта не появилось что попало. */
 private val TEXT_KEY = Regex("^[a-z0-9_.]{1,60}$")
 private const val TEXT_MAX = 500
+
+/** Форма слова после числа: 1 — one, 2–4 — few, остальные — many (11–14 тоже many). */
+internal fun pluralForm(count: Int): String {
+    val n = kotlin.math.abs(count)
+    val mod10 = n % 10
+    val mod100 = n % 100
+    return when {
+        mod10 == 1 && mod100 != 11 -> "one"
+        mod10 in 2..4 && mod100 !in 12..14 -> "few"
+        else -> "many"
+    }
+}
 
 /**
  * «Показать ещё {0}» + 5 → «Показать ещё 5». Лишние аргументы не мешают, неизвестные {N} остаются как есть:

@@ -172,7 +172,9 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         label = { Text(AppConfig.text("account.phone", "Мобильный телефон")) }, placeholder = { Text("(978) 123-45-67") },
         prefix = { Text("+7 ") },
         visualTransformation = com.example.myapplication.ui.RuPhoneMask,
-        supportingText = { if (phone.isNotEmpty() && phone.length < 10) Text(AppConfig.text("account.phone_left", "Ещё {0} цифр", 10 - phone.length)) },
+        supportingText = { if (phone.isNotEmpty() && phone.length < 10) Text(AppConfig.pluralText(
+            "account.phone_left", "Ещё {0} цифра", "Ещё {0} цифры", "Ещё {0} цифр", 10 - phone.length
+        )) },
         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth()
     )

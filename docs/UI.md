@@ -24,6 +24,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 
 | Ключ | Где |
 | --- | --- |
+| `tab.home`, `tab.search`, `tab.garage`, `tab.orders`, `tab.cart` | подписи нижнего меню |
 | `home.greeting`, `home.login`, `home.search_hint` | главная, шапка |
 | `home.tile.vin.*`, `home.tile.chat.*`, `home.tile.orders.*`, `home.tile.cart.title` | плитки главной |
 | `home.stores.title` | заголовок «Наши магазины» |
@@ -59,6 +60,17 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 ```
 /config texts.home.search_hint Номер, VIN или госномер
 /config texts.onboarding.1.text Новый текст первого слайда
+```
+
+Числа со склонением задаются тремя ключами — `*.one`, `*.few`, `*.many` (1 / 2–4 / 5–20):
+
+```
+/config texts.chat.counter.one Остался {0} символ
+/config texts.chat.counter.few Осталось {0} символа
+/config texts.chat.counter.many Осталось {0} символов
+/config texts.account.phone_left.one Ещё {0} цифра
+/config texts.account.phone_left.few Ещё {0} цифры
+/config texts.account.phone_left.many Ещё {0} цифр
 ```
 
 На странице `avtodrug92.ru/api` — те же ключи строками:

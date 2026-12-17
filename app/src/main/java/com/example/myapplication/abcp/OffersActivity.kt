@@ -688,7 +688,7 @@ private fun AddToCartSheet(offer: Offer, onImage: (List<String>) -> Unit, onDism
             Text("${formatRub(offer.price)} · ${offer.deliveryText()}", style = MaterialTheme.typography.titleMedium)
             Text(formatAvailability(offer.availability), style = MaterialTheme.typography.bodySmall)
             offer.probability?.let { p ->
-                Text(AppConfig.text("offers.probability", "Шанс, что привезут: {0}%", p) + (offer.probabilityText?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                Text(AppConfig.text("offers.probability", "Вероятность поставки: {0}%", p) + (offer.probabilityText?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
             }
             offer.updatedAt?.let { Text(AppConfig.text("offers.updated", "Цены обновлены: {0}", formatAbcpDate(it)), style = MaterialTheme.typography.bodySmall) }
             if (offer.badges.isNotEmpty() || offer.noReturn || offer.isUsed) Badges(offer)
