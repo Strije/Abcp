@@ -331,8 +331,38 @@ private fun HomeScreen(
         val noticeText = AppConfig.noticeText
         if (noticeText.isNotBlank()) NoticeCard(noticeText, AppConfig.noticeLink)
 
-        // Новости и акции — страницы сайта news1…news4 (что положено на сайт, то и видно)
-        NewsCarousel()
+        // Быстрые действия — сразу под поиском: подбор по авто, менеджер, заказы, корзина
+        // Высота ряда — по самой высокой плитке: при жёсткой высоте у «Спросить менеджера» (заголовок в две строки)
+        // обрезалась подпись, а при крупном шрифте — и заголовок (телефон 13.11)
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(
+                AppConfig.text("home.tile.vin.title", "Подбор по авто"),
+                AppConfig.text("home.tile.vin.sub", "VIN · кузов · госномер"),
+                Icons.Default.Search, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+            ) {
+                ctx.startActivity(Intent(ctx, VinSearchActivity::class.java))
+            }
+            Tile(
+                AppConfig.text("home.tile.chat.title", "Спросить менеджера"),
+                AppConfig.text("home.tile.chat.sub", "Подберём по VIN или фото"),
+                Icons.Default.Send, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+            ) {
+                ctx.startActivity(Intent(ctx, ChatActivity::class.java))
+            }
+        }
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tile(
+                AppConfig.text("home.tile.orders.title", "Мои заказы"),
+                AppConfig.text("home.tile.orders.sub", "Статусы и долг"),
+                Icons.Default.List, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+            ) { onOpenTab(HomeTab.Orders) }
+            Tile(
+                AppConfig.text("home.tile.cart.title", "Корзина"),
+                if (CartState.count > 0) AppConfig.text("home.cart_count", "{0} поз.", CartState.count)
+                else AppConfig.text("home.cart_empty", "Пусто"),
+                Icons.Default.ShoppingCart, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+            ) { onOpenTab(HomeTab.Cart) }
+        }
 
         // Машина из гаража — подбор в одно касание, без ввода VIN
         if (!guest) MyCarCard(onOpenGarage = { onOpenTab(HomeTab.Garage) })
@@ -361,37 +391,8 @@ private fun HomeScreen(
             }
         }
 
-        // Высота ряда — по самой высокой плитке: при жёсткой высоте у «Спросить менеджера» (заголовок в две строки)
-        // обрезалась подпись, а при крупном шрифте — и заголовок (телефон 13.11)
-        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(
-                AppConfig.text("home.tile.vin.title", "Подбор по авто"),
-                AppConfig.text("home.tile.vin.sub", "VIN · кузов · госномер"),
-                Icons.Default.Search, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 110.dp)
-            ) {
-                ctx.startActivity(Intent(ctx, VinSearchActivity::class.java))
-            }
-            Tile(
-                AppConfig.text("home.tile.chat.title", "Спросить менеджера"),
-                AppConfig.text("home.tile.chat.sub", "Подберём по VIN или фото"),
-                Icons.Default.Send, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 110.dp)
-            ) {
-                ctx.startActivity(Intent(ctx, ChatActivity::class.java))
-            }
-        }
-        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(
-                AppConfig.text("home.tile.orders.title", "Мои заказы"),
-                AppConfig.text("home.tile.orders.sub", "Статусы и долг"),
-                Icons.Default.List, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp)
-            ) { onOpenTab(HomeTab.Orders) }
-            Tile(
-                AppConfig.text("home.tile.cart.title", "Корзина"),
-                if (CartState.count > 0) AppConfig.text("home.cart_count", "{0} поз.", CartState.count)
-                else AppConfig.text("home.cart_empty", "Пусто"),
-                Icons.Default.ShoppingCart, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 96.dp)
-            ) { onOpenTab(HomeTab.Cart) }
-        }
+        // Новости и акции — ниже личного: страницы сайта news1…news4 (что положено на сайт, то и видно)
+        NewsCarousel()
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
