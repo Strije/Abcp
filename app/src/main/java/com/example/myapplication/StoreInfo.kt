@@ -16,7 +16,9 @@ data class Store(
     /** Город магазина; пусто — берётся общий city из настроек (старые конфиги без города). */
     val city: String = "",
     val lat: Double? = null,
-    val lon: Double? = null
+    val lon: Double? = null,
+    /** Свой график магазина; null — общий график из настроек. */
+    val hours: StoreHours? = null
 )
 
 /** Город магазина: своё поле, а если его нет — общий город из настроек. */
@@ -69,15 +71,30 @@ fun routeQuery(address: String, fallbackCity: String): String = routePlace(addre
  * При включённом выборе города (флаг city_choice) stores и city — только выбранного города.
  */
 object StoreInfo {
-    val stores: List<Store> get() {
+    /** Выбор города сделан (флаг включён и город есть в настройках) — тогда работаем по его магазинам. */
+    private val cityPicked: Boolean
+        get() = CityChoice.active && CityChoice.selected?.let { it in CityChoice.cities } == true
+
+    private fun visibleStores(): List<Store> {
         val all = AppConfig.stores
-        if (!CityChoice.active) return all
+        if (!cityPicked) return all
         val chosen = CityChoice.current
         return all.filter { it.cityIn(AppConfig.city) == chosen }.ifEmpty { all }
     }
+
+    val stores: List<Store> get() = visibleStores()
     val cities: List<String> get() = CityChoice.cities
     val city: String get() = CityChoice.current
-    val hours: String get() = AppConfig.hoursText
+    /** Часы работы: у выбранного города — из его магазина (если задан свой график), иначе общие. */
+    val hours: String
+        get() = if (cityPicked) {
+            visibleStores().firstNotNullOfOrNull { it.hours?.text?.takeIf { t -> t.isNotBlank() } } ?: AppConfig.hoursText
+        } else AppConfig.hoursText
+    /** Расписание для расчёта выдачи в оформлении — по выбранному городу, иначе общее. */
+    val schedule: Schedule
+        get() = if (cityPicked) {
+            visibleStores().firstNotNullOfOrNull { it.hours?.schedule } ?: AppConfig.schedule
+        } else AppConfig.schedule
 
     /** Онлайн-чат открытой линии Битрикс24 (тот же, что виджет на сайте) — сообщения идут в CRM */
     val managerChatUrl: String get() = AppConfig.chatUrl

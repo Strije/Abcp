@@ -86,7 +86,7 @@ class CheckoutActivity : ComponentActivity() {
                 fun estimate(items: List<BasketItem>) = pickupEstimate(
                     System.currentTimeMillis(),
                     items.maxOfOrNull { maxOf(it.deadlineHours, it.deadlineHoursMax) } ?: 0,
-                    AppConfig.schedule
+                    com.example.myapplication.StoreInfo.schedule
                 )
                 fun ecomItems() = basket.map { com.example.myapplication.Analytics.Item(it.brand, it.number, it.description, it.price, it.quantity) }
                 // При выборе города (city_choice) в списке офисов ABCP оставляем офисы выбранного города;

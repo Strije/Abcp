@@ -23,6 +23,9 @@ data class Schedule(
     val arrivals: List<Int> = emptyList()
 )
 
+/** Свой график магазина (необязательно): подпись для экрана и расписание для расчёта выдачи. */
+data class StoreHours(val text: String, val schedule: Schedule)
+
 /** month — 1..12; hour/minute — с какого времени можно забирать; text — готовая фраза для клиента. */
 data class Pickup(val year: Int, val month: Int, val day: Int, val hour: Int, val minute: Int, val text: String) {
     /** «2026-11-13» — в том же виде, что даты отгрузки ABCP (сравниваются как строки) */

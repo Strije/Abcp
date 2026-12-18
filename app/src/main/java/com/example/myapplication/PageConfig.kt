@@ -133,7 +133,8 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
             name = name ?: if (address != null) address else old?.name ?: newAddress,
             city = city ?: old?.city ?: base.city,
             lat = lat ?: old?.lat,
-            lon = lon ?: old?.lon
+            lon = lon ?: old?.lon,
+            hours = old?.hours
         )
         if (i - 1 < stores.size) stores[i - 1] = store else stores.add(store)
     }

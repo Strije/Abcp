@@ -255,6 +255,18 @@ private fun JsonObject.coord(key: String, limit: Double): Double? {
     return v?.takeIf { it.isFinite() && it in -limit..limit }
 }
 
+/** Свой график магазина из необязательного объекта schedule: text + week + closed + arrivals. */
+private fun parseStoreHours(o: JsonObject?): StoreHours? {
+    if (o == null) return null
+    val week = parseWeek(o.cfgArr("week")) ?: return null
+    val closed = o.cfgArr("closed")
+        ?.mapNotNull { it.cfgString()?.trim()?.takeIf { d -> Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(d) } }?.toSet()
+        ?: emptySet()
+    val arrivals = o.cfgArr("arrivals")?.mapNotNull { parseClock(it.cfgString()) }?.sorted() ?: emptyList()
+    val text = o.get("text").cfgString()?.trim().orEmpty()
+    return StoreHours(text, Schedule(week, closed, arrivals))
+}
+
 private fun parseStores(arr: JsonArray?): List<Store>? = arr?.mapNotNull { e ->
     val o = e.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
     val address = o.get("address").cfgString()?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
@@ -267,7 +279,8 @@ private fun parseStores(arr: JsonArray?): List<Store>? = arr?.mapNotNull { e ->
         name = o.get("name").cfgString()?.takeIf { it.isNotBlank() } ?: address,
         city = o.get("city").cfgString()?.trim().orEmpty(),
         lat = o.coord("lat", 90.0),
-        lon = o.coord("lon", 180.0)
+        lon = o.coord("lon", 180.0),
+        hours = parseStoreHours(o.get("schedule")?.takeIf { it.isJsonObject }?.asJsonObject)
     )
 }?.takeIf { it.isNotEmpty() }
 
