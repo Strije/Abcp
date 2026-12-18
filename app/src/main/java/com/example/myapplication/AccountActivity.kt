@@ -124,11 +124,12 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         val mobile = normalizeMobile(phone)
         // Как при входе: пробелы по краям пароля не считаются (иначе аккаунт создаётся, а войти нельзя)
         val p = pass.trim()
+        val pwProblem = passwordProblem(p)
         error = when {
             name.isBlank() -> AppConfig.text("account.name_required", "Укажите имя")
             mobile == null -> AppConfig.text("account.mobile_required", "Укажите мобильный номер, например +7 978 123-45-67")
             emailProblem(email) != null -> emailProblem(email)
-            passwordProblem(p) != null -> AppConfig.text("account.password_prefix", "Пароль: {0}", passwordProblem(p))
+            pwProblem != null -> AppConfig.text("account.password_prefix", "Пароль: {0}", pwProblem)
             else -> null
         }
         if (error != null || mobile == null) return
@@ -249,8 +250,9 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
         notFound = false
         if (target.length < 5) { error = AppConfig.text("account.restore_enter_login", "Укажите телефон или email"); return }
         if (codeSent && code.isBlank()) { error = AppConfig.text("account.restore_enter_code", "Введите код из SMS"); return }
-        if (codeSent && passwordProblem(p) != null) {
-            error = AppConfig.text("account.password_prefix", "Пароль: {0}", passwordProblem(p)); return
+        val pwProblem = passwordProblem(p)
+        if (codeSent && pwProblem != null) {
+            error = AppConfig.text("account.password_prefix", "Пароль: {0}", pwProblem); return
         }
         focus.clearFocus()
         busy = true
