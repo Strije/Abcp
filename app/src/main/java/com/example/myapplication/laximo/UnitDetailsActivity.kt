@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,6 +114,8 @@ private fun UnitDetailsScreen(
     // Детали и так видны — список не трогаем; иначе — к началу, чтобы схема осталась на экране.
     LaunchedEffect(selectedCode) {
         if (selectedCode.isNullOrBlank()) return@LaunchedEffect
+        // На планшете список деталей — отдельная правая панель со своим состоянием прокрутки
+        if (listState.layoutInfo.totalItemsCount == 0) return@LaunchedEffect
         withFrameNanos { } // ждём кадр: список уже перестроен под выбор
 
         // Первая выбранная деталь (строка сразу за заголовком «№ … на схеме»), если она сейчас на экране
@@ -164,13 +169,118 @@ private fun UnitDetailsScreen(
         // Адрес схемы; нет схемы — нет и подсказки про номера на ней
         val img = remember(unit) { resolveLaximoImageUrl(unit.largeImageUrl ?: unit.imageUrl, LaximoImageSize.SOURCE) }
         if (loading && details.isEmpty()) LinearProgressIndicator(Modifier.padding(pad).fillMaxWidth())
-        LazyColumn(
-            modifier = Modifier
-                .padding(pad)
-                .fillMaxSize(),
-            userScrollEnabled = !isInteractingWithScheme,
-            state = listState
-        ) {
+        BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
+            // Планшет: слева схема с номерами, справа список деталей — не нужно листать между ними вверх-вниз
+            if (maxWidth >= 840.dp && img != null) {
+                val detailState = androidx.compose.foundation.lazy.rememberLazyListState()
+                // Выбрали номер на схеме или чипом — поднимаем блок выбранной детали в правой панели
+                LaunchedEffect(selectedCode) {
+                    if (selectedCode.isNullOrBlank() || details.none { it.codeOnImage == selectedCode }) return@LaunchedEffect
+                    withFrameNanos { }
+                    detailState.animateScrollToItem(0)
+                }
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp)
+                            .verticalScroll(rememberScrollState(), enabled = !isInteractingWithScheme),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Card(Modifier.fillMaxWidth()) {
+                            UnitSchemeWithMap(
+                                imageUrl = img,
+                                mapItems = mapItems,
+                                selectedCode = selectedCode,
+                                showNumbers = true,
+                                onSelectCode = { code -> selectedCode = code },
+                                onInteractingChange = { isInteractingWithScheme = it },
+                                heightCap = 560.dp,
+                                heightFraction = 0.55f
+                            )
+                        }
+                        if (codes.isNotEmpty()) {
+                            Text(
+                                AppConfig.text("laximo.scheme_numbers", "Номера на схеме"),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(codes) { code ->
+                                    FilterChip(
+                                        selected = selectedCode == code,
+                                        onClick = { selectedCode = code },
+                                        label = { Text(code) }
+                                    )
+                                }
+                            }
+                        }
+                        if (!loading && error == null && details.isNotEmpty()) {
+                            Text(
+                                AppConfig.text("laximo.scheme_hint", "Нажмите номер на схеме или деталь в списке, «Цены» — предложения магазина по этому номеру"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                        }
+                        if (!loading && error == null && details.isEmpty()) {
+                            Text(
+                                AppConfig.text("laximo.empty_unit", "В этом узле каталог не показал деталей. Напишите менеджеру — подберём."),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        state = detailState
+                    ) {
+                        if (error != null) {
+                            item { com.example.myapplication.ui.ErrorState(error!!, onRetry = { reload++ }) }
+                        }
+                        if (loading && details.isEmpty() && error == null) {
+                            item {
+                                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
+                            }
+                        }
+                        if (selectedDetails.isNotEmpty()) {
+                            item(key = SELECTED_HEADER_KEY) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(AppConfig.text("laximo.on_scheme", "№ {0} на схеме", selectedCode.orEmpty()), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { selectedCode = null }) { Text(AppConfig.text("laximo.reset", "Сбросить")) }
+                                }
+                            }
+                            items(selectedDetails) { d ->
+                                DetailCard(d = d, selected = true, onClick = { onDetailClick(d) }, onCartClick = { onCartClick(it) })
+                            }
+                            item {
+                                TextButton(onClick = { showOthers = !showOthers }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                                    Text(
+                                        if (showOthers) AppConfig.text("laximo.hide_other_details", "Скрыть остальные детали")
+                                        else AppConfig.text("laximo.other_details", "Остальные детали узла ({0}) ▾", otherDetails.size)
+                                    )
+                                }
+                            }
+                        }
+                        if (selectedDetails.isEmpty() || showOthers) {
+                            items(otherDetails) { d ->
+                                DetailCard(d = d, selected = false, onClick = { onDetailClick(d) }, onCartClick = { onCartClick(it) })
+                            }
+                        }
+                        item { Spacer(Modifier.height(8.dp)) }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    userScrollEnabled = !isInteractingWithScheme,
+                    state = listState
+                ) {
 
             item {
                 if (img != null) {
@@ -254,8 +364,10 @@ private fun UnitDetailsScreen(
                 }
             }
 
-            if (error != null) {
-                item { com.example.myapplication.ui.ErrorState(error!!, onRetry = { reload++ }) }
+                    if (error != null) {
+                        item { com.example.myapplication.ui.ErrorState(error!!, onRetry = { reload++ }) }
+                    }
+                }
             }
         }
     }

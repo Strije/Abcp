@@ -77,7 +77,10 @@ fun UnitSchemeWithMap(
     selectedCode: String? = null,
     showNumbers: Boolean = true,
     onSelectCode: (String) -> Unit = {},
-    onInteractingChange: (Boolean) -> Unit = {}
+    onInteractingChange: (Boolean) -> Unit = {},
+    // В двухпанельном режиме планшета схема может быть выше, чем на телефоне
+    heightCap: Dp = 420.dp,
+    heightFraction: Float = 0.45f
 ) {
     if (imageUrl.isNullOrBlank()) return
 
@@ -85,8 +88,8 @@ fun UnitSchemeWithMap(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
 
-    // Не выше 45% экрана: на небольшом телефоне под схемой должен быть виден список деталей
-    val schemeHeight = min(420f, LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    // Не выше heightFraction экрана: на небольшом телефоне под схемой должен быть виден список деталей
+    val schemeHeight = min(heightCap.value, LocalConfiguration.current.screenHeightDp * heightFraction).dp
 
     var scale by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
