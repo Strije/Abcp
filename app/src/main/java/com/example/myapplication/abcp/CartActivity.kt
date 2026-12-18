@@ -267,9 +267,9 @@ fun CartScreen(reloadKey: Int) {
                 Text(
                     drop.joinToString("\n") { "${it.brand} ${it.number}" } + "\n\n" +
                         if (keep > 0) AppConfig.text("cart.stale_note_keep",
-                            "Поставщик обновил прайс, и такие позиции не удаляются по одной. Очистим корзину и сразу положим обратно остальные позиции ({0}).", keep)
+                            "Цены у поставщика изменились, и такие позиции нельзя удалить по одной. Придётся очистить корзину и сразу вернуть в неё остальные позиции ({0}).", keep)
                         else AppConfig.text("cart.stale_note",
-                            "Поставщик обновил прайс, и такие позиции не удаляются по одной. Очистим корзину.")
+                            "Цены у поставщика изменились, и такие позиции нельзя удалить по одной. Придётся очистить корзину.")
                 )
             },
             confirmButton = {
@@ -301,7 +301,7 @@ fun CartScreen(reloadKey: Int) {
                             } catch (e: Exception) {
                                 com.example.myapplication.Analytics.error("Корзина → очистка", e)
                                 problem = com.example.myapplication.ui.userMessage(
-                                    e, AppConfig.text("cart.clear_error", "Не удалось очистить корзину. Проверьте её и попробуйте ещё раз.")
+                                    e, AppConfig.text("cart.clear_error", "Не удалось очистить корзину. Попробуйте ещё раз.")
                                 )
                             } finally {
                                 busy = null

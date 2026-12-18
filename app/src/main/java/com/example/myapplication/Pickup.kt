@@ -95,7 +95,7 @@ fun pickupEstimate(nowMillis: Long, deliveryHours: Int, schedule: Schedule): Pic
     val now = shopCal(nowMillis)
     val nowMin = now.minuteOfDay()
     // Настройки без единого рабочего дня (ошибка в них) — не выдумываем время
-    val unknown = pickup(now, nowMin, AppConfig.text("pickup.unknown", "уточните в магазине"))
+    val unknown = pickup(now, nowMin, AppConfig.text("pickup.unknown", "время уточняйте в магазине"))
 
     if (deliveryHours <= 0) {
         val today = schedule.hoursOn(now)

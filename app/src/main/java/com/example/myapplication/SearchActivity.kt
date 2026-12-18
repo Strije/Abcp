@@ -271,7 +271,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                 brands != null -> {
                     if (picking != null) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
-                        Text(AppConfig.text("search.choosing_brand", "Смотрим, кого из производителей чаще предлагают поставщики…"), style = MaterialTheme.typography.bodySmall)
+                        Text(AppConfig.text("search.choosing_brand", "Смотрим, каких производителей чаще предлагают поставщики…"), style = MaterialTheme.typography.bodySmall)
                     }
                     Text(AppConfig.text("search.choose_brand", "Выберите производителя"), style = MaterialTheme.typography.titleSmall)
                     // Проверенные бренды — наверх по числу поставщиков (самый ходовой первым), остальные — как пришли

@@ -138,8 +138,8 @@ class PickupTest {
     @Test
     fun noWorkingDaysAtAll() {
         val never = Schedule(listOf(null, null, null, null, null, null, null))
-        assertEquals("уточните в магазине", pickupEstimate(nov(13, 10), 0, never).text)
-        assertEquals("уточните в магазине", pickupEstimate(nov(13, 10), 20, never).text)
+        assertEquals("время уточняйте в магазине", pickupEstimate(nov(13, 10), 0, never).text)
+        assertEquals("время уточняйте в магазине", pickupEstimate(nov(13, 10), 20, never).text)
     }
 
     @Test

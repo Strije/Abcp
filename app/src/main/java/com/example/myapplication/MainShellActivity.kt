@@ -129,7 +129,7 @@ class MainShellActivity : ComponentActivity() {
                         resp.isSuccessful && fresh != null -> { user = fresh; session.saveUser(Gson().toJson(fresh)) }
                         // 102 — неверный логин/пароль (103 «нет прав» сюда не относится — это заявка на доступ)
                         com.example.myapplication.abcp.abcpErrorCode(resp.errorBody()?.string()) == 102 -> {
-                            logout(AppConfig.text("profile.password_changed", "Пароль изменился — войдите заново"))
+                            logout(AppConfig.text("profile.password_changed", "Пароль изменился — войдите заново."))
                             return@LaunchedEffect // сессии уже нет — права не проверяем
                         }
                     }
@@ -478,7 +478,7 @@ private fun UpdateRequiredCard(onCheckUpdate: suspend () -> String?) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(AppConfig.text("update.title", "Обновите приложение"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(
-                AppConfig.updateText.ifBlank { AppConfig.text("update.default_text", "Вышла новая версия — в этой часть функций может не работать.") },
+                AppConfig.updateText.ifBlank { AppConfig.text("update.default_text", "Вышла новая версия — в старой часть функций может не работать.") },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer
             )
             Button(enabled = !checking, onClick = {
@@ -645,7 +645,7 @@ fun LoginPrompt(section: String, onLogin: () -> Unit) {
     ) {
         Text(section, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text(AppConfig.text("login.prompt", "Войдите, чтобы заказывать, видеть заказы и гараж."))
+        Text(AppConfig.text("login.prompt", "Войдите, чтобы заказывать, следить за заказами и хранить машины в гараже."))
         Spacer(Modifier.height(16.dp))
         Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text(AppConfig.text("login.enter", "Войти")) }
     }

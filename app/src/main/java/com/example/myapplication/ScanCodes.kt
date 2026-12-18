@@ -84,12 +84,12 @@ suspend fun loadScanPhoto(ctx: android.content.Context, uri: android.net.Uri): S
             val resolver = ctx.contentResolver
             val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
             resolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw java.io.IOException(AppConfig.text("scan.photo_unreadable", "Фото не читается"))
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw java.io.IOException(AppConfig.text("scan.photo_unreadable", "Не удалось прочитать фото"))
             val opts = android.graphics.BitmapFactory.Options().apply {
                 inSampleSize = scanSampleSize(bounds.outWidth, bounds.outHeight)
             }
             val bitmap = resolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
-                ?: throw java.io.IOException(AppConfig.text("scan.photo_unreadable", "Фото не читается"))
+                ?: throw java.io.IOException(AppConfig.text("scan.photo_unreadable", "Не удалось прочитать фото"))
             val orientation = runCatching {
                 resolver.openInputStream(uri)?.use {
                     android.media.ExifInterface(it).getAttributeInt(

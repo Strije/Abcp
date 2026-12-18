@@ -229,7 +229,7 @@ class OrderDetailsActivity : ComponentActivity() {
                                     android.widget.Toast.makeText(
                                         ctx,
                                         if (failed.isEmpty()) AppConfig.text("order.repeat_added", "Добавлено в корзину: {0}", chosen.size)
-                                        else AppConfig.text("order.repeat_failed", "Не добавилось: {0}", failed.joinToString()),
+                                        else AppConfig.text("order.repeat_failed", "Не удалось добавить: {0}", failed.joinToString()),
                                         android.widget.Toast.LENGTH_LONG
                                     ).show()
                                     if (failed.size < chosen.size) ctx.startActivity(android.content.Intent(ctx, CartActivity::class.java))
@@ -248,7 +248,7 @@ class OrderDetailsActivity : ComponentActivity() {
                         text = {
                             Text(
                                 "${p.brand.orEmpty()} ${p.number.orEmpty()}\n${p.description.orEmpty()}\n\n" +
-                                    AppConfig.text("order.cancel_note", "Менеджер получит запрос на отмену и подтвердит его.")
+                                    AppConfig.text("order.cancel_note", "Менеджер получит запрос на отмену — он подтвердит его или свяжется с вами.")
                             )
                         },
                         confirmButton = {
@@ -460,7 +460,7 @@ private fun OrderDetailsContent(
             }
         }
         item { Text(AppConfig.text("order.positions", "Позиции ({0})", positions.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-        if (positions.isEmpty()) item { Text(AppConfig.text("order.no_positions", "Позиции отсутствуют")) }
+        if (positions.isEmpty()) item { Text(AppConfig.text("order.no_positions", "В заказе нет позиций")) }
         items(positions) { p ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -568,7 +568,7 @@ private fun RepeatOrderDialog(lines: List<RepeatLine>, onDismiss: () -> Unit, on
                             if (o == null) {
                                 // Сбой связи — не «нет в продаже»: говорим как есть
                                 Text(
-                                    if (l.checkFailed) AppConfig.text("order.repeat_check_failed", "Не удалось проверить наличие — попробуйте позже")
+                                    if (l.checkFailed) AppConfig.text("order.repeat_check_failed", "Не удалось проверить наличие — попробуйте позже.")
                                     else AppConfig.text("order.repeat_not_available", "Сейчас нет в продаже"),
                                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall
                                 )
@@ -813,7 +813,7 @@ private fun StatusSheet(
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 else -> Text(
-                    AppConfig.text("order.history_note", "Полная история статусов появится у новых заказов."),
+                    AppConfig.text("order.history_note", "У новых заказов история статусов будет полной."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

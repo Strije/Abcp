@@ -101,7 +101,7 @@ fun GarageScreen() {
                 AppConfig.text("garage.empty_title", "В гараже пока нет машин"),
                 hint = AppConfig.text(
                     "garage.empty_hint",
-                    "Найдите свою по VIN, номеру кузова или госномеру и нажмите «＋ В мой гараж» — дальше подбор будет в одно касание."
+                    "Найдите свою машину по VIN, номеру кузова или госномеру и нажмите «＋ В мой гараж» — дальше запчасти можно будет подбирать в одно касание."
                 )
             ) else LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -119,7 +119,7 @@ fun GarageScreen() {
                         )
                     }
                 }
-                item { com.example.myapplication.OneTimeHint("garage_star", AppConfig.text("garage.star_hint", "Нажмите ☆ у машины — она станет «Моей машиной» на главной. Запчасти для неё — в одно касание.")) }
+                item { com.example.myapplication.OneTimeHint("garage_star", AppConfig.text("garage.star_hint", "Нажмите ☆ у машины — она появится на главной как «Моя машина». Запчасти для неё — в одно касание.")) }
                 items(list.sortedByDescending { it.vin == favorite }) { car ->
                     val isFav = car.vin == favorite
                     ElevatedCard(Modifier.fillMaxWidth().clickable { openCar(ctx, car) }) {

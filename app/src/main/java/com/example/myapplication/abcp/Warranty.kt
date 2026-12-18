@@ -150,7 +150,7 @@ fun WarrantySheet(w: BrandWarranty, onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                AppConfig.text("warranty.no_receipt", "Чек о покупке у нас не нужен — продажу найдём сами. Поможем оформить акты на установку, снятие и заключение."),
+                AppConfig.text("warranty.no_receipt", "Чек о покупке у нас не нужен — продажу найдём сами. Поможем оформить акты на установку и снятие, а также заключение по рекламации."),
                 style = MaterialTheme.typography.bodyMedium, color = com.example.myapplication.ui.theme.DeliveryColors.today
             )
             TextButton(

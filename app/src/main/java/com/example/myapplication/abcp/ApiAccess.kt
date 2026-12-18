@@ -179,7 +179,7 @@ fun ApiAccessCard() {
             Text(AppConfig.text("access.title", "Включим поиск и заказы в приложении"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
                 if (requested == null)
-                    AppConfig.text("access.need", "Для вашего аккаунта нужно один раз включить доступ из приложения. Отправьте заявку — менеджер включит его в рабочее время.")
+                    AppConfig.text("access.need", "Чтобы пользоваться поиском и заказами, нужно один раз включить доступ. Отправьте заявку — менеджер включит его в рабочее время.")
                 else
                     AppConfig.text(
                         "access.sent",

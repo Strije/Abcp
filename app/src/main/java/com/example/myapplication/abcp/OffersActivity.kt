@@ -217,7 +217,7 @@ class OffersActivity : ComponentActivity() {
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(AppConfig.text("offers.brand_autopick", "Открыли {0} — его чаще дают поставщики", brand), style = MaterialTheme.typography.bodySmall,
+                            Text(AppConfig.text("offers.brand_autopick", "Открыли {0} — его чаще всего предлагают поставщики", brand), style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f))
                             TextButton(onClick = {
                                 com.example.myapplication.Analytics.event("brand_autopick_rejected", mapOf("number" to number, "brand" to brand))
@@ -229,7 +229,7 @@ class OffersActivity : ComponentActivity() {
                             Text(
                                 AppConfig.text(
                                     "offers.guest_prices",
-                                    "Цены — как для гостя: менеджер ещё не включил ваш доступ. Как включит — будут ваши цены и корзина."
+                                    "Показываем цены как для гостя: менеджер ещё не включил ваш доступ. Как включит — появятся ваши цены и корзина."
                                 ),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer)
@@ -293,7 +293,7 @@ class OffersActivity : ComponentActivity() {
                             ownGroups.isEmpty() && analogGroups.isEmpty() -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
                                     when {
-                                        term != null -> AppConfig.text("offers.empty_filter", "По условию «{0}» ничего не нашлось — уберите фильтр.", term!!.title)
+                                        term != null -> AppConfig.text("offers.empty_filter", "С фильтром «{0}» ничего не нашлось — снимите его.", term!!.title)
                                         onlyWarranty -> AppConfig.text("offers.empty_warranty", "С фильтром «С гарантией» ничего нет — снимите его.")
                                         onlyConfirmed -> AppConfig.text("offers.empty_frequent", "С фильтром «★ Частые замены» ничего нет — снимите его.")
                                         else -> AppConfig.text("offers.empty", "Предложений не найдено. Спросите менеджера в чате — подберём.")
@@ -321,16 +321,16 @@ class OffersActivity : ComponentActivity() {
                                     item(key = "h_own_empty") {
                                         Text(
                                             when {
-                                                term != null -> AppConfig.text("offers.own_empty_term", "По самому номеру с условием «{0}» предложений нет", term!!.title)
-                                                onlyWarranty -> AppConfig.text("offers.own_empty_warranty", "С гарантией по самому номеру предложений нет")
-                                                else -> AppConfig.text("offers.own_empty", "По самому номеру предложений нет")
+                                                term != null -> AppConfig.text("offers.own_empty_term", "По вашему номеру с условием «{0}» предложений нет", term!!.title)
+                                                onlyWarranty -> AppConfig.text("offers.own_empty_warranty", "С гарантией по вашему номеру предложений нет")
+                                                else -> AppConfig.text("offers.own_empty", "По вашему номеру предложений нет")
                                             },
                                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(top = 8.dp))
                                     }
                                 } else {
                                     item(key = "h_own_none") {
-                                        Text(AppConfig.text("offers.no_original", "Этого номера сейчас нет в продаже — ниже аналоги"),
+                                        Text(AppConfig.text("offers.no_original", "Этого номера сейчас нет в продаже — ниже аналоги."),
                                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(top = 8.dp))
                                     }
@@ -367,7 +367,7 @@ class OffersActivity : ComponentActivity() {
                                 AppConfig.text(
                                     "offers.new_search_text",
                                     "Откроется выдача по этому номеру. Предложения и отметки ★ будут относиться уже к нему, " +
-                                        "а не к исходной детали {0}, и носят справочный характер.",
+                                        "а не к исходной детали {0}, и будут справочными.",
                                     number
                                 )
                             )
@@ -397,7 +397,7 @@ class OffersActivity : ComponentActivity() {
                                 Text(
                                     AppConfig.text(
                                         "offers.frequent_warning",
-                                        "Но это подсказка, а не проверка. Сверяйте оригинальный OEM-номер по каталогу производителя " +
+                                        "Это только подсказка, а не проверка. Сверяйте оригинальный OEM-номер по каталогу производителя " +
                                             "с учётом комплектации и модификации вашей машины и возможных нештатных деталей."
                                     ),
                                     style = MaterialTheme.typography.bodySmall
@@ -479,7 +479,7 @@ class OffersActivity : ComponentActivity() {
                             Text(
                                 if (refused) text else text + "\n\n" + AppConfig.text(
                                     "offers.cart_unknown",
-                                    "Связь прервалась, и товар мог уже попасть в корзину. Загляните в неё, прежде чем добавлять ещё раз, — иначе количество удвоится."
+                                    "Связь прервалась, и товар мог уже попасть в корзину. Загляните в неё, прежде чем добавлять ещё раз — иначе количество удвоится."
                                 )
                             )
                         },
@@ -676,7 +676,7 @@ private fun OfferLegendSheet(onDismiss: () -> Unit) {
         ) {
             Text(AppConfig.text("offers.legend_title", "Значки у поставщиков"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
-                AppConfig.text("offers.legend_intro", "Они стоят под сроком поставки и подсказывают, что это за склад и какие у него условия."),
+                AppConfig.text("offers.legend_intro", "Значки под сроком поставки подсказывают, что это за склад и какие у него условия."),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             LegendRow(

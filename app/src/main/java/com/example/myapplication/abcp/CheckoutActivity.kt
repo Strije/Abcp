@@ -169,7 +169,7 @@ class CheckoutActivity : ComponentActivity() {
                                 if (numbers.isEmpty()) {
                                     // Связь оборвалась на подтверждении, а корзина после этого пуста
                                     Text(
-                                        AppConfig.text("checkout.maybe_done", "Заказ, скорее всего, оформлен — проверьте в «Моих заказах»"),
+                                        AppConfig.text("checkout.maybe_done", "Скорее всего, заказ уже оформлен — проверьте его в «Моих заказах»"),
                                         style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center
                                     )
                                 } else {
@@ -406,7 +406,7 @@ class CheckoutActivity : ComponentActivity() {
                                                 when {
                                                     now == null -> {
                                                         error = (e.message ?: AppConfig.text("checkout.broken", "Связь прервалась.")) +
-                                                            "\n" + AppConfig.text("checkout.maybe_created", "Заказ мог оформиться — прежде чем повторять, проверьте «Мои заказы».")
+                                                            "\n" + AppConfig.text("checkout.maybe_created", "Возможно, заказ уже оформлен — проверьте «Мои заказы», прежде чем повторять.")
                                                     }
                                                     now.isEmpty() -> {
                                                         MemoryCache.basket = now
@@ -419,7 +419,7 @@ class CheckoutActivity : ComponentActivity() {
                                                         CartState.count = now.size
                                                         error = AppConfig.text(
                                                             "checkout.partial_error",
-                                                            "Связь прервалась. Часть позиций, похоже, уже ушла в заказ — проверьте «Мои заказы». В корзине осталось {0} поз.",
+                                                            "Связь прервалась. Часть позиций, похоже, уже попала в заказ — проверьте «Мои заказы». В корзине осталось {0} поз.",
                                                             now.size
                                                         )
                                                     }
@@ -433,7 +433,7 @@ class CheckoutActivity : ComponentActivity() {
                                                     // Цены/наличие обновились: перечитываем корзину — изменившиеся позиции получат ⚠
                                                     notice = AppConfig.text(
                                                         "checkout.changed_notice",
-                                                        "Цена или наличие некоторых позиций изменились с момента, как вы их положили в корзину. Проверьте позиции с ⚠ ниже (или удалите их в корзине) и подтвердите заказ ещё раз."
+                                                        "У некоторых позиций изменились цена или наличие с тех пор, как вы положили их в корзину. Проверьте позиции с ⚠ ниже (или удалите их в корзине) и подтвердите заказ ещё раз."
                                                     )
                                                     showItems = true
                                                     reload++
@@ -516,10 +516,10 @@ private fun DateChoice(dates: List<ShipmentDate>, selected: String?, pickupDate:
     val options = dates.take(count).map { d ->
         val label = shipmentDateLabel(d.date, now)
         // Раньше расчётной выдачи приезжать незачем, но выбрать можно: расчёт ориентировочный
-        IdName(d.date, if (label == null) d.name else if (d.date < pickupDate) AppConfig.text("checkout.not_arrived_yet", "{0} (ещё не приедет)", label) else label)
+        IdName(d.date, if (label == null) d.name else if (d.date < pickupDate) AppConfig.text("checkout.not_arrived_yet", "{0} (заказ может ещё не приехать)", label) else label)
     }
     Column {
-        Choice(AppConfig.text("checkout.date", "Когда приедете"), options, selected, onSelect)
+        Choice(AppConfig.text("checkout.date", "Когда планируете приехать"), options, selected, onSelect)
         if (count < dates.size) TextButton(onClick = { all = true }) { Text(AppConfig.text("checkout.other_date", "Другая дата")) }
     }
 }

@@ -159,10 +159,10 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
     if (done) {
         if (needsActivation) {
             Text(AppConfig.text("account.created", "Аккаунт создан."), style = MaterialTheme.typography.titleMedium)
-            Text(AppConfig.text("account.created_hint", "Мы отправили код. Подтвердите телефон или почту и войдите."))
+            Text(AppConfig.text("account.created_hint", "Мы отправили код. Подтвердите телефон или email — и войдите."))
         } else {
             Text(AppConfig.text("account.done", "Готово! Аккаунт создан."), style = MaterialTheme.typography.titleMedium)
-            Text(AppConfig.text("account.done_hint", "Сейчас войдёте с номером телефона и паролем."))
+            Text(AppConfig.text("account.done_hint", "Теперь войдите с номером телефона и паролем."))
         }
         // Обычно сюда не доходим (ко входу уходим сами); кнопка — на случай, если экран восстановлен системой
         Button(

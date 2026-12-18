@@ -174,13 +174,13 @@ fun NotificationSetupScreen() {
                 AppConfig.text(
                     "notif.intro",
                     "Телефоны {0} экономят заряд и могут придерживать уведомления — «Заказ готов» " +
-                        "придёт с опозданием. Пройдите шаги ниже, заряд это почти не тратит.",
+                        "придёт с опозданием. Пройдите шаги ниже — это почти не расходует заряд.",
                     PhoneMaker.family.title
                 ),
                 style = MaterialTheme.typography.bodyMedium
             )
 
-            Step(1, AppConfig.text("notif.step1_title", "Уведомления разрешены"), done = notifOn,
+            Step(1, AppConfig.text("notif.step1_title", "Разрешение на уведомления"), done = notifOn,
                 text = AppConfig.text("notif.step1", "Без этого телефон не покажет ни одного уведомления."),
                 action = AppConfig.text("notif.enable", "Включить")) { PhoneMaker.openNotificationSettings(ctx) }
 

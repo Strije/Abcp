@@ -119,7 +119,7 @@ class AppUpdate(private val ctx: Context) {
         val sum = md.digest().joinToString("") { "%02x".format(it) }
         if (!sum.equals(r.sha256, ignoreCase = true)) {
             file.delete()
-            throw ServerException(AppConfig.text("update.file_corrupt", "Файл обновления повреждён, попробуйте ещё раз"))
+            throw ServerException(AppConfig.text("update.file_corrupt", "Файл обновления повреждён, попробуйте ещё раз."))
         }
         file
     }

@@ -111,11 +111,11 @@ fun OrdersScreen() {
             ) {
                 if (list.isEmpty()) EmptyState(
                     AppConfig.text("orders.empty", "Заказов пока нет"),
-                    hint = AppConfig.text("orders.empty_hint", "Оформите заказ — он появится здесь, а мы пришлём уведомление, когда он будет готов.")
+                    hint = AppConfig.text("orders.empty_hint", "Оформите заказ — он появится здесь, а мы сообщим, когда можно будет забирать.")
                 )
                 else if (shown.isEmpty()) EmptyState(
                     if (tab == 0) AppConfig.text("orders.empty_active", "Активных заказов нет") else AppConfig.text("orders.empty_done", "Завершённых заказов нет"),
-                    hint = if (tab == 0) AppConfig.text("orders.empty_active_hint", "Завершённые заказы — во вкладке «Завершённые».")
+                    hint = if (tab == 0) AppConfig.text("orders.empty_active_hint", "Их можно посмотреть во вкладке «Завершённые».")
                     else AppConfig.text("orders.empty_done_hint", "Они появятся здесь после выдачи.")
                 )
                 else LazyColumn(

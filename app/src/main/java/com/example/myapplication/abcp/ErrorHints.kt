@@ -16,12 +16,12 @@ fun explainAbcpError(message: String?, httpCode: Int = 0): String {
     return when {
         isBasketChanged(m) -> AppConfig.text(
             "error.basket_changed",
-            "Цена или наличие некоторых позиций изменились с момента, как вы положили их в корзину. " +
+            "У некоторых позиций изменились цена или наличие с тех пор, как вы положили их в корзину. " +
                 "Проверьте позиции с ⚠ и подтвердите заказ ещё раз."
         )
         "кредит" in l && ("лимит" in l || "превыш" in l) -> AppConfig.text(
             "error.credit_limit",
-            "Заказ не принят: превышен кредитный лимит. Оплатите долг в разделе «Заказы» (кнопка «Оплатить») " +
+            "Заказ не принят: превышен кредитный лимит. Оплатите долг в разделе «Заказы» (там есть кнопка «Оплатить») " +
                 "или позвоните менеджеру."
         )
         "стоп" in l && "лист" in l -> AppConfig.text(
@@ -31,7 +31,7 @@ fun explainAbcpError(message: String?, httpCode: Int = 0): String {
         "минимальн" in l && ("сумм" in l || "заказ" in l) ->
             AppConfig.text("error.min_sum", m + "\n" + AppConfig.text("error.min_sum_hint", "Добавьте товаров в корзину или позвоните менеджеру."))
         "кратн" in l || "упаков" in l ->
-            AppConfig.text("error.multiplicity", m + "\n" + AppConfig.text("error.multiplicity_hint", "Измените количество кнопками − / + в корзине — они учитывают упаковку."))
+            AppConfig.text("error.multiplicity", m + "\n" + AppConfig.text("error.multiplicity_hint", "Измените количество кнопками − / + в корзине — они подбирают его кратно упаковке."))
         "нет в наличии" in l || "закончил" in l || "недоступ" in l && "позиц" in l ->
             AppConfig.text("error.not_available", m + "\n" + AppConfig.text("error.not_available_hint", "Удалите эту позицию из корзины и выберите другое предложение."))
         "корзина пуста" in l || "пустая корзина" in l -> AppConfig.text(

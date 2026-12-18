@@ -223,7 +223,7 @@ fun openExternal(ctx: android.content.Context, intent: android.content.Intent) {
     try {
         ctx.startActivity(intent)
     } catch (_: android.content.ActivityNotFoundException) {
-        android.widget.Toast.makeText(ctx, AppConfig.text("common.no_app", "Не на чем открыть ссылку — подходящего приложения нет."), android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(ctx, AppConfig.text("common.no_app", "Не удалось открыть ссылку — подходящего приложения нет."), android.widget.Toast.LENGTH_LONG).show()
     }
 }
 
@@ -234,7 +234,7 @@ fun dial(ctx: android.content.Context, phone: String) {
     } catch (_: android.content.ActivityNotFoundException) {
         ctx.getSystemService(android.content.ClipboardManager::class.java)
             ?.setPrimaryClip(android.content.ClipData.newPlainText("Телефон", phone))
-        android.widget.Toast.makeText(ctx, AppConfig.text("common.no_calls", "Звонки на этом устройстве недоступны. Номер {0} скопирован", phone), android.widget.Toast.LENGTH_LONG).show()
+        android.widget.Toast.makeText(ctx, AppConfig.text("common.no_calls", "Звонки на этом устройстве недоступны. Номер {0} скопирован.", phone), android.widget.Toast.LENGTH_LONG).show()
     }
 }
 

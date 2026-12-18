@@ -249,7 +249,7 @@ class VinSearchActivity : ComponentActivity() {
                                                 try {
                                                     takePhoto.launch(photoUri)
                                                 } catch (e: android.content.ActivityNotFoundException) {
-                                                    error = AppConfig.text("vin.no_camera", "Не нашлось приложения камеры. Выберите фото из галереи или введите номер вручную.")
+                                                    error = AppConfig.text("vin.no_camera", "На устройстве нет приложения камеры. Выберите фото из галереи или введите номер вручную.")
                                                 }
                                             }
                                         )
@@ -260,7 +260,7 @@ class VinSearchActivity : ComponentActivity() {
                                                 try {
                                                     pickPhoto.launch("image/*")
                                                 } catch (e: android.content.ActivityNotFoundException) {
-                                                    error = AppConfig.text("vin.no_gallery", "Не нашлось приложения для выбора фото. Введите номер вручную.")
+                                                    error = AppConfig.text("vin.no_gallery", "На устройстве нет приложения для выбора фото. Введите номер вручную.")
                                                 }
                                             }
                                         )
@@ -271,7 +271,7 @@ class VinSearchActivity : ComponentActivity() {
                         )
                         // Одна подсказка про фото (раньше была ещё разовая карточка с тем же текстом)
                         Text(
-                            AppConfig.text("vin.photo_hint", "Нажмите кнопку с камерой в поле и сфотографируйте табличку VIN, СТС или номер машины — распознаем сами"),
+                            AppConfig.text("vin.photo_hint", "Нажмите кнопку с камерой в поле и сфотографируйте табличку VIN, СТС или номер машины — распознаем сами."),
                             style = MaterialTheme.typography.bodySmall
                         )
 
@@ -280,7 +280,7 @@ class VinSearchActivity : ComponentActivity() {
                             enabled = !loading,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(if (loading) AppConfig.text("vin.searching", "Поиск...") else AppConfig.text("common.find", "Найти"))
+                            Text(if (loading) AppConfig.text("vin.searching", "Поиск…") else AppConfig.text("common.find", "Найти"))
                         }
 
                         if (error != null) {
@@ -298,7 +298,7 @@ class VinSearchActivity : ComponentActivity() {
 
                         if (!loading && error == null && searched) {
                             if (results.isEmpty()) {
-                                Text(AppConfig.text("vin.not_found", "Не нашли машину. Проверьте VIN или номер — или напишите менеджеру, подберём вручную."))
+                                Text(AppConfig.text("vin.not_found", "Не нашли машину. Проверьте VIN или номер. Если не получается — напишите менеджеру, подберём вручную."))
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),

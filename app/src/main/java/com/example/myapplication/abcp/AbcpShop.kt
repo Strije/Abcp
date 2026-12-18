@@ -275,7 +275,7 @@ class BasketRejected(message: String) : AbcpException(message)
 class StaleBasketItem(reason: String?) : AbcpException(
     AppConfig.text(
         "cart.stale_item",
-        "Эта позиция устарела (поставщик обновил прайс), и удалить её отдельно не получается"
+        "Цены у поставщика изменились, и удалить эту позицию отдельно не получается"
     ) + (reason?.takeIf { it.isNotBlank() }?.let { ".\n$it" } ?: ".")
 )
 
@@ -1154,7 +1154,7 @@ private fun daysBetween(a: Calendar, b: Calendar): Int {
 
 fun formatAvailability(a: Int): String =
     if (a > 0) AppConfig.text("stock.available", "Наличие {0} шт.", a)
-    else AppConfig.text("stock.checking", "Наличие уточним")
+    else AppConfig.text("stock.checking", "Наличие уточняется")
 
 
 /** ABCP отдаёт числа по-разному: 4630, "4630.00", "4 630,00" (пробел — разделитель тысяч, бывает неразрывный). */

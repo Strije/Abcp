@@ -119,7 +119,7 @@ private val STATUS_RULES: List<StatusRule> get() = listOf(
     rule("отказ клиент", 0, KIND_STOP, AppConfig.text("order.status.cancelled.hint", "Позиция отменена по вашей просьбе.")),
     rule(
         "не забран", 0, KIND_STOP,
-        AppConfig.text("order.status.not_picked.hint", "Заказ не забрали вовремя. Напишите нам, если он ещё нужен."),
+        AppConfig.text("order.status.not_picked.hint", "Вы не забрали заказ вовремя. Напишите нам, если он ещё нужен."),
         AppConfig.text("order.status.not_picked.note", "Не забран")
     ),
     rule("возврат", 0, KIND_STOP, AppConfig.text("order.status.returned.hint", "По позиции оформлен возврат.")),
@@ -148,7 +148,7 @@ private val STATUS_RULES: List<StatusRule> get() = listOf(
         "предложение", 1, KIND_ACTION,
         AppConfig.text(
             "order.status.offer.hint",
-            "Менеджер подобрал вариант. Посмотрите ответ менеджера в позиции или напишите нам в чат."
+            "Менеджер подобрал вариант. Посмотрите ответ в позиции или напишите нам в чат."
         ),
         AppConfig.text("order.status.offer.note", "Нужен ваш ответ")
     ),
