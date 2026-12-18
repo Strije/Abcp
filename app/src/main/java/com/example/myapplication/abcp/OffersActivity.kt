@@ -868,9 +868,9 @@ fun ImageViewer(urls: List<String>, onClose: () -> Unit) {
     }
 }
 
-/** Кнопка поиска фото (52dp, слева от номера): меню «Фото в Яндексе / Google». */
+/** Кнопка поиска фото (48dp): меню «Фото в Яндексе / Google». Используется в выдаче и корзине. */
 @Composable
-private fun PhotoSearchButton(brand: String, number: String) {
+fun PhotoSearchButton(brand: String, number: String) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var menu by remember { mutableStateOf(false) }
     val q = android.net.Uri.encode("$brand $number".trim())

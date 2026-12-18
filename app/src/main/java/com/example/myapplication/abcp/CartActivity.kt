@@ -192,13 +192,17 @@ fun CartScreen(reloadKey: Int) {
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                // Нажатие на номер — цены и аналоги этой детали
-                                Text(
-                                    "${b.brand} ${b.number}", style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight()
-                                        .clickable { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) }
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    // Нажатие на номер — цены и аналоги этой детали
+                                    Text(
+                                        "${b.brand} ${b.number}", style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).wrapContentHeight()
+                                            .clickable { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) }
+                                    )
+                                    // Как в выдаче: фото детали в Яндексе / Google по бренду и номеру
+                                    PhotoSearchButton(b.brand, b.number)
+                                }
                                 if (b.description.isNotBlank()) Text(b.description, style = MaterialTheme.typography.bodySmall)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
