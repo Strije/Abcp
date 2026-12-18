@@ -43,14 +43,14 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `checkout.address_error`, `checkout.add_address_adding` | новый адрес доставки (выключен по умолчанию) |
 | `checkout.check_manager` | галочка «разрешить проверку менеджером» |
 | `checkout.site_fields` | `on` — передавать поля сайта прямо в API (по умолчанию `off`) |
-| `cart.*` | корзина: заголовок, «Оформить», «Удалить…», диалоги, `cart.load_error`, `cart.rebuild_failed`, `cart.clear_error` |
-| `offers.*` | выдача: «Показать все варианты», «Спросить менеджера», «В корзину», фильтры |
+| `cart.*` | корзина: заголовок, «Оформить», «Удалить…», диалоги, `cart.load_error`, `cart.rebuild_failed`, `cart.clear_error`, `cart.stock_limit` (сообщение при попытке превысить остаток) |
+| `offers.*` | выдача: «Показать все варианты», «Спросить менеджера», «В корзину», фильтры; `offers.in_cart`, `offers.all_in_cart`, `offers.add_none` — остаток с учётом уже лежащего в корзине |
 | `offers.sort.*`, `offers.term.*` | сортировка («Быстрее», «Дешевле») и срок («Сегодня», «До 3 дней») |
 | `offers.legend_open`, `offers.legend_title`, `offers.legend_intro` | вход и заголовок расшифровки значков (ⓘ в шапке выдачи) |
 | `offers.legend.reliable_title/_text`, `.partner_title/_text`, `.third_title/_text`, `.pay_title/_text`, `.return_title/_text`, `.no_return_text`, `.used_text` | расшифровка значков поставщиков |
 | `offers.loading`, `offers.load_error`, `offers.own_section`, `offers.analogs_section`, `offers.own_empty_term`, `offers.own_empty_warranty`, `offers.own_empty`, `offers.new_search_text`, `offers.frequent_warning`, `offers.added`, `offers.go_to_cart`, `offers.add_error`, `offers.not_added_title`, `offers.check_cart_title`, `offers.cart_unknown`, `offers.guest_prices` | подписи и сообщения выдачи |
 | `orders.*` | заказы: вкладки, «Сумма», «Долг», «Оплатить», `orders.pull_hint`, `orders.pay_error` |
-| `order.*` | карточка заказа: «Отменить позицию», «Купить ещё», «Повторить заказ», `order.status_details_action` |
+| `order.*` | карточка заказа: «Отменить позицию», «Купить ещё», «Повторить заказ», `order.status_details_action`, `order.repeat_limited` (остаток при повторе) |
 | `garage.*` | гараж: «Найти авто», «Подобрать запчасти», `garage.load_error`, `garage.stale_list`, `garage.delete` |
 | `login.*`, `account.*` | вход (`login.enter_credentials`, `login.server_error`, `login.logo`), регистрация, восстановление пароля, `account.email_bad`, `account.name_required`, `account.mobile_required`, `account.password_prefix`, `account.register_*`, `account.restore_*`, `account.pw.*`, `account.policy`, `account.new_password`, `account.save_password`, `account.get_code` |
 | `order.stage.*`, `order.status.*`, `order.warn.*`, `order.expected.*` | этапы, подсказки статусов и предупреждения заказа; `order.not_found`, `order.load_error`, `order.stage_line`, `order.ready_partial`, `order.positions_word`, `order.step_created`, `order.history_*` |
