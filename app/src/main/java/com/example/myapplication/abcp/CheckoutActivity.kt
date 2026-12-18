@@ -216,7 +216,7 @@ class CheckoutActivity : ComponentActivity() {
                                     Text(
                                         AppConfig.text(
                                             "checkout.transfer_note",
-                                            "Одну из деталей привезём из другого магазина — на это нужно около суток."
+                                            "Одну из деталей привезём из другого офиса — на это нужно около суток."
                                         ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
