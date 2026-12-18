@@ -199,7 +199,7 @@ fun SearchAction() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.material3.IconButton(onClick = {
         ctx.startActivity(android.content.Intent(ctx, com.example.myapplication.SearchActivity::class.java))
-    }) { androidx.compose.material3.Icon(Icons.Default.Search, "Поиск запчастей") }
+    }) { androidx.compose.material3.Icon(Icons.Default.Search, AppConfig.text("common.search_action", "Поиск запчастей")) }
 }
 
 /**
@@ -211,7 +211,7 @@ fun BackButton() {
     val activity = androidx.compose.ui.platform.LocalContext.current as? androidx.activity.ComponentActivity ?: return
     if (activity is com.example.myapplication.MainShellActivity) return
     IconButton(onClick = { activity.onBackPressedDispatcher.onBackPressed() }) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, AppConfig.text("common.back", "Назад"))
     }
 }
 

@@ -149,7 +149,10 @@ fun OneTimeHint(key: String, text: String, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("💡", modifier = Modifier.padding(end = 10.dp))
+            FaGlyph(
+                FaIcons.Lightbulb, null, size = 18.sp, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(end = 10.dp)
+            )
             Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             TextButton(onClick = { Tips.markSeen(ctx, key); visible = false }) { Text(AppConfig.text("common.understood", "Понятно")) }
         }

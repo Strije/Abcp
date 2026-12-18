@@ -205,7 +205,7 @@ fun NotificationSetupScreen() {
             // Ответ человека — по нему видно, на каких телефонах push не доходит (AppMetrica: push_selftest_result)
             if (testSent) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(AppConfig.text("notif.arrived", "Уведомление пришло?"), Modifier.weight(1f))
-                OutlinedButton(onClick = { report(true, notifOn, restricted); testSent = false; testState = AppConfig.text("notif.ok", "Отлично, всё настроено 👍") }) { Text(AppConfig.text("common.yes", "Да")) }
+                OutlinedButton(onClick = { report(true, notifOn, restricted); testSent = false; testState = AppConfig.text("notif.ok", "Отлично, всё настроено") }) { Text(AppConfig.text("common.yes", "Да")) }
                 OutlinedButton(onClick = {
                     report(false, notifOn, restricted); testSent = false
                     testState = AppConfig.text("notif.failed", "Попробуйте шаги выше ещё раз. Если не помогло — напишите менеджеру.")
@@ -228,7 +228,7 @@ private fun Step(n: Int, title: String, done: Boolean?, text: String, action: St
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                (if (ok) "✅ " else "$n. ") + title,
+                (if (ok) "✓ " else "$n. ") + title,
                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold
             )
             if (!ok) {

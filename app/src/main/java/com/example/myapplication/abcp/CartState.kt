@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import com.example.myapplication.AppConfig
 import com.example.myapplication.SessionManager
 
 /** Количество позиций в корзине — общее для всех экранов, чтобы счётчик обновлялся сразу. */
@@ -37,7 +38,7 @@ fun CartIconButton() {
     LaunchedEffect(Unit) { CartState.refreshIfStale(AbcpShop(SessionManager(ctx))) }
     IconButton(onClick = { ctx.startActivity(Intent(ctx, CartActivity::class.java)) }) {
         BadgedBox(badge = { if (CartState.count > 0) Badge { Text(CartState.count.toString()) } }) {
-            Icon(Icons.Default.ShoppingCart, contentDescription = "Корзина")
+            Icon(Icons.Default.ShoppingCart, contentDescription = AppConfig.text("tab.cart", "Корзина"))
         }
     }
 }

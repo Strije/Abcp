@@ -13,13 +13,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.myapplication.AppConfig
 import com.example.myapplication.BuildConfig
 import com.example.myapplication.ui.FaGlyph
 import com.example.myapplication.ui.FaIcons
+import com.example.myapplication.ui.theme.DeliveryColors
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -67,8 +71,18 @@ object Warranties {
 @Composable
 fun RatingCups(rating: Double, size: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelMedium) {
     val full = Math.round(rating).toInt().coerceIn(0, 5)
-    Row {
-        repeat(5) { i -> Text("🏆", style = size, modifier = Modifier.alpha(if (i < full) 1f else 0.2f)) }
+    val iconSize = size.fontSize.takeIf { it != TextUnit.Unspecified } ?: 12.sp
+    Row(
+        Modifier.clearAndSetSemantics {
+            contentDescription = AppConfig.text("warranty.rating_short", "Рейтинг магазина: {0} из 5", full)
+        }
+    ) {
+        repeat(5) { i ->
+            FaGlyph(
+                FaIcons.Trophy, null, size = iconSize, color = DeliveryColors.soon,
+                modifier = Modifier.alpha(if (i < full) 1f else 0.2f)
+            )
+        }
     }
 }
 
@@ -76,7 +90,7 @@ fun RatingCups(rating: Double, size: androidx.compose.ui.text.TextStyle = Materi
 @Composable
 fun WarrantyBadge(w: BrandWarranty, onClick: () -> Unit) {
     Row(
-        Modifier.padding(vertical = 3.dp).clickable(onClick = onClick),
+        Modifier.padding(vertical = 3.dp).heightIn(min = 48.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {

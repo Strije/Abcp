@@ -646,7 +646,10 @@ private fun StatusButton(text: String, hex: String?, onClick: () -> Unit) {
         Modifier
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClickLabel = "Что значит статус и история", role = Role.Button, onClick = onClick),
+            .clickable(
+                onClickLabel = AppConfig.text("order.status_details_action", "Что значит статус и история"),
+                role = Role.Button, onClick = onClick
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Длинный статус переносится внутри плашки, а «›» остаётся на экране

@@ -194,7 +194,8 @@ fun CartScreen(reloadKey: Int) {
                                 Text(
                                     "${b.brand} ${b.number}", style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.clickable { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) }
+                                    modifier = Modifier.heightIn(min = 48.dp).wrapContentHeight()
+                                        .clickable { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) }
                                 )
                                 if (b.description.isNotBlank()) Text(b.description, style = MaterialTheme.typography.bodySmall)
                                 Spacer(Modifier.height(4.dp))
