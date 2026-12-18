@@ -149,10 +149,13 @@ class OffersActivity : ComponentActivity() {
                     val need = offers.filter { it.images.isEmpty() }.map { it.brand to it.number }.distinct()
                     if (need.isNotEmpty() && !shop.isGuest) {
                         val imgs = runCatching { server.images(need) }.getOrDefault(emptyMap())
+                        PartImages.putAll(imgs)
                         if (imgs.isNotEmpty()) offers = offers.map { o ->
                             if (o.images.isNotEmpty()) o else o.copy(images = imgs["${o.brand}|${o.number}"].orEmpty())
                         }
                     }
+                    // Фото из предложения или /v1/images — в общий кэш для корзины и заказов
+                    PartImages.rememberOffers(offers)
                 }
 
                 // Разбор на группы — в remember: в выдаче сотни строк, а экран перерисовывается часто

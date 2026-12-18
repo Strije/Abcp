@@ -81,6 +81,17 @@ class OrderDetailsActivity : ComponentActivity() {
                 // Открытый лист «что значит статус»: по позиции или по заказу целиком
                 var statusSheet by remember { mutableStateOf<StatusSheetTarget?>(null) }
 
+                // Фото позиций заказа (если появятся из /v1/images или из выдачи) — тихо, в фоне
+                LaunchedEffect(details) {
+                    details?.positions?.let { list ->
+                        PartImages.ensureAll(server, list.mapNotNull { p ->
+                            val b = p.brand.orEmpty().trim()
+                            val n = p.number.orEmpty().trim()
+                            if (b.isNotEmpty() && n.isNotEmpty()) b to n else null
+                        })
+                    }
+                }
+
                 LaunchedEffect(orderNumber, reload) {
                     if (!server.enabled) return@LaunchedEffect
                     val started = reload
@@ -453,12 +464,17 @@ private fun OrderDetailsContent(
         items(positions) { p ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // Нажатие на номер — цены и аналоги этой детали
-                    Text(
-                        "${p.brand.orEmpty()} ${p.number.orEmpty()}".trim().ifEmpty { "-" }, style = MaterialTheme.typography.titleSmall,
-                        color = if (p.number.isNullOrBlank()) androidx.compose.ui.graphics.Color.Unspecified else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable(enabled = !p.number.isNullOrBlank()) { onBuyAgain(p) }
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Нажатие на номер — цены и аналоги этой детали
+                        Text(
+                            "${p.brand.orEmpty()} ${p.number.orEmpty()}".trim().ifEmpty { "-" }, style = MaterialTheme.typography.titleSmall,
+                            color = if (p.number.isNullOrBlank()) androidx.compose.ui.graphics.Color.Unspecified else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).wrapContentHeight()
+                                .clickable(enabled = !p.number.isNullOrBlank()) { onBuyAgain(p) }
+                        )
+                        // Как в выдаче и корзине: фото детали или кнопка с камерой (Яндекс/Google)
+                        if (!p.number.isNullOrBlank()) PartPhotoButton(p.brand.orEmpty(), p.number.orEmpty())
+                    }
                     p.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     val qty = p.quantity ?: p.quantityOrdered ?: "-"
                     val price = (p.priceInSiteCurrency ?: p.price)?.let(::parseAbcpNumber)?.takeIf { it > 0 }

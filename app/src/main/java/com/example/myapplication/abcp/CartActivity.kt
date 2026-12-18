@@ -46,6 +46,7 @@ class CartActivity : ComponentActivity() {
 fun CartScreen(reloadKey: Int) {
     val ctx = LocalContext.current
     val shop = remember { AbcpShop(SessionManager(ctx)) }
+    val server = remember { com.example.myapplication.server.AppServer(ctx) }
     var localReload by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     var loading by remember { mutableStateOf(true) }
@@ -66,6 +67,11 @@ fun CartScreen(reloadKey: Int) {
     var confirmDelete by remember { mutableStateOf<BasketItem?>(null) }
     // Позиции, которые ABCP поштучно не удаляет (устарели) — убрать их можно только очисткой корзины
     var confirmRebuild by remember { mutableStateOf<Set<BasketItem>?>(null) }
+
+    // Фото позиций (если появятся из /v1/images или из выдачи) — тихо, в фоне, на экран не влияет
+    LaunchedEffect(basket) {
+        basket?.let { list -> PartImages.ensureAll(server, list.map { it.brand to it.number }) }
+    }
 
     LaunchedEffect(reloadKey, localReload) {
         loading = true
@@ -200,8 +206,8 @@ fun CartScreen(reloadKey: Int) {
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).wrapContentHeight()
                                             .clickable { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) }
                                     )
-                                    // Как в выдаче: фото детали в Яндексе / Google по бренду и номеру
-                                    PhotoSearchButton(b.brand, b.number)
+                                    // Как в выдаче: фото детали, а пока его нет — камера (Яндекс/Google)
+                                    PartPhotoButton(b.brand, b.number)
                                 }
                                 if (b.description.isNotBlank()) Text(b.description, style = MaterialTheme.typography.bodySmall)
                                 Spacer(Modifier.height(4.dp))
