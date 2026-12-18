@@ -122,7 +122,7 @@ class CheckoutActivity : ComponentActivity() {
                         throw e
                     } catch (e: Exception) {
                         com.example.myapplication.Analytics.error("Оформление → варианты доставки", e)
-                        error = e.message ?: "Ошибка загрузки"
+                        error = e.message ?: AppConfig.text("checkout.load_error", "Не удалось загрузить варианты оформления")
                     } finally {
                         loading = false
                     }
@@ -131,11 +131,11 @@ class CheckoutActivity : ComponentActivity() {
                 val o = opts
                 val missing = when {
                     o == null -> "…"
-                    o.payments.isNotEmpty() && payment == null -> "Выберите способ оплаты"
-                    o.shipmentMethods.isNotEmpty() && method == null -> "Выберите способ доставки"
-                    pickup && o.offices.isNotEmpty() && office == null -> "Выберите, где забрать"
-                    !pickup && address == null -> "Выберите адрес доставки"
-                    o.dates.isNotEmpty() && date == null -> "Выберите дату"
+                    o.payments.isNotEmpty() && payment == null -> AppConfig.text("checkout.missing.payment", "Выберите способ оплаты")
+                    o.shipmentMethods.isNotEmpty() && method == null -> AppConfig.text("checkout.missing.shipment", "Выберите способ доставки")
+                    pickup && o.offices.isNotEmpty() && office == null -> AppConfig.text("checkout.missing.office", "Выберите, где забрать")
+                    !pickup && address == null -> AppConfig.text("checkout.missing.address", "Выберите адрес доставки")
+                    o.dates.isNotEmpty() && date == null -> AppConfig.text("checkout.missing.date", "Выберите дату")
                     else -> null
                 }
 
@@ -316,7 +316,7 @@ class CheckoutActivity : ComponentActivity() {
                                     onClick = {
                                         // Согласие не отмечено — заказ не отправляем (галочка включается настройкой)
                                         if (showTerms && !terms) {
-                                            error = "Поставьте галочку согласия с условиями"
+                                            error = AppConfig.text("checkout.terms_required", "Поставьте галочку согласия с условиями")
                                             return@Button
                                         }
                                         // Второе нажатие, пока летит первое, создало бы второй заказ
@@ -386,8 +386,8 @@ class CheckoutActivity : ComponentActivity() {
                                                 }
                                                 when {
                                                     now == null -> {
-                                                        error = (e.message ?: "Связь прервалась.") +
-                                                            "\nЗаказ мог оформиться — прежде чем повторять, проверьте «Мои заказы»."
+                                                        error = (e.message ?: AppConfig.text("checkout.broken", "Связь прервалась.")) +
+                                                            "\n" + AppConfig.text("checkout.maybe_created", "Заказ мог оформиться — прежде чем повторять, проверьте «Мои заказы».")
                                                     }
                                                     now.isEmpty() -> {
                                                         MemoryCache.basket = now
@@ -398,23 +398,28 @@ class CheckoutActivity : ComponentActivity() {
                                                     now.size < sent.size -> {
                                                         basket = now
                                                         CartState.count = now.size
-                                                        error = "Связь прервалась. Часть позиций, похоже, уже ушла в заказ — проверьте «Мои заказы». " +
-                                                            "В корзине осталось ${now.size} поз."
+                                                        error = AppConfig.text(
+                                                            "checkout.partial_error",
+                                                            "Связь прервалась. Часть позиций, похоже, уже ушла в заказ — проверьте «Мои заказы». В корзине осталось {0} поз.",
+                                                            now.size
+                                                        )
                                                     }
                                                     else -> {
-                                                        error = e.message ?: "Заказ не оформлен"
+                                                        error = e.message ?: AppConfig.text("checkout.not_placed", "Заказ не оформлен")
                                                     }
                                                 }
                                             } catch (e: Exception) {
                                                 com.example.myapplication.Analytics.error("Оформление → подтвердить заказ", e)
                                                 if (isBasketChanged(e.message)) {
                                                     // Цены/наличие обновились: перечитываем корзину — изменившиеся позиции получат ⚠
-                                                    notice = "Цена или наличие некоторых позиций изменились с момента, как вы их положили в корзину. " +
-                                                        "Проверьте позиции с ⚠ ниже (или удалите их в корзине) и подтвердите заказ ещё раз."
+                                                    notice = AppConfig.text(
+                                                        "checkout.changed_notice",
+                                                        "Цена или наличие некоторых позиций изменились с момента, как вы их положили в корзину. Проверьте позиции с ⚠ ниже (или удалите их в корзине) и подтвердите заказ ещё раз."
+                                                    )
                                                     showItems = true
                                                     reload++
                                                 } else {
-                                                    error = e.message ?: "Заказ не оформлен"
+                                                    error = e.message ?: AppConfig.text("checkout.not_placed", "Заказ не оформлен")
                                                 }
                                             } finally {
                                                 sending = false
@@ -456,13 +461,13 @@ class CheckoutActivity : ComponentActivity() {
                                                         throw e
                                                     } catch (e: Exception) {
                                                         com.example.myapplication.Analytics.error("Оформление → новый адрес", e)
-                                                        addressError = e.message ?: "Не удалось добавить адрес"
+                                                        addressError = e.message ?: AppConfig.text("checkout.address_error", "Не удалось добавить адрес")
                                                     } finally {
                                                         addingAddress = false
                                                     }
                                                 }
                                             }
-                                        ) { Text(if (addingAddress) "Добавляем…" else AppConfig.text("checkout.add_address_save", "Добавить")) }
+                                        ) { Text(if (addingAddress) AppConfig.text("checkout.add_address_adding", "Добавляем…") else AppConfig.text("checkout.add_address_save", "Добавить")) }
                                     },
                                     dismissButton = {
                                         TextButton(enabled = !addingAddress, onClick = { addAddressOpen = false }) {

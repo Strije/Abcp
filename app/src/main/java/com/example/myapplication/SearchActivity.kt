@@ -107,11 +107,11 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                 val text = recognizeText(ctx, uri)
                 val found = extractArticleCandidates(text, scanBarcodes(ctx, uri))
                 com.example.myapplication.Analytics.event("label_scan", mapOf("found" to found.size))
-                if (found.isEmpty()) scanError = "На фото не нашлось номера. Снимите этикетку ближе и ровнее, при хорошем свете."
+                if (found.isEmpty()) scanError = AppConfig.text("search.photo_empty", "На фото не нашлось номера. Снимите этикетку ближе и ровнее, при хорошем свете.")
                 else candidates = found
             } catch (e: Exception) {
                 com.example.myapplication.Analytics.error("Поиск → фото упаковки", e)
-                scanError = "Не удалось распознать фото. Попробуйте ещё раз."
+                scanError = AppConfig.text("search.photo_error", "Не удалось распознать фото. Попробуйте ещё раз.")
             } finally {
                 scanning = false
             }
@@ -171,7 +171,9 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                 throw e // отменили сами (новый поиск, ✕, уход с экрана) — не ошибка
             } catch (e: Exception) {
                 com.example.myapplication.Analytics.error("Поиск → бренды", e)
-                error = com.example.myapplication.ui.userMessage(e, "Не удалось выполнить поиск. Проверьте интернет и попробуйте ещё раз.")
+                error = com.example.myapplication.ui.userMessage(
+                    e, AppConfig.text("search.error", "Не удалось выполнить поиск. Проверьте интернет и попробуйте ещё раз.")
+                )
             } finally {
                 // Только свой: отменённый поиск не должен гасить индикатор нового
                 if (searching == me) { searching = null; loading = false }
@@ -208,7 +210,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) IconButton(onClick = { query = ""; brands = null; error = null; scanError = null; stopPicking(); stopSearch() }) {
-                        Icon(Icons.Default.Close, "Очистить")
+                        Icon(Icons.Default.Close, AppConfig.text("common.clear", "Очистить"))
                     } else Box {
                         IconButton(onClick = { scanMenu = true }, enabled = !scanning) {
                             if (scanning) Text("…", style = MaterialTheme.typography.titleLarge)
@@ -309,7 +311,8 @@ private fun HitList(hits: List<BrandHit>, suppliers: Map<String, Int> = emptyMap
                     Text("${h.brand}  ${h.number}", style = MaterialTheme.typography.titleSmall)
                     suppliers[h.brand]?.let { n ->
                         Text(
-                            if (n == 0) "нет предложений" else "у $n ${suppliersWord(n)}",
+                            if (n == 0) AppConfig.text("search.no_offers", "нет предложений")
+                            else AppConfig.pluralText("search.suppliers", "у {0} поставщика", "у {0} поставщиков", "у {0} поставщиков", n),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (n == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
                         )
@@ -322,6 +325,3 @@ private fun HitList(hits: List<BrandHit>, suppliers: Map<String, Int> = emptyMap
         }
     }
 }
-
-/** 1 поставщика, 2 поставщиков… — «у N поставщиков» читается одинаково при любом N, кроме 1 */
-private fun suppliersWord(n: Int) = if (n % 10 == 1 && n % 100 != 11) "поставщика" else "поставщиков"

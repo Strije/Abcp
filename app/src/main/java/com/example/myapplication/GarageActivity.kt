@@ -55,7 +55,7 @@ fun GarageScreen() {
             cars = loadGarage(ctx)
         } catch (e: Exception) {
             com.example.myapplication.Analytics.error("Гараж → загрузка", e)
-            error = "Не удалось загрузить гараж. Проверьте интернет."
+            error = AppConfig.text("garage.load_error", "Не удалось загрузить гараж. Проверьте интернет.")
         } finally {
             loading = false
         }
@@ -113,7 +113,7 @@ fun GarageScreen() {
                 error?.let { msg ->
                     item {
                         Text(
-                            "$msg Показан прежний список — потяните вниз, чтобы обновить.",
+                            AppConfig.text("garage.stale_list", "{0} Показан прежний список — потяните вниз, чтобы обновить.", msg),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -141,7 +141,7 @@ fun GarageScreen() {
                                     color = if (isFav) AccentColors.star else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (car.id.isNotBlank()) IconButton(onClick = { toDelete = car }) {
-                                Icon(Icons.Default.Delete, "Удалить из гаража", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.Default.Delete, AppConfig.text("garage.delete", "Удалить из гаража"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }

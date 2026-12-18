@@ -98,7 +98,7 @@ fun OrdersScreen() {
     Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("orders.title", "Заказы")) }, actions = { com.example.myapplication.ui.SearchAction() }) }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             com.example.myapplication.OneTimeHint(
-                "orders_pull", "Потяните список вниз, чтобы обновить статусы. Когда заказ будет готов, придёт уведомление.",
+                "orders_pull", AppConfig.text("orders.pull_hint", "Потяните список вниз, чтобы обновить статусы. Когда заказ будет готов, придёт уведомление."),
                 Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
             TabRow(selectedTabIndex = tab) {
@@ -209,7 +209,9 @@ fun payOrder(ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineSc
         } catch (e: Exception) {
             com.example.myapplication.Analytics.error("Заказы → оплата", e)
             android.widget.Toast.makeText(
-                ctx, com.example.myapplication.ui.userMessage(e, "Не удалось получить ссылку на оплату. Попробуйте ещё раз."),
+                ctx, com.example.myapplication.ui.userMessage(
+                    e, AppConfig.text("orders.pay_error", "Не удалось получить ссылку на оплату. Попробуйте ещё раз.")
+                ),
                 android.widget.Toast.LENGTH_LONG
             ).show()
         }

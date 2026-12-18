@@ -148,7 +148,7 @@ fun LoginScreen(
         val p = password.trim()
         if (loading) return
         if (l.isEmpty() || p.isEmpty()) {
-            error = "Введите телефон или email и пароль"
+            error = AppConfig.text("login.enter_credentials", "Введите телефон или email и пароль")
             return
         }
         focus.clearFocus()
@@ -167,7 +167,7 @@ fun LoginScreen(
                     error = prettifyAbcpError(resp.errorBody()?.string())
                 }
             } catch (_: Exception) {
-                error = "Не удалось подключиться к серверу. Проверьте интернет." + Vpn.hint()
+                error = AppConfig.text("login.server_error", "Не удалось подключиться к серверу. Проверьте интернет.") + Vpn.hint()
             } finally {
                 loading = false
             }
@@ -187,7 +187,7 @@ fun LoginScreen(
 
         Image(
             painter = painterResource(id = R.drawable.logo),
-            contentDescription = "Логотип",
+            contentDescription = AppConfig.text("login.logo", "Логотип"),
             modifier = Modifier
                 .size(200.dp)
                 .padding(bottom = 16.dp)

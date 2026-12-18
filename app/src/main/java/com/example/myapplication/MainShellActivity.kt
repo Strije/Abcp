@@ -128,7 +128,7 @@ class MainShellActivity : ComponentActivity() {
                         resp.isSuccessful && fresh != null -> { user = fresh; session.saveUser(Gson().toJson(fresh)) }
                         // 102 — неверный логин/пароль (103 «нет прав» сюда не относится — это заявка на доступ)
                         com.example.myapplication.abcp.abcpErrorCode(resp.errorBody()?.string()) == 102 -> {
-                            logout("Пароль изменился — войдите заново")
+                            logout(AppConfig.text("profile.password_changed", "Пароль изменился — войдите заново"))
                             return@LaunchedEffect // сессии уже нет — права не проверяем
                         }
                     }
@@ -198,8 +198,8 @@ class MainShellActivity : ComponentActivity() {
                                     val found = runCatching { updater.check(force = true) }
                                     update = found.getOrNull()
                                     when {
-                                        found.isFailure -> found.exceptionOrNull()?.message ?: "Не удалось проверить"
-                                        update == null -> "У вас последняя версия"
+                                        found.isFailure -> found.exceptionOrNull()?.message ?: AppConfig.text("update.check_failed", "Не удалось проверить")
+                                        update == null -> AppConfig.text("update.up_to_date", "У вас последняя версия")
                                         else -> null
                                     }
                                 }
@@ -417,7 +417,7 @@ private fun HomeScreen(
             ) {
                 Text(user?.name ?: "Профиль", style = MaterialTheme.typography.titleLarge)
                 user?.mobile?.let { Text(AppConfig.text("profile.phone", "Телефон: {0}", it)) }
-                user?.email?.let { Text("Email: $it") }
+                user?.email?.let { Text(AppConfig.text("profile.email", "Email: {0}", it)) }
                 user?.organization?.takeIf { it.isNotBlank() }?.let { Text(AppConfig.text("profile.org", "Организация: {0}", it)) }
                 Spacer(Modifier.height(12.dp))
                 TextButton(onClick = { ctx.startActivity(Intent(ctx, OnboardingActivity::class.java)) }) { Text(AppConfig.text("profile.how_to", "Как пользоваться")) }
@@ -463,7 +463,7 @@ private fun UpdateRequiredCard(onCheckUpdate: suspend () -> String?) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(AppConfig.text("update.title", "Обновите приложение"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
             Text(
-                AppConfig.updateText.ifBlank { "Вышла новая версия — в этой часть функций может не работать." },
+                AppConfig.updateText.ifBlank { AppConfig.text("update.default_text", "Вышла новая версия — в этой часть функций может не работать.") },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer
             )
             Button(enabled = !checking, onClick = {
@@ -482,7 +482,7 @@ private fun UpdateRequiredCard(onCheckUpdate: suspend () -> String?) {
                         ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.rustore.ru/catalog/app/" + BuildConfig.APPLICATION_ID))
                     )
                 }
-            }) { Text(if (checking) "Проверяем…" else "Обновить") }
+            }) { Text(if (checking) AppConfig.text("common.checking", "Проверяем…") else AppConfig.text("common.update", "Обновить")) }
         }
     }
 }
@@ -511,7 +511,7 @@ private fun AppVersionRow(onCheckUpdate: suspend () -> String?) {
     var message by remember { mutableStateOf<String?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(
-            message ?: "Версия ${BuildConfig.VERSION_NAME}",
+            message ?: AppConfig.text("profile.version", "Версия {0}", BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
@@ -520,7 +520,7 @@ private fun AppVersionRow(onCheckUpdate: suspend () -> String?) {
         if (BuildConfig.SELF_UPDATE) TextButton(enabled = !checking, onClick = {
             checking = true
             scope.launch { message = onCheckUpdate(); checking = false }
-        }) { Text(if (checking) "Проверяем…" else "Проверить обновления") }
+        }) { Text(if (checking) AppConfig.text("common.checking", "Проверяем…") else AppConfig.text("profile.check_updates", "Проверить обновления")) }
     }
 }
 

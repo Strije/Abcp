@@ -161,8 +161,12 @@ fun NativeChat(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             item {
                 Text(
-                    "Напишите вопрос — ответит менеджер магазина. Можно прислать VIN, артикул или описать, что ищете.\n" +
-                        "Отвечаем в рабочее время: ${StoreInfo.hours}.",
+                    AppConfig.text(
+                        "chat.greeting",
+                        "Напишите вопрос — ответит менеджер магазина. Можно прислать VIN, артикул или описать, что ищете.\n" +
+                            "Отвечаем в рабочее время: {0}.",
+                        StoreInfo.hours
+                    ),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -183,7 +187,7 @@ fun NativeChat(modifier: Modifier = Modifier) {
                     shape = RoundedCornerShape(20.dp), modifier = Modifier.weight(1f)
                 )
                 IconButton(enabled = input.isNotBlank() && pending == null, onClick = { val t = input.trim(); input = ""; send(t) }) {
-                    Icon(Icons.AutoMirrored.Filled.Send, "Отправить", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.AutoMirrored.Filled.Send, AppConfig.text("chat.send", "Отправить"), tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -212,7 +216,7 @@ private fun Bubble(m: ChatMessage, onRetry: () -> Unit) {
             }
             Text(m.text, style = MaterialTheme.typography.bodyMedium)
             Text(
-                if (m.failed) "Не отправлено — нажмите, чтобы повторить" else time,
+                if (m.failed) AppConfig.text("chat.not_sent", "Не отправлено — нажмите, чтобы повторить") else time,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (m.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.End)

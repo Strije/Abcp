@@ -79,7 +79,9 @@ fun CartScreen(reloadKey: Int) {
         } catch (e: Exception) {
             com.example.myapplication.Analytics.error("Корзина → загрузка", e)
             networkError = e is AbcpNetworkError
-            error = com.example.myapplication.ui.userMessage(e, "Не удалось загрузить корзину. Попробуйте ещё раз.")
+            error = com.example.myapplication.ui.userMessage(
+                e, AppConfig.text("cart.load_error", "Не удалось загрузить корзину. Попробуйте ещё раз.")
+            )
         } finally {
             loading = false
         }
@@ -224,7 +226,9 @@ fun CartScreen(reloadKey: Int) {
                                 Text(AppConfig.text("cart.term", "Срок: {0}", formatDelivery(b.deadlineHours, b.deadlineHoursMax)), style = MaterialTheme.typography.bodySmall)
                                 b.errorMessage?.let { Text("⚠ $it", color = MaterialTheme.colorScheme.error) }
                             }
-                            IconButton(enabled = !locked, onClick = { confirmDelete = b }) { Icon(Icons.Default.Delete, "Удалить") }
+                            IconButton(enabled = !locked, onClick = { confirmDelete = b }) {
+                                Icon(Icons.Default.Delete, AppConfig.text("common.delete", "Удалить"))
+                            }
                         }
                     }
                 }
@@ -275,13 +279,20 @@ fun CartScreen(reloadKey: Int) {
                                     notReturned = failed
                                     // Экрана уже нет — диалог показать негде
                                     if (!scope.isActive) Toast.makeText(
-                                        app, "Не удалось вернуть в корзину: ${failed.joinToString()}. Добавьте их заново через поиск.",
+                                        app,
+                                        AppConfig.text(
+                                            "cart.rebuild_failed",
+                                            "Не удалось вернуть в корзину: {0}. Добавьте их заново через поиск.",
+                                            failed.joinToString()
+                                        ),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 }
                             } catch (e: Exception) {
                                 com.example.myapplication.Analytics.error("Корзина → очистка", e)
-                                problem = com.example.myapplication.ui.userMessage(e, "Не удалось очистить корзину. Проверьте её и попробуйте ещё раз.")
+                                problem = com.example.myapplication.ui.userMessage(
+                                    e, AppConfig.text("cart.clear_error", "Не удалось очистить корзину. Проверьте её и попробуйте ещё раз.")
+                                )
                             } finally {
                                 busy = null
                                 rebuilding = false
