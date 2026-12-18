@@ -30,6 +30,7 @@ class App : Application() {
         })
         com.example.myapplication.server.ServerAddress.init(this) // адрес сервера можно сменить страницей avtodrug92.ru/api
         AppConfig.init(this) // контакты, часы, объявление, переключатели — с сервера, без выпуска версии
+        CityChoice.init(this) // выбранный город (если на сервере включён city_choice и городов несколько)
         runCatching { com.example.myapplication.abcp.ensureNotificationChannels(this) }
         // Раз в сутки проверяем обновление и показываем уведомление (direct; RuStore обновляет сам)
         com.example.myapplication.server.UpdateCheck.schedule(this)

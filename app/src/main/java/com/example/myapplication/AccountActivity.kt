@@ -107,7 +107,12 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
     var exists by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var pass by rememberSaveable { mutableStateOf("") }
-    var office by rememberSaveable { mutableStateOf(StoreInfo.stores.first().abcpOfficeId) }
+    var office by rememberSaveable { mutableStateOf(StoreInfo.stores.firstOrNull()?.abcpOfficeId.orEmpty()) }
+    // Город/магазины могли обновиться с сервера — не оставляем выбранным офис не из списка
+    LaunchedEffect(StoreInfo.city) {
+        val list = StoreInfo.stores
+        if (list.isNotEmpty() && list.none { it.abcpOfficeId == office }) office = list.first().abcpOfficeId
+    }
     var busy by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var done by rememberSaveable { mutableStateOf(false) }

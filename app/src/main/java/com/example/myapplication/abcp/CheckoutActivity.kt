@@ -89,6 +89,13 @@ class CheckoutActivity : ComponentActivity() {
                     AppConfig.schedule
                 )
                 fun ecomItems() = basket.map { com.example.myapplication.Analytics.Item(it.brand, it.number, it.description, it.price, it.quantity) }
+                // При выборе города (city_choice) в списке офисов ABCP оставляем офисы выбранного города;
+                // если ни один не совпал (например, у клиента свой набор офисов) — показываем все, как раньше.
+                fun visibleOffices(list: List<IdName>): List<IdName> {
+                    if (!com.example.myapplication.CityChoice.active) return list
+                    val ids = com.example.myapplication.StoreInfo.stores.map { it.abcpOfficeId }.filter { it.isNotBlank() }.toSet()
+                    return list.filter { it.id in ids }.ifEmpty { list }
+                }
 
                 LaunchedEffect(reload) {
                     // Заказ уже оформлен (экран восстановлен системой) — корзину и варианты не грузим
@@ -110,7 +117,7 @@ class CheckoutActivity : ComponentActivity() {
                         if (first) com.example.myapplication.Analytics.ecomBeginCheckout(ecomItems())
                         payment = keep(payment, o.payments)
                         method = keep(method, o.shipmentMethods)
-                        office = keep(office, o.offices)
+                        office = keep(office, visibleOffices(o.offices))
                         address = pendingAddressId?.takeIf { id -> o.addresses.any { it.id == id } }
                             ?.also { pendingAddressId = null } ?: keep(address, o.addresses)
                         // Дата по умолчанию — первая, к которой заказ уже приедет в магазин
@@ -245,7 +252,8 @@ class CheckoutActivity : ComponentActivity() {
                                 }
                                 // Вместо «Первый офис/Второй офис» из ABCP — адрес магазина из настроек
                                 if (pickup) Choice(
-                                    AppConfig.text("checkout.pickup_place", "Где забрать"), o.offices.map { IdName(it.id, AppConfig.officeName(it.id) ?: it.name) }, office
+                                    AppConfig.text("checkout.pickup_place", "Где забрать"),
+                                    visibleOffices(o.offices).map { IdName(it.id, AppConfig.officeName(it.id) ?: it.name) }, office
                                 ) { office = it }
                                 else {
                                     Choice(AppConfig.text("checkout.address", "Адрес доставки"), o.addresses, address) { address = it }

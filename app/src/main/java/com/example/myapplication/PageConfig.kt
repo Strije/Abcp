@@ -25,7 +25,7 @@ private val PAGE_KEYS = setOf(
 )
 private val PAGE_KEY_PATTERNS = listOf(
     Regex("^hours\\.week\\.[1-7]$"),
-    Regex("^stores\\.[1-6]\\.(name|address|phone|office_id)$"),
+    Regex("^stores\\.[1-6]\\.(name|address|phone|office_id|city)$"),
     Regex("^flags\\.[a-z0-9_]{1,40}$"),
     Regex("^texts\\.[a-z0-9_.]{1,60}$")
 )
@@ -112,7 +112,8 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
         val phone = page["stores.$i.phone"]?.let { normalizePagePhone(it) }
         val name = page["stores.$i.name"]?.takeIf { it.isNotBlank() }
         val office = page["stores.$i.office_id"]?.trim()?.takeIf { it.all { c -> c.isDigit() } && it.length <= 10 }
-        if (address == null && phone == null && name == null && office == null) continue
+        val city = page["stores.$i.city"]?.trim()?.takeIf { it.isNotEmpty() }
+        if (address == null && phone == null && name == null && office == null && city == null) continue
         val old = stores.getOrNull(i - 1)
         // Новый магазин без адреса или телефона не заводим — показывать нечего
         val newAddress = address ?: old?.address ?: continue
@@ -122,7 +123,8 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
             phone = newPhone,
             phoneDisplay = if (phone != null) displayPhone(phone) else old?.phoneDisplay ?: displayPhone(newPhone),
             abcpOfficeId = office ?: old?.abcpOfficeId.orEmpty(),
-            name = name ?: if (address != null) address else old?.name ?: newAddress
+            name = name ?: if (address != null) address else old?.name ?: newAddress,
+            city = city ?: old?.city ?: base.city
         )
         if (i - 1 < stores.size) stores[i - 1] = store else stores.add(store)
     }

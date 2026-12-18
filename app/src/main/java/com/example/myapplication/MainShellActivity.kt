@@ -52,6 +52,7 @@ import com.example.myapplication.server.Finance
 import com.example.myapplication.server.AppUpdate
 import com.example.myapplication.server.Release
 import com.example.myapplication.server.UpdateDialog
+import com.example.myapplication.ui.CityPickerDialog
 import kotlinx.coroutines.launch
 import com.example.myapplication.ui.theme.AvtodrugTheme
 import com.google.gson.Gson
@@ -212,6 +213,7 @@ class MainShellActivity : ComponentActivity() {
                         }
                     }
                 }
+                if (CityChoice.needsChoice) CityPickerDialog()
             }
         }
     }
@@ -273,6 +275,7 @@ private fun HomeScreen(
     val server = remember { AppServer(ctx) }
     var finance by remember { mutableStateOf<Finance?>(null) }
     var showTopup by remember { mutableStateOf(false) }
+    var cityPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { if (server.enabled && !guest) finance = runCatching { server.finance() }.getOrNull() }
 
@@ -390,7 +393,16 @@ private fun HomeScreen(
             ) { onOpenTab(HomeTab.Cart) }
         }
 
-        Text("${AppConfig.text("home.stores.title", "Наши магазины")} · ${StoreInfo.city}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "${AppConfig.text("home.stores.title", "Наши магазины")} · ${StoreInfo.city}",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            if (CityChoice.active) TextButton(onClick = { cityPicker = true }) {
+                Text(AppConfig.text("city.change", "Сменить город"))
+            }
+        }
         Text(StoreInfo.hours, style = MaterialTheme.typography.bodySmall)
         StoreInfo.stores.forEach { s -> StoreCard(s) }
         Spacer(Modifier.height(8.dp))
@@ -450,6 +462,7 @@ private fun HomeScreen(
             dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
         )
     }
+    if (cityPicker) CityPickerDialog(allowDismiss = true) { cityPicker = false }
 }
 
 /** Версия ниже минимальной из настроек сервера: часть функций в ней может уже не работать. */

@@ -51,7 +51,15 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `orders.*` | заказы: вкладки, «Сумма», «Долг», «Оплатить», `orders.pull_hint`, `orders.pay_error` |
 | `order.*` | карточка заказа: «Отменить позицию», «Купить ещё», «Повторить заказ», `order.status_details_action` |
 | `garage.*` | гараж: «Найти авто», «Подобрать запчасти», `garage.load_error`, `garage.stale_list`, `garage.delete` |
-| `login.*`, `account.*` | вход (`login.enter_credentials`, `login.server_error`, `login.logo`), регистрация, восстановление пароля |
+| `login.*`, `account.*` | вход (`login.enter_credentials`, `login.server_error`, `login.logo`), регистрация, восстановление пароля, `account.email_bad`, `account.name_required`, `account.mobile_required`, `account.password_prefix`, `account.register_*`, `account.restore_*`, `account.pw.*`, `account.policy`, `account.new_password`, `account.save_password`, `account.get_code` |
+| `order.stage.*`, `order.status.*`, `order.warn.*`, `order.expected.*` | этапы, подсказки статусов и предупреждения заказа; `order.not_found`, `order.load_error`, `order.stage_line`, `order.ready_partial`, `order.positions_word`, `order.step_created`, `order.history_*` |
+| `error.*` | подсказки ошибок ABCP (`error.basket_changed`, `error.credit_limit`, `error.stop_list`, `error.min_sum*`, `error.multiplicity*`, `error.not_available*`, `error.empty_basket`, `error.service_down`, `error.common`, `error.abcp_*`) и сети (`error.offline`, `error.timeout`, `error.connection_lost`, `error.net_*`) |
+| `notification.*`, `push.*` | уведомления и каналы: `notification.channel.*`, `notification.order_*`, `notification.news_*`, `notification.positions`, `notification.route_point`, `push.chat_default`, `push.fallback_title` |
+| `notif.autostart.*`, `notif.intro`, `notif.step4` | памятка по настройке уведомлений на прошивках |
+| `server.*`, `update.*` | ошибки сервера/обновлений (`server.not_configured`, `server.error_code`, `server.offline`, `server.no_response`, `server.login_failed`, `server.empty_response`, `update.server_unavailable`, `update.download_failed`, `update.empty_response`, `update.file_corrupt`, `update.size_mb`) |
+| `date.month.1…12`, `date.weekday.short.1…7`, `pickup.*` | месяцы, дни недели и формулировки сроков выдачи (`pickup.unknown`, `pickup.today_*`, `pickup.tomorrow_*`, `pickup.day_from`, `pickup.day_with_weekday`, `pickup.approx_after`, `pickup.weekday.*`, `pickup.date_base`) |
+| `stock.available`, `stock.checking`, `scan.*` | наличие и подписи распознавания фото (`scan.plate`, `scan.frame`, `scan.vin`, `scan.photo_*`) |
+| `laximo.attr.*`, `laximo.side.*`, `laximo.error.*`, `laximo.no_name`, `laximo.fallback_*` | атрибуты детали, стороны, ошибки каталога и запасные названия |
 | `search.*`, `vin.*` | поиск по номеру (`search.error`, `search.photo_empty`, `search.photo_error`, `search.no_offers`, `search.suppliers.*`) и по автомобилю |
 | `laximo.*` | подбор по авто: «Все узлы», «Схема», «Сбросить», карточка детали, подсказки схемы, `laximo.loading`, `laximo.units_title`, `laximo.quick_unavailable`, `laximo.open_all_units`, `laximo.search_empty` |
 | `waiting.search`, `waiting.suppliers`, `waiting.slow`, `waiting.almost`, `common.loading` | ожидание поиска и первая загрузка экрана |
@@ -66,7 +74,10 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `profile.*` | профиль: `profile.email`, `profile.version`, `profile.check_updates`, `profile.password_changed` |
 | `chat.*` | чат: поле ввода, счётчик символов, `chat.greeting`, `chat.send`, `chat.not_sent`, заголовок и подсказка MAX |
 | `update.*` | окно обновления, `update.check_failed`, `update.up_to_date`, `update.default_text` |
-| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, «Скопировано», `common.no_return`, `common.used` |
+| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Отправляем…» (`common.sending`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, `common.app_name`, «Скопировано», `common.no_return`, `common.used` |
+| `city.*` | выбор города (под флагом `city_choice`): `city.title`, `city.hint`, `city.confirm`, `city.change` |
+| `home.quick.*`, `profile.title`, `notifications.title`, `chat.call`, `chat.share_*`, `chat.greeting`, `chat.send`, `chat.not_sent` | быстрые разделы главной, профиль, чат и передача данных в чат |
+| `screen.demo.*`, `warranty.rating_short`, `order.status_details_action` | демо-экран с сервера, озвучка рейтинга и статуса |
 
 В тексте можно писать `{0}`, `{1}` — подставятся значения:
 
@@ -244,6 +255,25 @@ HTML и скрипты не поддерживаются. Битый блок п
 Сопутствующие ключи: `checkout.add_address_title`, `checkout.add_address_hint`, `checkout.add_address_save`.
 
 Пакетный `advices/batch` (`AbcpShop.advicesBatch`) тоже заложен в коде, но в интерфейсе пока не используется.
+
+## 3.1. Несколько городов и франчайзи (под флагом)
+
+По умолчанию выключено: `flags.city_choice` = `off`. Пока флаг выключен **или** у всех магазинов один город,
+экран выбора города не появляется и всё работает как раньше.
+
+Как включить второй город (без релиза приложения, после обновления сервера с поддержкой `city` у магазина):
+
+1. Указать город у магазинов и добавить новый магазин с его `office_id` из ABCP:
+   `/config stores.1.city Севастополь`
+   `/config stores.2.city Севастополь`
+   `/config stores.3 '{"name":"…","address":"…","phone":"+7…","phone_display":"+7 (…) …","office_id":"…","city":"Ялта"}'`
+2. Включить флаг: `/config flags.city_choice on`
+3. В приложении при первом входе появится обязательный диалог «Выберите город»; выбор хранится на устройстве.
+   На главной в блоке «Наши магазины · Город» появляется кнопка «Сменить город».
+   Магазины, чат, регистрация и офисы в оформлении фильтруются по выбранному городу; `officeName` добавляет
+   город к адресу, если городов несколько.
+4. В ABCP уточнить опцию «разрешить одинаковые логины у разных франчайзи»: если она включена, вход по email/телефону
+   может быть неоднозначным и потребуется код клиента (`id`) как логин — до выяснения флаг не включать.
 
 ## 4. Что по-прежнему требует релиза
 
