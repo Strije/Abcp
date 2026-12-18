@@ -13,6 +13,7 @@ package com.example.myapplication
  *   hours.closed=2027-01-01,2027-01-02
  *   arrivals=11:00,15:00             (во сколько в магазин приезжают заказы; «нет» — без привозов)
  *   stores.1.address=ул. Хрусталёва, 111    stores.1.phone=+79782195625    stores.1.office_id=27993
+ *   stores.1.city=Севастополь   stores.1.lat=44.561812   stores.1.lon=33.521239   (координаты необязательны)
  *   city=Севастополь   chat_url=https://…   max_url=https://…
  *   flags.brand_autopick=off
  *   texts.home.search_hint=Артикул, VIN или госномер   (ключи текстов — как в /v1/app-config)
@@ -25,7 +26,7 @@ private val PAGE_KEYS = setOf(
 )
 private val PAGE_KEY_PATTERNS = listOf(
     Regex("^hours\\.week\\.[1-7]$"),
-    Regex("^stores\\.[1-6]\\.(name|address|phone|office_id|city)$"),
+    Regex("^stores\\.[1-6]\\.(name|address|phone|office_id|city|lat|lon)$"),
     Regex("^flags\\.[a-z0-9_]{1,40}$"),
     Regex("^texts\\.[a-z0-9_.]{1,60}$")
 )
@@ -113,7 +114,13 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
         val name = page["stores.$i.name"]?.takeIf { it.isNotBlank() }
         val office = page["stores.$i.office_id"]?.trim()?.takeIf { it.all { c -> c.isDigit() } && it.length <= 10 }
         val city = page["stores.$i.city"]?.trim()?.takeIf { it.isNotEmpty() }
-        if (address == null && phone == null && name == null && office == null && city == null) continue
+        fun coord(key: String, limit: Double): Double? {
+            val raw = page["stores.$i.$key"]?.trim()?.replace(',', '.') ?: return null
+            return raw.toDoubleOrNull()?.takeIf { it.isFinite() && it in -limit..limit }
+        }
+        val lat = coord("lat", 90.0)
+        val lon = coord("lon", 180.0)
+        if (address == null && phone == null && name == null && office == null && city == null && lat == null && lon == null) continue
         val old = stores.getOrNull(i - 1)
         // Новый магазин без адреса или телефона не заводим — показывать нечего
         val newAddress = address ?: old?.address ?: continue
@@ -124,7 +131,9 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
             phoneDisplay = if (phone != null) displayPhone(phone) else old?.phoneDisplay ?: displayPhone(newPhone),
             abcpOfficeId = office ?: old?.abcpOfficeId.orEmpty(),
             name = name ?: if (address != null) address else old?.name ?: newAddress,
-            city = city ?: old?.city ?: base.city
+            city = city ?: old?.city ?: base.city,
+            lat = lat ?: old?.lat,
+            lon = lon ?: old?.lon
         )
         if (i - 1 < stores.size) stores[i - 1] = store else stores.add(store)
     }

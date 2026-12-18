@@ -603,8 +603,9 @@ private fun StoreCard(s: Store) {
                     com.example.myapplication.ui.dial(ctx, s.phone)
                 }) { Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp)); Text(AppConfig.text("store.call", "Позвонить")) }
                 OutlinedButton(onClick = {
-                    val q = Uri.encode(routeQuery(s.address, s.cityIn(AppConfig.city)))
-                    com.example.myapplication.ui.openExternal(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$q")))
+                    val place = routePlace(s.address, s.cityIn(AppConfig.city))
+                    val uri = place.geoUri(s.name.ifBlank { s.address })
+                    com.example.myapplication.ui.openExternal(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
                 }) { Icon(Icons.Default.Place, null); Spacer(Modifier.width(6.dp)); Text(AppConfig.text("store.route", "Маршрут")) }
             }
         }

@@ -40,8 +40,8 @@ private const val DEFAULT_MAX_URL = "https://max.ru/u/f9LHodD0cOLBKIaHZWQOl7LRIi
 
 /** abcpOfficeId — офис в ABCP (cp/offices): «Первый офис» = Хрусталёва, «Второй офис» = Окт. Революции */
 private val DEFAULT_STORES = listOf(
-    Store("ул. Хрусталёва, 111", "+79782195625", "+7 (978) 219-56-25", "27993", "Хрусталёва, 111", DEFAULT_CITY),
-    Store("пр. Октябрьской Революции, 20", "+79785407888", "+7 (978) 540-78-88", "60602", "Октябрьской Революции, 20", DEFAULT_CITY)
+    Store("ул. Хрусталёва, 111", "+79782195625", "+7 (978) 219-56-25", "27993", "Хрусталёва, 111", DEFAULT_CITY, 44.561812, 33.521239),
+    Store("пр. Октябрьской Революции, 20", "+79785407888", "+7 (978) 540-78-88", "60602", "Октябрьской Революции, 20", DEFAULT_CITY, 44.593816, 33.453569)
 )
 
 private val WEEKDAY = DayHours(9 * 60, 19 * 60)
@@ -246,6 +246,15 @@ private fun parseWeek(arr: JsonArray?): List<DayHours?>? {
     }
 }
 
+/** Координата из JSON: число или строка («44.561812», можно с запятой); мусор и выход за пределы — null. */
+private fun JsonObject.coord(key: String, limit: Double): Double? {
+    val el = get(key)?.takeIf { it.isJsonPrimitive } ?: return null
+    val p = el.asJsonPrimitive
+    val v = if (p.isNumber) runCatching { p.asDouble }.getOrNull()
+    else p.asString.trim().replace(',', '.').toDoubleOrNull()
+    return v?.takeIf { it.isFinite() && it in -limit..limit }
+}
+
 private fun parseStores(arr: JsonArray?): List<Store>? = arr?.mapNotNull { e ->
     val o = e.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
     val address = o.get("address").cfgString()?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
@@ -256,7 +265,9 @@ private fun parseStores(arr: JsonArray?): List<Store>? = arr?.mapNotNull { e ->
         phoneDisplay = o.get("phone_display").cfgString()?.takeIf { it.isNotBlank() } ?: phone,
         abcpOfficeId = o.get("office_id").cfgString().orEmpty(),
         name = o.get("name").cfgString()?.takeIf { it.isNotBlank() } ?: address,
-        city = o.get("city").cfgString()?.trim().orEmpty()
+        city = o.get("city").cfgString()?.trim().orEmpty(),
+        lat = o.coord("lat", 90.0),
+        lon = o.coord("lon", 180.0)
     )
 }?.takeIf { it.isNotEmpty() }
 
