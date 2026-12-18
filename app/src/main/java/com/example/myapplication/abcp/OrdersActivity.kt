@@ -105,9 +105,19 @@ fun OrdersScreen() {
                 Tab(tab == 0, { tab = 0 }, text = { Text(AppConfig.text("orders.active", "Активные ({0})", active.size)) })
                 Tab(tab == 1, { tab = 1 }, text = { Text(AppConfig.text("orders.done", "Завершённые ({0})", done.size)) })
             }
-            RefreshableContent(hasData = orders != null, loading = loading, error = error, onRefresh = { reload++ }) {
-                if (list.isEmpty()) EmptyState(AppConfig.text("orders.empty", "Заказов пока нет"))
-                else if (shown.isEmpty()) EmptyState(if (tab == 0) AppConfig.text("orders.empty_active", "Активных заказов нет") else AppConfig.text("orders.empty_done", "Завершённых заказов нет"))
+            RefreshableContent(
+                hasData = orders != null, loading = loading, error = error, onRefresh = { reload++ },
+                loadingLabel = AppConfig.text("orders.loading", "Загружаем заказы…")
+            ) {
+                if (list.isEmpty()) EmptyState(
+                    AppConfig.text("orders.empty", "Заказов пока нет"),
+                    hint = AppConfig.text("orders.empty_hint", "Оформите заказ — он появится здесь, а мы пришлём уведомление, когда он будет готов.")
+                )
+                else if (shown.isEmpty()) EmptyState(
+                    if (tab == 0) AppConfig.text("orders.empty_active", "Активных заказов нет") else AppConfig.text("orders.empty_done", "Завершённых заказов нет"),
+                    hint = if (tab == 0) AppConfig.text("orders.empty_active_hint", "Завершённые заказы — во вкладке «Завершённые».")
+                    else AppConfig.text("orders.empty_done_hint", "Они появятся здесь после выдачи.")
+                )
                 else LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(12.dp),

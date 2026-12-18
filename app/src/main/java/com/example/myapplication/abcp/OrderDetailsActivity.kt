@@ -134,7 +134,8 @@ class OrderDetailsActivity : ComponentActivity() {
                     // Первая загрузка — спиннер, дальше заказ на экране, обновление тихое («потянуть вниз»)
                     com.example.myapplication.ui.RefreshableContent(
                         hasData = details != null, loading = loading, error = error,
-                        onRefresh = { reload++ }, modifier = Modifier.padding(padding)
+                        onRefresh = { reload++ }, modifier = Modifier.padding(padding),
+                        loadingLabel = AppConfig.text("order.loading", "Загружаем заказ…")
                     ) {
                             OrderDetailsContent(
                                 details = details!!,

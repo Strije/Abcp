@@ -36,6 +36,7 @@ import com.example.myapplication.DeepLink
 import com.example.myapplication.SearchActivity
 import com.example.myapplication.ui.BackButton
 import com.example.myapplication.ui.ErrorState
+import com.example.myapplication.ui.LoadingState
 import com.example.myapplication.ui.dial
 import com.example.myapplication.ui.openExternal
 import com.example.myapplication.ui.openOffers
@@ -68,9 +69,9 @@ class DynamicScreenActivity : ComponentActivity() {
                     val fresh = UiScreens.load(this@DynamicScreenActivity, name)
                     if (fresh != null) screen = fresh
                     else if (screen == null) error = if (UiScreens.validName(name)) {
-                        "Не удалось загрузить экран. Проверьте интернет и попробуйте ещё раз."
+                        AppConfig.text("screen.load_error", "Не удалось загрузить экран. Проверьте интернет и попробуйте ещё раз.")
                     } else {
-                        "Экран не найден."
+                        AppConfig.text("screen.not_found", "Экран не найден.")
                     }
                     loading = false
                 }
@@ -94,11 +95,11 @@ class DynamicScreenActivity : ComponentActivity() {
 
                         loading -> Box(
                             Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center
-                        ) { CircularProgressIndicator() }
+                        ) { LoadingState(AppConfig.text("screen.loading", "Загружаем экран…")) }
 
                         else -> Box(
                             Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center
-                        ) { ErrorState(error ?: "Экран не найден.", onRetry = { reload++ }) }
+                        ) { ErrorState(error ?: AppConfig.text("screen.not_found", "Экран не найден."), onRetry = { reload++ }) }
                     }
                 }
             }

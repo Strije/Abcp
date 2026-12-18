@@ -102,7 +102,7 @@ class CatalogUnitsActivity : ComponentActivity() {
                 Scaffold(
                     topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = {
                         Column {
-                            Text(categoryName.ifBlank { "Узлы" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(categoryName.ifBlank { AppConfig.text("laximo.units_title", "Узлы") }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (car.isNotBlank()) Text(
                                 car, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis
                             )
@@ -111,7 +111,9 @@ class CatalogUnitsActivity : ComponentActivity() {
                 ) { padding ->
                     Box(Modifier.fillMaxSize().padding(padding)) {
                         when {
-                            loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                            loading -> com.example.myapplication.ui.LoadingState(
+                                AppConfig.text("laximo.loading", "Загружаем каталог…"), Modifier.align(Alignment.Center)
+                            )
                             error != null -> com.example.myapplication.ui.ErrorState(error!!, Modifier.align(Alignment.Center), onRetry = { reload++ })
                             units.isEmpty() -> com.example.myapplication.ui.EmptyState(AppConfig.text("laximo.empty_units", "В этом разделе узлов нет"))
                             else -> {

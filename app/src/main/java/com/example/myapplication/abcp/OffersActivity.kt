@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,16 +43,30 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.myapplication.SessionManager
 import com.example.myapplication.server.AppServer
+import com.example.myapplication.ui.FaGlyph
+import com.example.myapplication.ui.FaIcons
 import com.example.myapplication.ui.theme.AccentColors
 import com.example.myapplication.ui.theme.AvtodrugTheme
 import com.example.myapplication.ui.theme.DeliveryColors
 import kotlinx.coroutines.launch
 
 /** «Быстрее» — по сроку: наличие на Хрусталёва/ПОР (самовывоз сегодня) само окажется сверху. */
-private enum class Sort(val title: String) { Fast("Быстрее"), Price("Дешевле") }
+private enum class Sort {
+    Fast, Price;
+    val title: String get() = when (this) {
+        Fast -> AppConfig.text("offers.sort.fast", "Быстрее")
+        Price -> AppConfig.text("offers.sort.price", "Дешевле")
+    }
+}
 
 /** Фильтр по сроку: «Сегодня» — забрать сегодня (свой склад или поставка до конца дня), «До 3 дней». */
-private enum class Term(val title: String) { Today("Сегодня"), ThreeDays("До 3 дней") }
+private enum class Term {
+    Today, ThreeDays;
+    val title: String get() = when (this) {
+        Today -> AppConfig.text("offers.term.today", "Сегодня")
+        ThreeDays -> AppConfig.text("offers.term.three_days", "До 3 дней")
+    }
+}
 
 private fun Term?.accepts(o: Offer): Boolean = when (this) {
     null -> true
@@ -99,6 +114,7 @@ class OffersActivity : ComponentActivity() {
                 var onlyWarranty by remember { mutableStateOf(false) }
                 var warrantyShown by remember { mutableStateOf<BrandWarranty?>(null) }
                 var starsShown by remember { mutableStateOf<Int?>(null) }
+                var legendShown by remember { mutableStateOf(false) }
                 var newSearch by remember { mutableStateOf<Offer?>(null) }
                 // Идёт basket/add: повторное нажатие удвоило бы количество (ABCP складывает) — блокируем и показываем полоску
                 var adding by remember { mutableStateOf(false) }
@@ -123,7 +139,9 @@ class OffersActivity : ComponentActivity() {
                         )
                     } catch (e: Exception) {
                         com.example.myapplication.Analytics.error("Выдача → загрузка предложений", e)
-                        error = com.example.myapplication.ui.userMessage(e, "Не удалось загрузить предложения. Проверьте интернет и попробуйте ещё раз.")
+                        error = com.example.myapplication.ui.userMessage(
+                            e, AppConfig.text("offers.load_error", "Не удалось загрузить предложения. Проверьте интернет и попробуйте ещё раз.")
+                        )
                     } finally {
                         loading = false
                     }
@@ -164,7 +182,7 @@ class OffersActivity : ComponentActivity() {
                 LaunchedEffect(error) {
                     val e = error
                     if (e != null && offers.isNotEmpty()) {
-                        if (snackbar.showSnackbar(e, actionLabel = "Повторить", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) reload++
+                        if (snackbar.showSnackbar(e, actionLabel = AppConfig.text("common.retry", "Повторить"), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) reload++
                     }
                 }
                 Scaffold(
@@ -179,7 +197,12 @@ class OffersActivity : ComponentActivity() {
                                     if (d.isNotBlank()) Text(d, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                 }
                             },
-                            actions = { if (!shop.isGuest) CartIconButton() }
+                            actions = {
+                                if (offers.isNotEmpty()) IconButton(onClick = { legendShown = true }) {
+                                    Icon(Icons.Default.Info, AppConfig.text("offers.legend_open", "Что значат значки"))
+                                }
+                                if (!shop.isGuest) CartIconButton()
+                            }
                         )
                     }
                 ) { padding ->
@@ -201,7 +224,10 @@ class OffersActivity : ComponentActivity() {
                         // Доступ к API ещё не включён — показали гостевые цены, объясняем, почему корзина пока не работает
                         if (!shop.isGuest && AbcpShop.guestPrices && offers.isNotEmpty()) {
                             Text(
-                                "Цены — как для гостя: менеджер ещё не включил ваш доступ. Как включит — будут ваши цены и корзина.",
+                                AppConfig.text(
+                                    "offers.guest_prices",
+                                    "Цены — как для гостя: менеджер ещё не включил ваш доступ. Как включит — будут ваши цены и корзина."
+                                ),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer)
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -225,7 +251,12 @@ class OffersActivity : ComponentActivity() {
                             if (offers.any { warrantyOf(it) != null }) {
                                 FilterChip(
                                     selected = onlyWarranty, onClick = { onlyWarranty = !onlyWarranty },
-                                    label = { Text(AppConfig.text("offers.warranty", "🛡 С гарантией")) }
+                                    label = {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            FaGlyph(FaIcons.Shield, null, size = 14.sp)
+                                            Text(AppConfig.text("offers.warranty", "С гарантией"))
+                                        }
+                                    }
                                 )
                             }
                             if (analogs.any { it.confirm >= 2 }) {
@@ -246,13 +277,13 @@ class OffersActivity : ComponentActivity() {
                             TextButton(onClick = { reload++ }) { Text(AppConfig.text("common.retry", "Повторить")) }
                         }
                         when {
-                            loading && offers.isEmpty() -> com.example.myapplication.ui.WaitingState(first = "Загружаем цены…")
+                            loading && offers.isEmpty() -> com.example.myapplication.ui.WaitingState(first = AppConfig.text("offers.loading", "Загружаем цены…"))
                             error != null && offers.isEmpty() -> {
                                 // Текст советует написать менеджеру — даём кнопку рядом
                                 val toChat = "менеджер" in error!!
                                 com.example.myapplication.ui.ErrorState(
                                     error!!, onRetry = { reload++ },
-                                    action = if (toChat) "Спросить менеджера" else null,
+                                    action = if (toChat) AppConfig.text("offers.ask_manager", "Спросить менеджера") else null,
                                     onAction = if (toChat) { { com.example.myapplication.ui.openChat(this@OffersActivity) } } else null
                                 )
                             }
@@ -260,7 +291,7 @@ class OffersActivity : ComponentActivity() {
                                 Text(
                                     when {
                                         term != null -> AppConfig.text("offers.empty_filter", "По условию «{0}» ничего не нашлось — уберите фильтр.", term!!.title)
-                                        onlyWarranty -> AppConfig.text("offers.empty_warranty", "С фильтром «🛡 С гарантией» ничего нет — снимите его.")
+                                        onlyWarranty -> AppConfig.text("offers.empty_warranty", "С фильтром «С гарантией» ничего нет — снимите его.")
                                         onlyConfirmed -> AppConfig.text("offers.empty_frequent", "С фильтром «★ Частые замены» ничего нет — снимите его.")
                                         else -> AppConfig.text("offers.empty", "Предложений не найдено. Спросите менеджера в чате — подберём.")
                                     }
@@ -278,7 +309,7 @@ class OffersActivity : ComponentActivity() {
                             ) {
                                 // Искомый номер — закреплён сверху
                                 if (ownGroups.isNotEmpty()) {
-                                    item(key = "h_own") { SectionTitle("Вы искали") }
+                                    item(key = "h_own") { SectionTitle(AppConfig.text("offers.own_section", "Вы искали")) }
                                     items(ownGroups, key = { "o_" + it.first().brand + "|" + it.first().numberFix }) { list ->
                                         ArticleCard(list, warrantyOf(list.first()), onImage = { viewer = it }, onPick = { if (!adding) picked = it },
                                             onWarranty = { warrantyShown = it }, onStars = { starsShown = it }, onNumber = { newSearch = it })
@@ -287,9 +318,9 @@ class OffersActivity : ComponentActivity() {
                                     item(key = "h_own_empty") {
                                         Text(
                                             when {
-                                                term != null -> "По самому номеру с условием «${term!!.title}» предложений нет"
-                                                onlyWarranty -> "С гарантией по самому номеру предложений нет"
-                                                else -> "По самому номеру предложений нет"
+                                                term != null -> AppConfig.text("offers.own_empty_term", "По самому номеру с условием «{0}» предложений нет", term!!.title)
+                                                onlyWarranty -> AppConfig.text("offers.own_empty_warranty", "С гарантией по самому номеру предложений нет")
+                                                else -> AppConfig.text("offers.own_empty", "По самому номеру предложений нет")
                                             },
                                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(top = 8.dp))
@@ -304,7 +335,7 @@ class OffersActivity : ComponentActivity() {
                                 if (analogGroups.isNotEmpty()) {
                                     item(key = "h_an") {
                                         val n = analogGroups.sumOf { it.size }
-                                        SectionTitle("Аналоги · ${analogGroups.size} арт., $n предл.")
+                                        SectionTitle(AppConfig.text("offers.analogs_section", "Аналоги · {0} арт., {1} предл.", analogGroups.size, n))
                                     }
                                     items(analogGroups, key = { "a_" + it.first().brand + "|" + it.first().numberFix }) { list ->
                                         ArticleCard(list, warrantyOf(list.first()), onImage = { viewer = it }, onPick = { if (!adding) picked = it },
@@ -330,8 +361,12 @@ class OffersActivity : ComponentActivity() {
                         title = { Text(AppConfig.text("offers.new_search", "Новый поиск по {0} {1}?", o.number, o.brand)) },
                         text = {
                             Text(
-                                "Откроется выдача по этому номеру. Предложения и отметки ★ будут относиться уже к нему, " +
-                                    "а не к исходной детали $number, и носят справочный характер."
+                                AppConfig.text(
+                                    "offers.new_search_text",
+                                    "Откроется выдача по этому номеру. Предложения и отметки ★ будут относиться уже к нему, " +
+                                        "а не к исходной детали {0}, и носят справочный характер.",
+                                    number
+                                )
                             )
                         },
                         confirmButton = {
@@ -347,6 +382,8 @@ class OffersActivity : ComponentActivity() {
                         dismissButton = { TextButton(onClick = { newSearch = null }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
                     )
                 }
+                if (legendShown) OfferLegendSheet { legendShown = false }
+
                 starsShown?.let { n ->
                     AlertDialog(
                         onDismissRequest = { starsShown = null },
@@ -355,8 +392,11 @@ class OffersActivity : ComponentActivity() {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(AppConfig.text("offers.frequent_text", "Эту деталь предлагают несколько поставщиков ({0}) — скорее всего, подойдёт.", n))
                                 Text(
-                                    "Но это подсказка, а не проверка. Сверяйте оригинальный OEM-номер по каталогу производителя " +
-                                        "с учётом комплектации и модификации вашей машины и возможных нештатных деталей.",
+                                    AppConfig.text(
+                                        "offers.frequent_warning",
+                                        "Но это подсказка, а не проверка. Сверяйте оригинальный OEM-номер по каталогу производителя " +
+                                            "с учётом комплектации и модификации вашей машины и возможных нештатных деталей."
+                                    ),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                                 Text(AppConfig.text("offers.frequent_hint", "Не уверены — спросите менеджера, проверим по VIN."), style = MaterialTheme.typography.bodySmall)
@@ -401,7 +441,11 @@ class OffersActivity : ComponentActivity() {
                                     )
                                     // Счётчик корзины — отдельно: «Добавлено» показываем сразу, не дожидаясь ещё двух запросов
                                     scope.launch { runCatching { CartState.refresh(shop) } }
-                                    val r = snackbar.showSnackbar("Добавлено в корзину", actionLabel = "Перейти", duration = SnackbarDuration.Short)
+                                    val r = snackbar.showSnackbar(
+                                        AppConfig.text("offers.added", "Добавлено в корзину"),
+                                        actionLabel = AppConfig.text("offers.go_to_cart", "Перейти"),
+                                        duration = SnackbarDuration.Short
+                                    )
                                     if (r == SnackbarResult.ActionPerformed) startActivity(android.content.Intent(this@OffersActivity, CartActivity::class.java))
                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                     throw e // ушли с экрана, пока висела плашка «Добавлено» — товар уже в корзине, это не ошибка
@@ -409,7 +453,7 @@ class OffersActivity : ComponentActivity() {
                                     com.example.myapplication.Analytics.error("Выдача → в корзину", e)
                                     // ABCP ответил отказом — товара в корзине точно нет. Иначе (обрыв, таймаут) запрос мог дойти
                                     val refused = e is BasketRejected || e is NoApiAccess
-                                    cartProblem = com.example.myapplication.ui.userMessage(e, "Не удалось добавить в корзину.") to refused
+                                    cartProblem = com.example.myapplication.ui.userMessage(e, AppConfig.text("offers.add_error", "Не удалось добавить в корзину.")) to refused
                                 } finally {
                                     adding = false
                                 }
@@ -422,11 +466,18 @@ class OffersActivity : ComponentActivity() {
                 cartProblem?.let { (text, refused) ->
                     AlertDialog(
                         onDismissRequest = { cartProblem = null },
-                        title = { Text(if (refused) "Не добавлено в корзину" else "Проверьте корзину") },
+                        title = {
+                            Text(
+                                if (refused) AppConfig.text("offers.not_added_title", "Не добавлено в корзину")
+                                else AppConfig.text("offers.check_cart_title", "Проверьте корзину")
+                            )
+                        },
                         text = {
                             Text(
-                                if (refused) text else text + "\n\nСвязь прервалась, и товар мог уже попасть в корзину. " +
-                                    "Загляните в неё, прежде чем добавлять ещё раз, — иначе количество удвоится."
+                                if (refused) text else text + "\n\n" + AppConfig.text(
+                                    "offers.cart_unknown",
+                                    "Связь прервалась, и товар мог уже попасть в корзину. Загляните в неё, прежде чем добавлять ещё раз, — иначе количество удвоится."
+                                )
                             )
                         },
                         confirmButton = {
@@ -559,12 +610,12 @@ private fun OfferRow(o: Offer, onClick: () -> Unit) {
             Box(
                 Modifier.size(38.dp).background(AccentColors.yellow, RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.ShoppingCart, "В корзину", tint = AccentColors.onYellow, modifier = Modifier.size(20.dp)) }
+            ) { Icon(Icons.Default.ShoppingCart, AppConfig.text("offers.cart_icon", "В корзину"), tint = AccentColors.onYellow, modifier = Modifier.size(20.dp)) }
         }
     }
 }
 
-/** Шрифт Font Awesome Free (только 5 значков, что встречаются у ABCP) — те же значки, что на сайте. */
+/** Шрифт Font Awesome Free — те же значки, что на сайте ABCP. */
 private val FontAwesome = androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(com.example.myapplication.R.font.fa_solid))
 
 /** Класс Font Awesome из HTML ABCP → символ шрифта */
@@ -585,7 +636,7 @@ private fun faColor(c: String?, fallback: Color): Color = when (c) {
     else -> fallback
 }
 
-/** Значки поставщика, как на сайте (Font Awesome из supplierDescription). Подписи — в шторке «В корзину». */
+/** Значки поставщика, как на сайте (Font Awesome из supplierDescription). Расшифровка — по ⓘ в шапке. */
 @Composable
 private fun SupplierIcons(o: Offer, ink: Color) {
     val noReturnText = AppConfig.text("common.no_return", "Возврат невозможен")
@@ -607,6 +658,69 @@ private fun SupplierIcons(o: Offer, ink: Color) {
                 Text(if (b.text == usedText) usedText else "•", color = faColor(if (b.kind == BadgeKind.Bad) "red" else b.color, ink),
                     fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
             }
+        }
+    }
+}
+
+/** Расшифровка значков под сроком поставки: открывается по ⓘ в шапке выдачи. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OfferLegendSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(AppConfig.text("offers.legend_title", "Значки у поставщиков"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                AppConfig.text("offers.legend_intro", "Они стоят под сроком поставки и подсказывают, что это за склад и какие у него условия."),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            LegendRow(
+                "\ue509", AppConfig.text("offers.legend.reliable_title", "Надёжный поставщик"),
+                AppConfig.text("offers.legend.reliable_text", "Проверенный склад — заказ приходит в срок."), DeliveryColors.today
+            )
+            LegendRow(
+                "\ue50a", AppConfig.text("offers.legend.partner_title", "Партнёрский склад"),
+                AppConfig.text("offers.legend.partner_text", "Склад партнёра магазина."), MaterialTheme.colorScheme.primary
+            )
+            LegendRow(
+                "\ue50b", AppConfig.text("offers.legend.third_title", "Сторонний склад"),
+                AppConfig.text("offers.legend.third_text", "Поставщик со стороны — срок и наличие уточняет он."), DeliveryColors.later
+            )
+            LegendRow(
+                "\uf158", AppConfig.text("offers.legend.pay_title", "Оплата при заказе"),
+                AppConfig.text("offers.legend.pay_text", "Можно оплатить при получении."), DeliveryColors.soon
+            )
+            LegendRow(
+                "\uf3e5", AppConfig.text("offers.legend.return_title", "Возврат по согласованию"),
+                AppConfig.text("offers.legend.return_text", "Возврат возможен по договорённости с магазином."), MaterialTheme.colorScheme.primary
+            )
+            LegendRow(
+                "\uf3e5", AppConfig.text("common.no_return", "Возврат невозможен"),
+                AppConfig.text("offers.legend.no_return_text", "Эту деталь вернуть нельзя."), MaterialTheme.colorScheme.error
+            )
+            LegendRow(
+                null, AppConfig.text("common.used", "Б/у"),
+                AppConfig.text("offers.legend.used_text", "Деталь с пробегом."), MaterialTheme.colorScheme.error
+            )
+        }
+    }
+}
+
+@Composable
+private fun LegendRow(glyph: String?, title: String, text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+            if (glyph != null) FaGlyph(glyph, null, size = 18.sp, color = color)
+            else Text(
+                "•", color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -768,11 +882,7 @@ private fun PhotoSearchButton(brand: String, number: String) {
                 contentDescription = AppConfig.text("offers.photo_search", "Найти фото в интернете")
             }
         ) {
-            Text(
-                com.example.myapplication.ui.FaIcons.Camera,
-                fontFamily = com.example.myapplication.ui.FaSolid,
-                fontSize = 20.sp
-            )
+            FaGlyph(FaIcons.Camera, null, size = 20.sp)
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(AppConfig.text("offers.photo_yandex", "Фото в Яндексе")) }, onClick = { menu = false; open("https://yandex.ru/images/search?text=$q") })

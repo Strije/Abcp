@@ -184,7 +184,7 @@ class NewsActivity : ComponentActivity() {
                     }
                 ) { padding ->
                     if (html.isBlank()) Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        com.example.myapplication.ui.LoadingState(AppConfig.text("news.loading", "Загружаем новости…"))
                     } else AndroidView(
                         factory = { newsWebView(it, html, dark, interactive = true) },
                         modifier = Modifier.padding(padding).fillMaxSize()

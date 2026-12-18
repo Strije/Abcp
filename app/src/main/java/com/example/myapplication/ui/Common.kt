@@ -14,6 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -32,7 +35,7 @@ fun ErrorState(
     onAction: (() -> Unit)? = null
 ) {
     Column(
-        modifier.fillMaxWidth().padding(24.dp),
+        modifier.fillMaxWidth().padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -68,6 +71,30 @@ fun openChat(ctx: android.content.Context) {
 }
 
 /**
+ * Единое состояние первой загрузки экрана: спиннер и подпись, что именно загружается.
+ * Для долгих поисков (ABCP отвечает до минуты) — WaitingState с полоской и «Отменить».
+ */
+@Composable
+fun LoadingState(
+    label: String? = AppConfig.text("common.loading", "Загружаем…"),
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier.fillMaxWidth().padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        CircularProgressIndicator()
+        if (!label.isNullOrBlank()) {
+            Text(
+                label, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/**
  * Долгое ожидание (поиск у поставщиков идёт до минуты): полоска, подпись, которая меняется со временем — видно,
  * что приложение не зависло, — и «Отменить». Доли готовности нет: ABCP отвечает одним куском в самом конце.
  */
@@ -94,15 +121,28 @@ internal fun waitingText(seconds: Int, first: String = AppConfig.text("waiting.s
     else -> AppConfig.text("waiting.almost", "Почти готово. Поставщики отвечают дольше обычного…")
 }
 
-/** Пустой список: текст по центру и необязательное действие. Прокручивается — чтобы работал «потянуть вниз». */
+/**
+ * Пустой список: что здесь будет, почему пусто (hint) и необязательное действие.
+ * Прокручивается — чтобы работал «потянуть вниз».
+ */
 @Composable
-fun EmptyState(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
+fun EmptyState(
+    text: String,
+    action: String? = null,
+    hint: String? = null,
+    modifier: Modifier = Modifier,
+    onAction: (() -> Unit)? = null
+) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
-        Text(text, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        if (!hint.isNullOrBlank()) Text(
+            hint, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
+        )
         if (action != null && onAction != null) Button(onClick = onAction) { Text(action) }
     }
 }
@@ -119,11 +159,14 @@ fun RefreshableContent(
     error: String?,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    loadingLabel: String? = AppConfig.text("common.loading", "Загружаем…"),
     content: @Composable () -> Unit
 ) {
     PullToRefreshBox(isRefreshing = loading && hasData, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
         when {
-            !hasData && loading -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+            !hasData && loading -> Box(Modifier.fillMaxSize()) {
+                LoadingState(loadingLabel, Modifier.align(Alignment.Center))
+            }
             !hasData && error != null -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 ErrorState(error, Modifier.align(Alignment.Center), onRetry = onRefresh)
             }

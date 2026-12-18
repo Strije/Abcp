@@ -239,14 +239,14 @@ private fun QuickGroupsScreen(
 
                 if (noTree) {
                     com.example.myapplication.ui.EmptyState(
-                        "Для этой машины быстрый подбор недоступен",
-                        action = "Открыть все узлы",
+                        AppConfig.text("laximo.quick_unavailable", "Для этой машины быстрый подбор недоступен"),
+                        action = AppConfig.text("laximo.open_all_units", "Открыть все узлы"),
                         onAction = { openAllUnits() }
                     )
                 } else if (treeLoaded && displayItems.isEmpty() && searchQuery.isNotBlank()) {
                     com.example.myapplication.ui.EmptyState(
-                        "Ничего не нашлось. Попробуйте другое слово или откройте все узлы",
-                        action = "Открыть все узлы",
+                        AppConfig.text("laximo.search_empty", "Ничего не нашлось. Попробуйте другое слово или откройте все узлы"),
+                        action = AppConfig.text("laximo.open_all_units", "Открыть все узлы"),
                         onAction = { openAllUnits() }
                     )
                 } else LazyColumn(Modifier.fillMaxSize()) {

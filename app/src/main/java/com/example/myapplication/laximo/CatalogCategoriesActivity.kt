@@ -92,7 +92,7 @@ class CatalogCategoriesActivity : ComponentActivity() {
                         navigationIcon = { com.example.myapplication.ui.BackButton() },
                         title = {
                             Column {
-                                Text(parentName.ifBlank { "Все узлы" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(parentName.ifBlank { AppConfig.text("laximo.all_units", "Все узлы") }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (car.isNotBlank()) Text(
                                     car, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
@@ -102,7 +102,9 @@ class CatalogCategoriesActivity : ComponentActivity() {
                 }) { padding ->
                     Box(Modifier.padding(padding).fillMaxSize()) {
                         when {
-                            loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                            loading -> com.example.myapplication.ui.LoadingState(
+                                AppConfig.text("laximo.loading", "Загружаем каталог…"), Modifier.align(Alignment.Center)
+                            )
                             error != null -> ErrorState(error!!, Modifier.align(Alignment.Center), onRetry = { reload++ })
                             categories.isEmpty() -> EmptyState(AppConfig.text("laximo.empty_catalog", "Каталог для этой машины пуст — спросите менеджера в чате, подберём вручную."))
                             else -> LazyColumn(Modifier.fillMaxSize()) {

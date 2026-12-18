@@ -182,7 +182,7 @@ class ChatActivity : ComponentActivity() {
                     }
                 ) { padding ->
                     if (native == null) Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                        CircularProgressIndicator()
+                        com.example.myapplication.ui.LoadingState(AppConfig.text("chat.loading", "Открываем чат…"))
                     } else if (native == true) NativeChat(Modifier.padding(padding).consumeWindowInsets(padding).imePadding())
                     else Box(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
                         AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
@@ -190,7 +190,7 @@ class ChatActivity : ComponentActivity() {
                         if (failed) Surface(Modifier.fillMaxSize()) {
                             Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
                                 ErrorState(
-                                    "Чат не открылся — нет связи с интернетом.\nМожно позвонить в магазин или написать в MAX.",
+                                    AppConfig.text("chat.error", "Чат не открылся — нет связи с интернетом.\nМожно позвонить в магазин или написать в MAX."),
                                     onRetry = { failed = false; web.reload() }
                                 )
                             }

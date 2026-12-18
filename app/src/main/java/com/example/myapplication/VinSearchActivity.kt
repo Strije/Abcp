@@ -75,7 +75,7 @@ class VinSearchActivity : ComponentActivity() {
 
                 fun onSearchClick() {
                     if (vinText.isBlank()) {
-                        error = "Введите VIN, номер кузова или госномер"
+                        error = AppConfig.text("vin.enter", "Введите VIN, номер кузова или госномер")
                         return
                     }
                     // Единый вид: без пробелов, заглавными, русские буквы-двойники заменены латинскими
@@ -155,7 +155,7 @@ class VinSearchActivity : ComponentActivity() {
                             val codes = extractVehicleCodes(recognizeText(ctx, uri))
                             com.example.myapplication.Analytics.event("photo_scan", mapOf("codes" to codes.size))
                             when (codes.size) {
-                                0 -> error = "На фото не нашлось VIN или номера. Попробуйте снять ближе и ровнее."
+                                0 -> error = AppConfig.text("vin.photo_empty", "На фото не нашлось VIN или номера. Попробуйте снять ближе и ровнее.")
                                 1 -> { vinText = codes[0].value; onSearchClick() }
                                 else -> scanChoices = codes
                             }
@@ -164,7 +164,7 @@ class VinSearchActivity : ComponentActivity() {
                         } catch (e: Throwable) {
                             // Throwable: нехватка памяти на огромном снимке — не Exception
                             com.example.myapplication.Analytics.error("Подбор → распознавание фото", e)
-                            error = "Не удалось распознать фото. Попробуйте снять ещё раз или введите номер вручную."
+                            error = AppConfig.text("vin.photo_error", "Не удалось распознать фото. Попробуйте снять ещё раз или введите номер вручную.")
                         } finally {
                             scanning = false
                         }
@@ -249,7 +249,7 @@ class VinSearchActivity : ComponentActivity() {
                                                 try {
                                                     takePhoto.launch(photoUri)
                                                 } catch (e: android.content.ActivityNotFoundException) {
-                                                    error = "Не нашлось приложения камеры. Выберите фото из галереи или введите номер вручную."
+                                                    error = AppConfig.text("vin.no_camera", "Не нашлось приложения камеры. Выберите фото из галереи или введите номер вручную.")
                                                 }
                                             }
                                         )
@@ -260,7 +260,7 @@ class VinSearchActivity : ComponentActivity() {
                                                 try {
                                                     pickPhoto.launch("image/*")
                                                 } catch (e: android.content.ActivityNotFoundException) {
-                                                    error = "Не нашлось приложения для выбора фото. Введите номер вручную."
+                                                    error = AppConfig.text("vin.no_gallery", "Не нашлось приложения для выбора фото. Введите номер вручную.")
                                                 }
                                             }
                                         )
@@ -271,7 +271,7 @@ class VinSearchActivity : ComponentActivity() {
                         )
                         // Одна подсказка про фото (раньше была ещё разовая карточка с тем же текстом)
                         Text(
-                            "Нажмите кнопку с камерой в поле и сфотографируйте табличку VIN, СТС или номер машины — распознаем сами",
+                            AppConfig.text("vin.photo_hint", "Нажмите кнопку с камерой в поле и сфотографируйте табличку VIN, СТС или номер машины — распознаем сами"),
                             style = MaterialTheme.typography.bodySmall
                         )
 
@@ -280,7 +280,7 @@ class VinSearchActivity : ComponentActivity() {
                             enabled = !loading,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(if (loading) "Поиск..." else "Найти")
+                            Text(if (loading) AppConfig.text("vin.searching", "Поиск...") else AppConfig.text("common.find", "Найти"))
                         }
 
                         if (error != null) {
@@ -291,8 +291,8 @@ class VinSearchActivity : ComponentActivity() {
                         }
 
                         if (loading) {
-                            Box(Modifier.fillMaxWidth()) {
-                                CircularProgressIndicator(Modifier.align(Alignment.Center))
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                com.example.myapplication.ui.LoadingState(AppConfig.text("vin.loading", "Загружаем данные автомобиля…"))
                             }
                         }
 

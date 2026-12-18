@@ -93,12 +93,16 @@ fun GarageScreen() {
         RefreshableContent(
             hasData = cars != null, loading = loading, error = error,
             // Потянули вниз — человек хочет свежий список, кэш не в счёт
-            onRefresh = { GarageCache.invalidate(ctx); reload++ }, modifier = Modifier.padding(padding)
+            onRefresh = { GarageCache.invalidate(ctx); reload++ }, modifier = Modifier.padding(padding),
+            loadingLabel = AppConfig.text("garage.loading", "Загружаем гараж…")
         ) {
             val list = cars.orEmpty()
             if (list.isEmpty()) EmptyState(
-                "В гараже пока нет машин.\nНайдите свою по VIN, номеру кузова или госномеру и нажмите «＋ В мой гараж» — " +
-                    "дальше подбор будет в одно касание."
+                AppConfig.text("garage.empty_title", "В гараже пока нет машин"),
+                hint = AppConfig.text(
+                    "garage.empty_hint",
+                    "Найдите свою по VIN, номеру кузова или госномеру и нажмите «＋ В мой гараж» — дальше подбор будет в одно касание."
+                )
             ) else LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 // Снизу место под кнопку «Найти авто», чтобы она не закрывала последнюю машину

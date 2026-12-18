@@ -29,6 +29,8 @@ import com.example.myapplication.SessionManager
 import com.example.myapplication.defaultShipmentDate
 import com.example.myapplication.pickupEstimate
 import com.example.myapplication.shipmentDateLabel
+import com.example.myapplication.ui.EmptyState
+import com.example.myapplication.ui.LoadingState
 import com.example.myapplication.ui.openExternal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -150,7 +152,7 @@ class CheckoutActivity : ComponentActivity() {
                 Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("checkout.title", "Оформление заказа")) }) }) { padding ->
                     Box(Modifier.padding(padding).fillMaxSize()) {
                         when {
-                            loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                            loading -> LoadingState(AppConfig.text("checkout.loading", "Загружаем оформление…"), Modifier.align(Alignment.Center))
                             done != null -> Column(
                                 Modifier.align(Alignment.Center).padding(24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -180,19 +182,15 @@ class CheckoutActivity : ComponentActivity() {
                                     finish()
                                 }) { Text(AppConfig.text("checkout.my_orders", "Мои заказы")) }
                             }
-                            emptyBasket -> Column(
-                                Modifier.align(Alignment.Center).padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(AppConfig.text("checkout.empty_basket", "Корзина пуста"), style = MaterialTheme.typography.headlineSmall)
-                                Spacer(Modifier.height(8.dp))
-                                Text(AppConfig.text("checkout.empty_hint", "Если вы только что оформляли заказ, он в «Моих заказах»."), textAlign = TextAlign.Center)
-                                Spacer(Modifier.height(16.dp))
-                                Button(onClick = {
+                            emptyBasket -> EmptyState(
+                                AppConfig.text("checkout.empty_basket", "Корзина пуста"),
+                                action = AppConfig.text("checkout.my_orders", "Мои заказы"),
+                                hint = AppConfig.text("checkout.empty_hint", "Если вы только что оформляли заказ, он в «Моих заказах»."),
+                                onAction = {
                                     startActivity(Intent(this@CheckoutActivity, OrdersActivity::class.java))
                                     finish()
-                                }) { Text(AppConfig.text("checkout.my_orders", "Мои заказы")) }
-                            }
+                                }
+                            )
                             o == null -> com.example.myapplication.ui.ErrorState(
                                 error ?: AppConfig.text("checkout.load_error", "Не удалось загрузить варианты оформления"), Modifier.align(Alignment.Center),
                                 onRetry = { reload++ }

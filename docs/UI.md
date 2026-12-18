@@ -41,12 +41,21 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `checkout.site_fields` | `on` — передавать поля сайта прямо в API (по умолчанию `off`) |
 | `cart.*` | корзина: заголовок, «Оформить», «Удалить…», диалоги |
 | `offers.*` | выдача: «Показать все варианты», «Спросить менеджера», «В корзину», фильтры |
+| `offers.sort.*`, `offers.term.*` | сортировка («Быстрее», «Дешевле») и срок («Сегодня», «До 3 дней») |
+| `offers.legend_open`, `offers.legend_title`, `offers.legend_intro` | вход и заголовок расшифровки значков (ⓘ в шапке выдачи) |
+| `offers.legend.reliable_title/_text`, `.partner_title/_text`, `.third_title/_text`, `.pay_title/_text`, `.return_title/_text`, `.no_return_text`, `.used_text` | расшифровка значков поставщиков |
+| `offers.loading`, `offers.load_error`, `offers.own_section`, `offers.analogs_section`, `offers.own_empty_term`, `offers.own_empty_warranty`, `offers.own_empty`, `offers.new_search_text`, `offers.frequent_warning`, `offers.added`, `offers.go_to_cart`, `offers.add_error`, `offers.not_added_title`, `offers.check_cart_title`, `offers.cart_unknown`, `offers.guest_prices` | подписи и сообщения выдачи |
 | `orders.*` | заказы: вкладки, «Сумма», «Долг», «Оплатить» |
 | `order.*` | карточка заказа: «Отменить позицию», «Купить ещё», «Повторить заказ» |
 | `garage.*` | гараж: «Найти авто», «Подобрать запчасти» |
 | `login.*`, `account.*` | вход, регистрация, восстановление пароля |
 | `search.*`, `vin.*` | поиск по номеру и по автомобилю |
-| `laximo.*` | подбор по авто: «Все узлы», «Схема», «Сбросить», карточка детали, подсказки схемы |
+| `laximo.*` | подбор по авто: «Все узлы», «Схема», «Сбросить», карточка детали, подсказки схемы, `laximo.loading`, `laximo.units_title`, `laximo.quick_unavailable`, `laximo.open_all_units`, `laximo.search_empty` |
+| `waiting.search`, `waiting.suppliers`, `waiting.slow`, `waiting.almost`, `common.loading` | ожидание поиска и первая загрузка экрана |
+| `cart.loading`, `cart.empty_hint`, `orders.loading`, `orders.empty_hint`, `orders.empty_active_hint`, `orders.empty_done_hint` | загрузка и пустые состояния корзины и заказов |
+| `garage.loading`, `garage.empty_title`, `garage.empty_hint`, `order.loading`, `checkout.loading`, `common.find` | гараж, заказ, оформление |
+| `screen.loading`, `screen.load_error`, `screen.not_found`, `news.loading`, `chat.loading`, `chat.error`, `search.searching` | экраны с сервера, новости, чат, поиск |
+| `vin.loading`, `vin.enter`, `vin.photo_hint`, `vin.photo_empty`, `vin.photo_error`, `vin.no_camera`, `vin.no_gallery`, `vin.searching` | поиск по VIN и распознавание фото |
 | `warranty.*` | шторка гарантии: рейтинг, условия, памятка, ссылки |
 | `vpn.*` | карточка «Включён VPN» и подсказка в ошибках связи |
 | `battery.*` | карточка про экономию батареи после заказа |

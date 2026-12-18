@@ -17,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.AppConfig
 import com.example.myapplication.BuildConfig
+import com.example.myapplication.ui.FaGlyph
+import com.example.myapplication.ui.FaIcons
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -99,7 +101,10 @@ fun WarrantySheet(w: BrandWarranty, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(w.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("🛡 ${w.warranty}", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FaGlyph(FaIcons.Shield, null, size = 18.sp)
+                Text(w.warranty, style = MaterialTheme.typography.titleMedium)
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RatingCups(w.rating, MaterialTheme.typography.titleMedium)
                 Text(AppConfig.text("warranty.rating", "рейтинг магазина: {0} из 5", "%.1f".format(w.rating)), style = MaterialTheme.typography.bodySmall)

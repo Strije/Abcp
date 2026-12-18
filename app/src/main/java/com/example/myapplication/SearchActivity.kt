@@ -248,13 +248,13 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
             }
 
             when {
-                loading -> WaitingState(first = "Ищем номер…", onCancel = { stopSearch() })
+                loading -> WaitingState(first = AppConfig.text("search.searching", "Ищем номер…"), onCancel = { stopSearch() })
                 error != null -> {
                     // Текст советует написать менеджеру — даём кнопку рядом
                     val toChat = "менеджер" in error!!
                     ErrorState(
                         error!!, onRetry = { search() },
-                        action = if (toChat) "Спросить менеджера" else null,
+                        action = if (toChat) AppConfig.text("search.ask_manager", "Спросить менеджера") else null,
                         onAction = if (toChat) { { com.example.myapplication.ui.openChat(ctx) } } else null
                     )
                 }

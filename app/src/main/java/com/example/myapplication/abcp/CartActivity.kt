@@ -154,11 +154,15 @@ fun CartScreen(reloadKey: Int) {
     ) { padding ->
         RefreshableContent(
             hasData = basket != null, loading = loading, error = error,
-            onRefresh = { localReload++ }, modifier = Modifier.padding(padding)
+            onRefresh = { localReload++ }, modifier = Modifier.padding(padding),
+            loadingLabel = AppConfig.text("cart.loading", "Загружаем корзину…")
         ) {
-            if (items.isEmpty()) EmptyState(AppConfig.text("cart.empty", "Корзина пуста"), AppConfig.text("cart.find", "Найти запчасть")) {
-                ctx.startActivity(Intent(ctx, SearchActivity::class.java))
-            } else LazyColumn(
+            if (items.isEmpty()) EmptyState(
+                AppConfig.text("cart.empty", "Корзина пуста"),
+                action = AppConfig.text("cart.find", "Найти запчасть"),
+                hint = AppConfig.text("cart.empty_hint", "Добавьте запчасти из поиска или выдачи — они появятся здесь."),
+                onAction = { ctx.startActivity(Intent(ctx, SearchActivity::class.java)) }
+            ) else LazyColumn(
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
