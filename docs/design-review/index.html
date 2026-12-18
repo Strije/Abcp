@@ -223,6 +223,8 @@
   }
   .brand-link { color: var(--navy); font-weight: 700; }
   html[data-theme="dark"] .brand-link { color: var(--navy-light); }
+  .two-pane { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  .pane { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 
   .checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
   .check { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; padding: 12px; font-size: 13px; }
@@ -235,6 +237,7 @@
   @media (max-width: 640px) {
     .compare { grid-template-columns: 1fr; }
     .wrap { padding: 20px 12px 48px; }
+    .two-pane { grid-template-columns: 1fr; }
   }
   html[data-theme="dark"] .frame { box-shadow: 0 18px 40px rgba(0,0,0,.5); }
 </style>
@@ -321,6 +324,16 @@
         <span class="tag med">Самовывоз</span>
         <h3>Перекрёстный офис: +24 часа</h3>
         <p>Если в корзине деталь из другого офиса того же города, «Можно забрать» сдвигается на сутки, а под сроком появляется примечание.</p>
+      </div>
+      <div class="card">
+        <span class="tag high">Главная</span>
+        <h3>Поиск → действия → личное → новости</h3>
+        <p>Сразу под поиском и объявлением — четыре плитки («Подбор по авто», «Спросить менеджера», «Мои заказы», «Корзина»), ниже машина и баланс, новости и магазины в конце.</p>
+      </div>
+      <div class="card">
+        <span class="tag med">Laximo · планшет</span>
+        <h3>Две панели: схема и детали</h3>
+        <p>На экране от 840dp схема с номерами — слева, список деталей — справа; выбранная деталь поднимается наверх правой панели. На телефоне порядок прежний.</p>
       </div>
     </div>
   </section>
@@ -661,6 +674,55 @@
         </div>
       </div>
 
+      <!-- Laximo tablet two-pane -->
+      <div class="frame-wrap">
+        <span class="frame-label">Laximo · планшет (от 840dp): схема слева, детали справа</span>
+        <div class="frame" style="--frame-w: 820px">
+          <div class="screen">
+            <div class="col" style="max-width: none">
+              <div class="row">
+                <svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-back"/></svg>
+                <div class="grow"><div class="s-title">Тормозная система передняя</div><div class="small muted">Bosch · схема узла</div></div>
+              </div>
+              <div class="two-pane">
+                <div class="pane">
+                  <div style="background:#fff;border-radius:10px;border:1px solid var(--outline);padding:10px">
+                    <div style="position:relative;height:190px;border:1px dashed #c9cfda;border-radius:8px;background:#fbfcfe">
+                      <span style="position:absolute;left:16%;top:22%;background:#1C3A6E;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;padding:0 5px">5</span>
+                      <span style="position:absolute;left:44%;top:12%;background:#1C3A6E;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;padding:0 5px">8</span>
+                      <span style="position:absolute;left:62%;top:42%;background:#F08A24;color:#1B1F27;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:700;padding:0 5px">10</span>
+                      <span style="position:absolute;left:30%;top:64%;background:#1C3A6E;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;padding:0 5px">12</span>
+                      <span style="position:absolute;left:72%;top:70%;background:#1C3A6E;color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;padding:0 5px">14</span>
+                    </div>
+                  </div>
+                  <div class="s-title" style="font-size:1em">Номера на схеме</div>
+                  <div class="badges"><span class="chip">5</span><span class="chip">8</span><span class="chip info">10</span><span class="chip">12</span><span class="chip">14</span></div>
+                  <div class="small muted">Нажмите номер на схеме или деталь в списке, «Цены» — предложения магазина по этому номеру.</div>
+                </div>
+                <div class="pane">
+                  <div class="row">
+                    <span class="s-title grow" style="font-size:1em">№ 10 на схеме</span>
+                    <span class="btn text" style="min-height:40px;padding:6px 4px;font-size:.85em">Сбросить</span>
+                  </div>
+                  <div class="card-ui">
+                    <div class="row"><span class="bold grow">Скоба тормозного суппорта</span><span class="small muted">№ 10</span></div>
+                    <div class="small muted">Bosch 1 987 470 123 · левая</div>
+                    <div class="row"><span style="font-size:1.05em;font-weight:700">4 120 ₽</span><span class="grow"></span><span class="btn" style="min-height:40px;padding:8px 14px;font-size:.85em">В корзину</span></div>
+                  </div>
+                  <div class="card-ui">
+                    <div class="row"><span class="bold grow">Направляющая суппорта</span><span class="small muted">№ 10</span></div>
+                    <div class="small muted">TRW · правая</div>
+                    <div class="row"><span style="font-size:1.05em;font-weight:700">2 340 ₽</span><span class="grow"></span><span class="btn" style="min-height:40px;padding:8px 14px;font-size:.85em">В корзину</span></div>
+                  </div>
+                  <div class="small muted">Остальные детали узла (8) ▾</div>
+                </div>
+              </div>
+              <div class="small muted">Правая панель листается отдельно; при выборе номера на схеме её список поднимается к выбранной детали. На узком экране — один список, как раньше.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
   </section>
 
@@ -714,6 +776,8 @@
       <div class="check done"><span class="dot">✓</span><div><b>Выбор города</b><br>Флаг <code>city_choice</code>: обязательный выбор при входе, «Сменить город» на главной; у магазинов свой график и координаты маршрута.</div></div>
       <div class="check done"><span class="dot">✓</span><div><b>Фото деталей</b><br>Общий кэш <code>PartImages</code>: камера 48dp в выдаче, корзине и заказе сама меняется на миниатюру, когда фото есть.</div></div>
       <div class="check done"><span class="dot">✓</span><div><b>Перекрёстный самовывоз</b><br>Деталь из другого офиса того же города добавляет 24 часа и примечание в оформлении.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Главная: иерархия</b><br>Поиск → объявление → четыре быстрые плитки → машина и баланс → новости → магазины.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Laximo на планшете</b><br>От 840dp — две панели: схема с номерами слева, список деталей справа.</div></div>
       <div class="check todo"><span class="dot">→</span><div><b>Дальше</b><br>Проверка на живом устройстве: крупный шрифт 130–150%, TalkBack, «Крэши» R8 в AppMetrica, выбор города, карточка Ставрополя и заказ Хрусталёва ↔ ПОР (+24 ч).</div></div>
     </div>
   </section>
