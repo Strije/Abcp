@@ -14,6 +14,9 @@ package com.example.myapplication
  *   arrivals=11:00,15:00             (во сколько в магазин приезжают заказы; «нет» — без привозов)
  *   stores.1.address=ул. Хрусталёва, 111    stores.1.phone=+79782195625    stores.1.office_id=27993
  *   stores.1.city=Севастополь   stores.1.lat=44.561812   stores.1.lon=33.521239   (координаты необязательны)
+ *   stores.3.hours_text=Пн–Пт 9:00–18:00 · Сб 9:00–16:00 · Вс — выходной
+ *   stores.3.week.1=09:00-18:00 … stores.3.week.7=выходной   stores.3.closed=2027-01-01,2027-01-02
+ *   stores.3.arrivals=10:00,15:00   (свой график магазина; не задан — общий hours/arrivals)
  *   city=Севастополь   chat_url=https://…   max_url=https://…
  *   flags.brand_autopick=off
  *   texts.home.search_hint=Артикул, VIN или госномер   (ключи текстов — как в /v1/app-config)
@@ -26,7 +29,7 @@ private val PAGE_KEYS = setOf(
 )
 private val PAGE_KEY_PATTERNS = listOf(
     Regex("^hours\\.week\\.[1-7]$"),
-    Regex("^stores\\.[1-6]\\.(name|address|phone|office_id|city|lat|lon)$"),
+    Regex("^stores\\.[1-6]\\.(name|address|phone|office_id|city|lat|lon|hours_text|arrivals|closed|week\\.[1-7])$"),
     Regex("^flags\\.[a-z0-9_]{1,40}$"),
     Regex("^texts\\.[a-z0-9_.]{1,60}$")
 )
@@ -93,19 +96,21 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
     if (page.isEmpty()) return base
     fun https(key: String) = page[key]?.trim()?.takeIf { it.startsWith("https://") }
 
-    val week = base.schedule.week.toMutableList()
-    for (i in 1..7) page["hours.week.$i"]?.let { v -> if (i - 1 < week.size) week[i - 1] = parseDay(v, week[i - 1]) }
-
-    val closed: Set<String>? = page["hours.closed"]?.let { v ->
+    fun parseClosed(v: String): Set<String>? =
         if (v.trim().lowercase() in NO_WORDS || v.isBlank()) emptySet()
         else v.split(',', ';', ' ').map { it.trim() }.filter { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) }.toSet()
             .takeIf { it.isNotEmpty() }
-    }
-    val arrivals: List<Int>? = page["arrivals"]?.let { v ->
+
+    fun parseArrivals(v: String): List<Int>? =
         if (v.trim().lowercase() in NO_WORDS) emptyList()
         else v.split(',', ';', ' ').filter { it.isNotBlank() }.map { parseClock(it) }
             .takeIf { list -> list.isNotEmpty() && list.all { it != null } }?.filterNotNull()?.sorted()
-    }
+
+    val week = base.schedule.week.toMutableList()
+    for (i in 1..7) page["hours.week.$i"]?.let { v -> if (i - 1 < week.size) week[i - 1] = parseDay(v, week[i - 1]) }
+
+    val closed: Set<String>? = page["hours.closed"]?.let(::parseClosed)
+    val arrivals: List<Int>? = page["arrivals"]?.let(::parseArrivals)
 
     val stores = base.stores.toMutableList()
     for (i in 1..6) {
@@ -120,11 +125,32 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
         }
         val lat = coord("lat", 90.0)
         val lon = coord("lon", 180.0)
-        if (address == null && phone == null && name == null && office == null && city == null && lat == null && lon == null) continue
+        // Свой график магазина на странице: текст, неделя (7 дней), закрытые даты, привозы
+        val hoursText = page["stores.$i.hours_text"]?.takeIf { it.isNotBlank() }
+        val hasSchedule = hoursText != null || page["stores.$i.arrivals"] != null || page["stores.$i.closed"] != null ||
+            (1..7).any { page["stores.$i.week.$it"] != null }
+        if (address == null && phone == null && name == null && office == null && city == null &&
+            lat == null && lon == null && !hasSchedule) continue
         val old = stores.getOrNull(i - 1)
         // Новый магазин без адреса или телефона не заводим — показывать нечего
         val newAddress = address ?: old?.address ?: continue
         val newPhone = phone ?: old?.phone ?: continue
+        val oldHours = old?.hours
+        val storeHours = if (hasSchedule) {
+            val baseSchedule = oldHours?.schedule ?: base.schedule
+            val storeWeek = baseSchedule.week.toMutableList()
+            for (j in 1..7) page["stores.$i.week.$j"]?.let { v ->
+                if (j - 1 < storeWeek.size) storeWeek[j - 1] = parseDay(v, storeWeek[j - 1])
+            }
+            StoreHours(
+                text = hoursText ?: oldHours?.text ?: base.hoursText,
+                schedule = Schedule(
+                    week = storeWeek,
+                    closed = page["stores.$i.closed"]?.let(::parseClosed) ?: baseSchedule.closed,
+                    arrivals = page["stores.$i.arrivals"]?.let(::parseArrivals) ?: baseSchedule.arrivals
+                )
+            )
+        } else oldHours
         val store = Store(
             address = newAddress,
             phone = newPhone,
@@ -134,7 +160,7 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
             city = city ?: old?.city ?: base.city,
             lat = lat ?: old?.lat,
             lon = lon ?: old?.lon,
-            hours = old?.hours
+            hours = storeHours
         )
         if (i - 1 < stores.size) stores[i - 1] = store else stores.add(store)
     }

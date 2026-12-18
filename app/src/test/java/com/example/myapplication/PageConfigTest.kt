@@ -99,6 +99,35 @@ class PageConfigTest {
     }
 
     @Test
+    fun storeScheduleFromPageAndKeptOnOtherEdits() {
+        val cfg = applyPageConfig(
+            base,
+            mapOf(
+                "stores.3.address" to "1-й Юго-Западный пр., 3, этаж 1",
+                "stores.3.phone" to "+7 928 262-59-51",
+                "stores.3.city" to "Ставрополь",
+                "stores.3.hours_text" to "Пн–Пт 9:00–18:00 · Сб 9:00–16:00 · Вс — выходной",
+                "stores.3.week.1" to "09:00-18:00",
+                "stores.3.week.6" to "09:00-16:00",
+                "stores.3.week.7" to "выходной",
+                "stores.3.arrivals" to "10:00, 15:00",
+                "stores.3.closed" to "2027-01-01"
+            )
+        )
+        val hours = cfg.stores[2].hours!!
+        assertEquals("Пн–Пт 9:00–18:00 · Сб 9:00–16:00 · Вс — выходной", hours.text)
+        assertEquals(DayHours(9 * 60, 18 * 60), hours.schedule.week[0])
+        assertEquals(DayHours(9 * 60, 16 * 60), hours.schedule.week[5])
+        assertNull(hours.schedule.week[6])
+        assertEquals(listOf(10 * 60, 15 * 60), hours.schedule.arrivals)
+        assertEquals(setOf("2027-01-01"), hours.schedule.closed)
+        // Правка другого поля магазина не сбрасывает его график
+        val onlyPhone = applyPageConfig(cfg, mapOf("stores.3.phone" to "+7 928 000-00-00"))
+        assertEquals(hours, onlyPhone.stores[2].hours)
+        assertEquals("+79280000000", onlyPhone.stores[2].phone)
+    }
+
+    @Test
     fun emptyPageKeepsServerValues() {
         assertEquals(base, applyPageConfig(base, emptyMap()))
         assertEquals(emptyMap<String, String>(), parsePageConfig("<html><body>Страница не найдена</body></html>"))
