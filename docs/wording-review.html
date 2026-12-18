@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Автодруг92 — формулировки: что меняем и почему</title>
+<meta name="description" content="Таблица для сверки формулировок приложения Автодруг92: сейчас, предлагаем, зачем.">
+<style>
+  :root {
+    --navy: #1C3A6E;
+    --navy-light: #9DB8EC;
+    --orange: #F08A24;
+    --ok: #177A33;
+    --ok-ink: #166534;
+    --warn: #9A5B00;
+    --warn-ink: #92400E;
+    --bg: #F5F6F9;
+    --surface: #FFFFFF;
+    --surface-2: #E9ECF2;
+    --ink: #141821;
+    --ink-2: #3C4353;
+    --muted: #5B6373;
+    --outline: #C4C9D4;
+  }
+  html[data-theme="dark"] {
+    --navy: #9DB8EC;
+    --bg: #0F1115;
+    --surface: #171A20;
+    --surface-2: #23272F;
+    --ink: #F2F4F8;
+    --ink-2: #D5DAE3;
+    --muted: #9AA3B2;
+    --outline: #444B57;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 18px 56px; }
+
+  header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { width: 44px; height: 44px; border-radius: 12px; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 20px; letter-spacing: -.02em; flex: 0 0 auto; }
+  html[data-theme="dark"] .brand-mark { color: #0E2248; }
+  h1 { font-size: clamp(22px, 3vw, 32px); line-height: 1.12; margin: 0 0 4px; letter-spacing: -.02em; }
+  .sub { margin: 0; color: var(--muted); font-size: 14px; max-width: 78ch; }
+  .ctl { background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; padding: 4px; display: flex; gap: 4px; }
+  .ctl button { appearance: none; border: 0; background: transparent; color: var(--ink-2); padding: 7px 12px; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; min-height: 36px; }
+  .ctl button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  html[data-theme="dark"] .ctl button[aria-pressed="true"] { color: #0E2248; }
+
+  .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--outline); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--ink-2); }
+  .pill b { color: var(--ink); }
+
+  .note { background: var(--surface); border: 1px solid var(--outline); border-left: 4px solid var(--orange); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--ink-2); margin: 0 0 26px; }
+  .note p { margin: 0 0 6px; }
+  .note p:last-child { margin: 0; }
+
+  section { margin-top: 34px; }
+  h2 { font-size: 20px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+
+  .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; vertical-align: 1px; margin-right: 5px; }
+  .tag.crit { background: #FCE8E6; color: #B42318; }
+  .tag.high { background: #F7EBD8; color: var(--warn-ink); }
+  .tag.med { background: #E7EDF9; color: #1C3A6E; }
+  .tag.opt { background: var(--surface-2); color: var(--muted); }
+  html[data-theme="dark"] .tag.crit { background: #3B1C1C; color: #FFB4AB; }
+  html[data-theme="dark"] .tag.high { background: #3A2A12; color: #FFD08A; }
+  html[data-theme="dark"] .tag.med { background: #22345A; color: #CFE0FF; }
+
+  .group {
+    background: var(--surface); border: 1px solid var(--outline); border-radius: 14px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 880px; }
+  th, td { text-align: left; vertical-align: top; padding: 11px 12px; border-bottom: 1px solid var(--outline); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 700; background: var(--surface-2); white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.where { width: 19%; min-width: 180px; }
+  td.now { width: 31%; color: var(--ink-2); }
+  td.new { width: 31%; }
+  td.why { width: 19%; min-width: 170px; color: var(--muted); font-size: 12.5px; }
+  .where .scr { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: 11.5px; background: var(--surface-2); border-radius: 5px; padding: 1px 5px; color: var(--ink-2); word-break: break-word; }
+  .num { display: inline-block; font-size: 11px; font-weight: 700; color: var(--muted); margin-right: 4px; }
+  .new span.txt { background: color-mix(in srgb, var(--ok) 11%, transparent); border-left: 3px solid var(--ok); padding: 4px 7px; border-radius: 0 6px 6px 0; display: inline-block; }
+  html[data-theme="dark"] .new span.txt { background: #17351F; border-left-color: #86E0A0; }
+  .opt-mark { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  ul.tight { margin: 0; padding-left: 18px; }
+  ul.tight li { margin: 0 0 4px; }
+  ul.tight li:last-child { margin: 0; }
+
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--outline); padding-top: 14px; }
+  @media (max-width: 640px) {
+    .wrap { padding: 18px 12px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">А</div>
+      <div>
+        <h1>Автодруг92 · формулировки — что меняем и почему</h1>
+        <p class="sub">Таблица для сверки: экран и ключ <code>texts.*</code>, как сейчас в приложении или на сервере, что предлагаем и зачем.</p>
+      </div>
+    </div>
+    <div class="ctl" role="group" aria-label="Тема">
+      <button type="button" id="thLight" aria-pressed="true">Светлая</button>
+      <button type="button" id="thDark" aria-pressed="false">Тёмная</button>
+    </div>
+  </header>
+
+  <div class="summary">
+    <span class="pill"><b>A</b> Ошибки и неоднозначности · 18</span>
+    <span class="pill"><b>B</b> Яснее и по-человечески · 29</span>
+    <span class="pill"><b>C</b> Пунктуация одной пачкой · 8</span>
+    <span class="pill"><b>D</b> Серверные push · 2</span>
+  </div>
+
+  <div class="note">
+    <p><b>Пока ничего не менял</b> — это список на согласование. Все ключи можно переопределить из бота командой <code>/config texts.ключ значение</code> или на странице <code>/api</code>, а значения по умолчанию лежат в приложении (<code>AppConfig.text</code>) и на сервере (<code>push.py</code>, <code>order_history.py</code>).</p>
+    <p>Скажи «принимаю всё» или перечисли номера (например, <b>A3</b>, <b>B10</b>) — применю выбранное в обоих репозиториях локально, без push, и добавлю в итоговый чек-лист «было → стало».</p>
+  </div>
+
+  <section>
+    <h2>A · Ошибки и неоднозначности</h2>
+    <p class="hint">То, что может запутать или прочитаться не так, как мы имели в виду.</p>
+    <div class="group">
+      <table>
+        <thead><tr><th>Где и ключ</th><th>Сейчас</th><th>Предлагаем</th><th>Зачем</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="where"><span class="scr">Главная · «Обновите приложение»</span><span class="num">A1</span><code>update.default_text</code></td>
+            <td class="now">Вышла новая версия — в этой часть функций может не работать.</td>
+            <td class="new"><span class="txt">Вышла новая версия — в старой часть функций может не работать.</span></td>
+            <td class="why">Фраза сломана грамматически: «в этой часть».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">«Уведомления вовремя», шаг 1</span><span class="num">A2</span><code>notif.step1_title</code></td>
+            <td class="now">Уведомления разрешены</td>
+            <td class="new"><span class="txt">Разрешение на уведомления</span></td>
+            <td class="why">Заголовок шага говорит «разрешены», даже когда уведомления ещё выключены и рядом кнопка «Включить».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Оформление · выбор даты</span><span class="num">A3</span><code>checkout.date</code></td>
+            <td class="now">Когда приедете</td>
+            <td class="new"><span class="txt">Когда планируете приехать</span></td>
+            <td class="why">«Когда приедете» звучит как утверждение/допрос; дата ориентировочная, мягкая форма точнее.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Оформление · дата раньше расчётной выдачи</span><span class="num">A4</span><code>checkout.not_arrived_yet</code></td>
+            <td class="now">{0} (ещё не приедет)</td>
+            <td class="new"><span class="txt">{0} (заказ может ещё не приехать)</span></td>
+            <td class="why">Непонятно, кто «не приедет» — дата, заказ или вы.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Оформление · график неизвестен</span><span class="num">A5</span><code>pickup.unknown</code></td>
+            <td class="now">уточните в магазине</td>
+            <td class="new"><span class="txt">время уточняйте в магазине</span></td>
+            <td class="why">В строке «Можно забрать: уточните в магазине» после двоеточия звучит как команда. Push-ключ <code>push.pickup.unknown</code> не трогаем.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Оформление · обрыв связи</span><span class="num">A6</span><code>checkout.maybe_created</code></td>
+            <td class="now">Заказ мог оформиться — прежде чем повторять, проверьте «Мои заказы».</td>
+            <td class="new"><span class="txt">Возможно, заказ уже оформлен — проверьте «Мои заказы», прежде чем повторять.</span></td>
+            <td class="why">«Мог оформиться» — канцелярит; сначала проверка, потом повтор.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Оформление · ответ не дошёл</span><span class="num">A7</span><code>checkout.maybe_done</code></td>
+            <td class="now">Заказ, скорее всего, оформлен — проверьте в «Моих заказах»</td>
+            <td class="new"><span class="txt">Скорее всего, заказ уже оформлен — проверьте его в «Моих заказах»</span></td>
+            <td class="why">«проверьте в „Моих заказах“» пропускает объект; «уже» понятнее.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Оформление · часть позиций ушла</span><span class="num">A8</span><code>checkout.partial_error</code></td>
+            <td class="now">Связь прервалась. Часть позиций, похоже, уже ушла в заказ — проверьте «Мои заказы». В корзине осталось {0} поз.</td>
+            <td class="new"><span class="txt">Связь прервалась. Часть позиций, похоже, уже попала в заказ — проверьте «Мои заказы». В корзине осталось {0} поз.</span></td>
+            <td class="why">«ушла в заказ» — жаргон.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Оформление · позиции изменились</span><span class="num">A9</span><code>checkout.changed_notice</code></td>
+            <td class="now">Цена или наличие некоторых позиций изменились с момента, как вы их положили в корзину. Проверьте позиции с ⚠ ниже (или удалите их в корзине) и подтвердите заказ ещё раз.</td>
+            <td class="new"><span class="txt">У некоторых позиций изменились цена или наличие с тех пор, как вы положили их в корзину. Проверьте позиции с ⚠ ниже (или удалите их в корзине) и подтвердите заказ ещё раз.</span></td>
+            <td class="why">«цена или наличие … изменились» рассогласовано; «с момента, как» — разговорный оборот.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Ошибка «корзина изменилась»</span><span class="num">A10</span><code>error.basket_changed</code></td>
+            <td class="now">Цена или наличие некоторых позиций изменились с момента, как вы положили их в корзину. Проверьте позиции с ⚠ и подтвердите заказ ещё раз.</td>
+            <td class="new"><span class="txt">У некоторых позиций изменились цена или наличие с тех пор, как вы положили их в корзину. Проверьте позиции с ⚠ и подтвердите заказ ещё раз.</span></td>
+            <td class="why">То же — держим два текста одинаковыми.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Регистрация · нужен код</span><span class="num">A11</span><code>account.created_hint</code></td>
+            <td class="now">Мы отправили код. Подтвердите телефон или почту и войдите.</td>
+            <td class="new"><span class="txt">Мы отправили код. Подтвердите телефон или email — и войдите.</span></td>
+            <td class="why">Поле везде называется Email; «подтвердите … и войдите» читается как два одновременных действия.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Регистрация · подтверждение не нужно</span><span class="num">A12</span><code>account.done_hint</code></td>
+            <td class="now">Сейчас войдёте с номером телефона и паролем.</td>
+            <td class="new"><span class="txt">Теперь войдите с номером телефона и паролем.</span></td>
+            <td class="why">Рядом кнопка «Войти»; «Сейчас войдёте» — обещание, а не подсказка.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Статус «Не забрано» · приложение и сервер</span><span class="num">A13</span><code>order.status.not_picked.hint</code></td>
+            <td class="now">Заказ не забрали вовремя. Напишите нам, если он ещё нужен.</td>
+            <td class="new"><span class="txt">Вы не забрали заказ вовремя. Напишите нам, если он ещё нужен.</span></td>
+            <td class="why">Безличное «не забрали» непонятно, к кому относится. Те же подсказки приходят с сервера — <code>order_history.py</code>.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Статус «Подготовил предложение» · приложение и сервер</span><span class="num">A14</span><code>order.status.offer.hint</code></td>
+            <td class="now">Менеджер подобрал вариант. Посмотрите ответ менеджера в позиции или напишите нам в чат.</td>
+            <td class="new"><span class="txt">Менеджер подобрал вариант. Посмотрите ответ в позиции или напишите нам в чат.</span></td>
+            <td class="why">«Менеджер» дважды в двух соседних предложениях. Синхронизировать с <code>order_history.py</code>.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Подтверждение отмены позиции</span><span class="num">A15</span><code>order.cancel_note</code></td>
+            <td class="now">Менеджер получит запрос на отмену и подтвердит его.</td>
+            <td class="new"><span class="txt">Менеджер получит запрос на отмену — он подтвердит его или свяжется с вами.</span></td>
+            <td class="why">Сейчас обещает подтверждение, хотя менеджер может уточнить детали или отказать.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Выдача · исходный номер без предложений</span><span class="num">A16</span><code>offers.own_empty</code><br><code>offers.own_empty_term</code><br><code>offers.own_empty_warranty</code></td>
+            <td class="now">По самому номеру предложений нет<br>По самому номеру с условием «{0}» предложений нет<br>С гарантией по самому номеру предложений нет</td>
+            <td class="new"><span class="txt">По вашему номеру предложений нет<br>По вашему номеру с условием «{0}» предложений нет<br>С гарантией по вашему номеру предложений нет</span></td>
+            <td class="why">«по самому номеру» — внутреннее противопоставление «исходный номер / аналог»; клиенту звучит странно.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Выдача · пусто по фильтру</span><span class="num">A17</span><code>offers.empty_filter</code></td>
+            <td class="now">По условию «{0}» ничего не нашлось — уберите фильтр.</td>
+            <td class="new"><span class="txt">С фильтром «{0}» ничего не нашлось — снимите его.</span></td>
+            <td class="why">«условие»/«уберите» не совпадают с чипом фильтра; рядом уже «с фильтром … снимите его».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Диалог нового поиска по номеру</span><span class="num">A18</span><code>offers.new_search_text</code></td>
+            <td class="now">Откроется выдача по этому номеру. Предложения и отметки ★ будут относиться уже к нему, а не к исходной детали {0}, и носят справочный характер.</td>
+            <td class="new"><span class="txt">Откроется выдача по этому номеру. Предложения и отметки ★ будут относиться уже к нему, а не к исходной детали {0}, и будут справочными.</span></td>
+            <td class="why">Рассогласование времени «будут относиться … и носят»; короче без «справочный характер».</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>B · Яснее и по-человечески</h2>
+    <p class="hint">Смысл тот же, но без канцелярита, повторов и жаргона.</p>
+    <div class="group">
+      <table>
+        <thead><tr><th>Где и ключ</th><th>Сейчас</th><th>Предлагаем</th><th>Зачем</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="where"><span class="scr">Заявка на доступ</span><span class="num">B1</span><code>access.need</code></td>
+            <td class="now">Для вашего аккаунта нужно один раз включить доступ из приложения. Отправьте заявку — менеджер включит его в рабочее время.</td>
+            <td class="new"><span class="txt">Чтобы пользоваться поиском и заказами, нужно один раз включить доступ. Отправьте заявку — менеджер включит его в рабочее время.</span></td>
+            <td class="why">«включить доступ из приложения» — тавтология; сразу говорим, что это даёт.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Корзина · устаревшая позиция</span><span class="num">B2</span><code>cart.stale_item</code></td>
+            <td class="now">Эта позиция устарела (поставщик обновил прайс), и удалить её отдельно не получается</td>
+            <td class="new"><span class="txt">Цены у поставщика изменились, и удалить эту позицию отдельно не получается</span></td>
+            <td class="why">«прайс» — жаргон; «устарела» не объясняет причину.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Корзина · диалог очистки</span><span class="num">B3</span><code>cart.stale_note</code></td>
+            <td class="now">Поставщик обновил прайс, и такие позиции не удаляются по одной. Очистим корзину.</td>
+            <td class="new"><span class="txt">Цены у поставщика изменились, и такие позиции нельзя удалить по одной. Придётся очистить корзину.</span></td>
+            <td class="why">«Очистим» звучит как уже решённое; честнее предупредить «придётся».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Корзина · очистка с возвратом остальных</span><span class="num">B4</span><code>cart.stale_note_keep</code></td>
+            <td class="now">Поставщик обновил прайс, и такие позиции не удаляются по одной. Очистим корзину и сразу положим обратно остальные позиции ({0}).</td>
+            <td class="new"><span class="txt">Цены у поставщика изменились, и такие позиции нельзя удалить по одной. Придётся очистить корзину и сразу вернуть в неё остальные позиции ({0}).</span></td>
+            <td class="why">«положим обратно» разговорно; «вернуть в корзину» точнее.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Корзина · ошибка очистки</span><span class="num">B5</span><code>cart.clear_error</code></td>
+            <td class="now">Не удалось очистить корзину. Проверьте её и попробуйте ещё раз.</td>
+            <td class="new"><span class="txt">Не удалось очистить корзину. Попробуйте ещё раз.</span></td>
+            <td class="why">«Проверьте её» — непонятно, что именно смотреть.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Подсказка про батарею</span><span class="num">B6</span><code>battery.text</code></td>
+            <td class="now">Телефон экономит батарею и может придерживать уведомления — «Заказ готов к выдаче» придёт с опозданием. Разрешите «Автодругу» работать в фоне: заряд это почти не тратит.</td>
+            <td class="new"><span class="txt">Телефон экономит заряд и может задерживать уведомления — «Заказ готов к выдаче» может прийти с опозданием. Разрешите «Автодругу» работать в фоне: заряд это почти не тратит.</span></td>
+            <td class="why">В соседнем экране — «заряд», а не «батарея»; «придёт» звучит как неизбежность.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">«Уведомления вовремя», вступление</span><span class="num">B7</span><code>notif.intro</code></td>
+            <td class="now">Телефоны {0} экономят заряд и могут придерживать уведомления — «Заказ готов» придёт с опозданием. Пройдите шаги ниже, заряд это почти не тратит.</td>
+            <td class="new"><span class="txt">Телефоны {0} экономят заряд и могут придерживать уведомления — «Заказ готов» придёт с опозданием. Пройдите шаги ниже — это почти не расходует заряд.</span></td>
+            <td class="why">«заряд» дважды в одном предложении; «это» без опоры.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Гараж пуст</span><span class="num">B8</span><code>garage.empty_hint</code></td>
+            <td class="now">Найдите свою по VIN, номеру кузова или госномеру и нажмите «＋ В мой гараж» — дальше подбор будет в одно касание.</td>
+            <td class="new"><span class="txt">Найдите свою машину по VIN, номеру кузова или госномеру и нажмите «＋ В мой гараж» — дальше запчасти можно будет подбирать в одно касание.</span></td>
+            <td class="why">«свою» без «машину»; «подбор» — общее слово.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Гараж · подсказка про ☆</span><span class="num">B9</span><code>garage.star_hint</code></td>
+            <td class="now">Нажмите ☆ у машины — она станет «Моей машиной» на главной. Запчасти для неё — в одно касание.</td>
+            <td class="new"><span class="txt">Нажмите ☆ у машины — она появится на главной как «Моя машина». Запчасти для неё — в одно касание.</span></td>
+            <td class="why">«станет „Моей машиной“» — неловкая конструкция.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Приглашение войти (гость)</span><span class="num">B10</span><code>login.prompt</code></td>
+            <td class="now">Войдите, чтобы заказывать, видеть заказы и гараж.</td>
+            <td class="new"><span class="txt">Войдите, чтобы заказывать, следить за заказами и хранить машины в гараже.</span></td>
+            <td class="why">«видеть заказы и гараж» — как список функций; «хранить машины в гараже» понятнее.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Выдача · авто-выбор бренда</span><span class="num">B11</span><code>offers.brand_autopick</code></td>
+            <td class="now">Открыли {0} — его чаще дают поставщики</td>
+            <td class="new"><span class="txt">Открыли {0} — его чаще всего предлагают поставщики</span></td>
+            <td class="why">«чаще дают» — разговорное; «чаще всего» точнее.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Выдача · гостевые цены</span><span class="num">B12</span><code>offers.guest_prices</code></td>
+            <td class="now">Цены — как для гостя: менеджер ещё не включил ваш доступ. Как включит — будут ваши цены и корзина.</td>
+            <td class="new"><span class="txt">Показываем цены как для гостя: менеджер ещё не включил ваш доступ. Как включит — появятся ваши цены и корзина.</span></td>
+            <td class="why">«Цены — как для гостя» обрывочно; «появятся» естественнее.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Шторка «Значки у поставщиков»</span><span class="num">B13</span><code>offers.legend_intro</code></td>
+            <td class="now">Они стоят под сроком поставки и подсказывают, что это за склад и какие у него условия.</td>
+            <td class="new"><span class="txt">Значки под сроком поставки подсказывают, что это за склад и какие у него условия.</span></td>
+            <td class="why">«Они» без опоры, если заголовок шторки не прочитан.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Диалог «★ Частая замена»</span><span class="num">B14</span><code>offers.frequent_warning</code></td>
+            <td class="now">Но это подсказка, а не проверка. Сверяйте оригинальный OEM-номер по каталогу производителя с учётом комплектации и модификации вашей машины и возможных нештатных деталей.</td>
+            <td class="new"><span class="txt">Это только подсказка, а не проверка. Сверяйте оригинальный OEM-номер по каталогу производителя с учётом комплектации и модификации вашей машины и возможных нештатных деталей.</span></td>
+            <td class="why">«Но» цепляется к предыдущей фразе; «только» точнее по смыслу.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Заказ · история статусов</span><span class="num">B15</span><code>order.history_note</code></td>
+            <td class="now">Полная история статусов появится у новых заказов.</td>
+            <td class="new"><span class="txt">У новых заказов история статусов будет полной.</span></td>
+            <td class="why">«история появится у заказов» — не по-русски.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Заказ без позиций</span><span class="num">B16</span><code>order.no_positions</code></td>
+            <td class="now">Позиции отсутствуют</td>
+            <td class="new"><span class="txt">В заказе нет позиций</span></td>
+            <td class="why">Канцелярское «отсутствуют».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Повтор заказа · ошибка</span><span class="num">B17</span><code>order.repeat_failed</code></td>
+            <td class="now">Не добавилось: {0}</td>
+            <td class="new"><span class="txt">Не удалось добавить: {0}</span></td>
+            <td class="why">Остальные ошибки в приложении — «Не удалось …».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Заказы · пустые активные</span><span class="num">B18</span><code>orders.empty_active_hint</code></td>
+            <td class="now">Завершённые заказы — во вкладке «Завершённые».</td>
+            <td class="new"><span class="txt">Их можно посмотреть во вкладке «Завершённые».</span></td>
+            <td class="why">Тавтология «Завершённые — в „Завершённые“».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Заказы · пока пусто</span><span class="num">B19</span><code>orders.empty_hint</code></td>
+            <td class="now">Оформите заказ — он появится здесь, а мы пришлём уведомление, когда он будет готов.</td>
+            <td class="new"><span class="txt">Оформите заказ — он появится здесь, а мы сообщим, когда можно будет забирать.</span></td>
+            <td class="why">Три «он» в одной фразе; «забирать» конкретнее, чем «готов».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Поиск · выбор производителя</span><span class="num">B20</span><code>search.choosing_brand</code></td>
+            <td class="now">Смотрим, кого из производителей чаще предлагают поставщики…</td>
+            <td class="new"><span class="txt">Смотрим, каких производителей чаще предлагают поставщики…</span></td>
+            <td class="why">«кого» о брендах звучит фамильярно.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Поиск авто · нет камеры</span><span class="num">B21</span><code>vin.no_camera</code></td>
+            <td class="now">Не нашлось приложения камеры. Выберите фото из галереи или введите номер вручную.</td>
+            <td class="new"><span class="txt">На устройстве нет приложения камеры. Выберите фото из галереи или введите номер вручную.</span></td>
+            <td class="why">«Не нашлось приложения» — калька; называем причину.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Поиск авто · нет галереи</span><span class="num">B22</span><code>vin.no_gallery</code></td>
+            <td class="now">Не нашлось приложения для выбора фото. Введите номер вручную.</td>
+            <td class="new"><span class="txt">На устройстве нет приложения для выбора фото. Введите номер вручную.</span></td>
+            <td class="why">То же.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Поиск авто · VIN не найден</span><span class="num">B23</span><code>vin.not_found</code></td>
+            <td class="now">Не нашли машину. Проверьте VIN или номер — или напишите менеджеру, подберём вручную.</td>
+            <td class="new"><span class="txt">Не нашли машину. Проверьте VIN или номер. Если не получается — напишите менеджеру, подберём вручную.</span></td>
+            <td class="why">Двойное «или … — или».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Гарантия · без чека о покупке</span><span class="num">B24</span><code>warranty.no_receipt</code></td>
+            <td class="now">Чек о покупке у нас не нужен — продажу найдём сами. Поможем оформить акты на установку, снятие и заключение.</td>
+            <td class="new"><span class="txt">Чек о покупке у нас не нужен — продажу найдём сами. Поможем оформить акты на установку и снятие, а также заключение по рекламации.</span></td>
+            <td class="why">«заключение» без уточнения читается неполно — выше в списке это «заключение по рекламации».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Ошибки распознавания фото</span><span class="num">B25</span><code>scan.photo_unreadable</code></td>
+            <td class="now">Фото не читается</td>
+            <td class="new"><span class="txt">Не удалось прочитать фото</span></td>
+            <td class="why">Разговорно; рядом «Не удалось распознать фото».</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Нет приложения для ссылки</span><span class="num">B26</span><code>common.no_app</code></td>
+            <td class="now">Не на чем открыть ссылку — подходящего приложения нет.</td>
+            <td class="new"><span class="txt">Не удалось открыть ссылку — подходящего приложения нет.</span></td>
+            <td class="why">«не на чем» — разговорный оборот; нейтральнее и точнее.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Ошибка кредитного лимита</span><span class="num">B27</span><code>error.credit_limit</code></td>
+            <td class="now">Заказ не принят: превышен кредитный лимит. Оплатите долг в разделе «Заказы» (кнопка «Оплатить») или позвоните менеджеру.</td>
+            <td class="new"><span class="txt">Заказ не принят: превышен кредитный лимит. Оплатите долг в разделе «Заказы» (там есть кнопка «Оплатить») или позвоните менеджеру.</span></td>
+            <td class="why">«(кнопка „Оплатить“)» — как ярлык; «там есть» подсказывает, где искать.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Подсказка про кратность</span><span class="num">B28</span><code>error.multiplicity_hint</code></td>
+            <td class="now">Измените количество кнопками − / + в корзине — они учитывают упаковку.</td>
+            <td class="new"><span class="txt">Измените количество кнопками − / + в корзине — они подбирают его кратно упаковке.</span></td>
+            <td class="why">«учитывают упаковку» не объясняет, что произойдёт с количеством.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Наличие не пришло <span class="tag opt">опционально</span></span><span class="num">B29</span><code>stock.checking</code></td>
+            <td class="now">Наличие уточним</td>
+            <td class="new"><span class="txt">Наличие уточняется</span></td>
+            <td class="why">«уточним» обещает действие от магазина; «уточняется» честно описывает статус.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>C · Пунктуация и единообразие</h2>
+    <p class="hint">Мелочи одной пачкой — по отдельности в таблицу не выносил.</p>
+    <div class="group">
+      <table>
+        <thead><tr><th>Где и ключ</th><th>Сейчас</th><th>Предлагаем</th><th>Зачем</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="where"><span class="scr">Пачка из 8 ключей</span><span class="num">C1</span>
+              <code>offers.cart_unknown</code><br>
+              <code>offers.no_original</code><br>
+              <code>vin.photo_hint</code><br>
+              <code>vin.searching</code><br>
+              <code>profile.password_changed</code><br>
+              <code>update.file_corrupt</code><br>
+              <code>common.no_calls</code><br>
+              <code>order.repeat_check_failed</code>
+            </td>
+            <td class="now">
+              <ul class="tight">
+                <li>…добавлять ещё раз, — иначе количество удвоится.</li>
+                <li>…ниже аналоги</li>
+                <li>…распознаем сами</li>
+                <li>Поиск...</li>
+                <li>Пароль изменился — войдите заново</li>
+                <li>Файл обновления повреждён, попробуйте ещё раз</li>
+                <li>…Номер {0} скопирован</li>
+                <li>…попробуйте позже</li>
+              </ul>
+            </td>
+            <td class="new">
+              <ul class="tight">
+                <li><span class="txt">…добавлять ещё раз — иначе количество удвоится.</span> (убрать запятую)</li>
+                <li><span class="txt">…ниже аналоги.</span></li>
+                <li><span class="txt">…распознаем сами.</span></li>
+                <li><span class="txt">Поиск…</span> (многоточие как везде)</li>
+                <li><span class="txt">Пароль изменился — войдите заново.</span></li>
+                <li><span class="txt">Файл обновления повреждён, попробуйте ещё раз.</span></li>
+                <li><span class="txt">…Номер {0} скопирован.</span></li>
+                <li><span class="txt">…попробуйте позже.</span></li>
+              </ul>
+            </td>
+            <td class="why">Лишняя запятая перед тире, пропущенные точки, «...» вместо «…».</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>D · Серверные push</h2>
+    <p class="hint">Тексты в <code>avtodrug-server/app/push.py</code>, уже читаются из <code>texts.*</code>.</p>
+    <div class="group">
+      <table>
+        <thead><tr><th>Где и ключ</th><th>Сейчас</th><th>Предлагаем</th><th>Зачем</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="where"><span class="scr">Push «Готово к выдаче», часть заказа</span><span class="num">D1</span><code>push.ready_part</code></td>
+            <td class="now">Часть заказа —  <span class="opt-mark">(с пробелом на конце)</span></td>
+            <td class="new"><span class="txt">Часть заказа — уже </span> <span class="opt-mark">(пробел на конце остаётся)</span></td>
+            <td class="why">Сейчас собирается «Часть заказа — можно забирать: адрес · время»; с «уже» — «Часть заказа — уже можно забирать: …». Полностью готовый заказ не меняется.</td>
+          </tr>
+          <tr>
+            <td class="where"><span class="scr">Push «Готово к выдаче», заголовок</span><span class="num">D2</span><code>push.ready_title</code></td>
+            <td class="now">Заказ № {0} готов к выдаче 🎉</td>
+            <td class="new"><span class="txt">Заказ № {0} готов к выдаче</span></td>
+            <td class="why"><span class="tag opt">опционально</span> Если эмодзи в заголовке шторки уведомлений кажется лишним — уберём. Скажи, оставить или убрать.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Стенд-таблица для согласования. Ключи и значения по умолчанию сверены с приложением (<code>AppConfig.text</code>) и сервером (<code>push.py</code>, <code>order_history.py</code>); ничего не применено.
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var light = document.getElementById('thLight');
+    var dark = document.getElementById('thDark');
+    function setTheme(t) {
+      root.setAttribute('data-theme', t);
+      light.setAttribute('aria-pressed', String(t === 'light'));
+      dark.setAttribute('aria-pressed', String(t === 'dark'));
+    }
+    light.addEventListener('click', function () { setTheme('light'); });
+    dark.addEventListener('click', function () { setTheme('dark'); });
+  })();
+</script>
+</body>
+</html>
