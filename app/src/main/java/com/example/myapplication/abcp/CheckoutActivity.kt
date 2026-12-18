@@ -210,7 +210,7 @@ class CheckoutActivity : ComponentActivity() {
                                 val total = basket.sumOf { it.price * it.quantity }
                                 Text(AppConfig.text("checkout.summary", "{0} поз. на {1}", basket.size, formatRub(total)), style = MaterialTheme.typography.titleMedium)
                                 val ready = remember(basket) { estimate(basket) }
-                                Text(AppConfig.text("checkout.ready_at", "Когда забрать: {0}", ready.text))
+                                Text(AppConfig.text("checkout.ready_at", "Можно забрать: {0}", ready.text))
                                 // Что заказываем — свёрнуто; позиции с замечанием ABCP (нет в наличии, цена) видны сразу
                                 notice?.let {
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
@@ -505,7 +505,7 @@ private fun DateChoice(dates: List<ShipmentDate>, selected: String?, pickupDate:
     val options = dates.take(count).map { d ->
         val label = shipmentDateLabel(d.date, now)
         // Раньше расчётной выдачи приезжать незачем, но выбрать можно: расчёт ориентировочный
-        IdName(d.date, if (label == null) d.name else if (d.date < pickupDate) AppConfig.text("checkout.not_arrived_yet", "{0} (заказ ещё не приедет)", label) else label)
+        IdName(d.date, if (label == null) d.name else if (d.date < pickupDate) AppConfig.text("checkout.not_arrived_yet", "{0} (ещё не приедет)", label) else label)
     }
     Column {
         Choice(AppConfig.text("checkout.date", "Когда приедете"), options, selected, onSelect)

@@ -139,7 +139,7 @@ fun pickupEstimate(nowMillis: Long, deliveryHours: Int, schedule: Schedule): Pic
         1 -> AppConfig.text("pickup.tomorrow", "завтра")
         else -> AppConfig.text("pickup.day_with_weekday", "{0} {1} ({2})", at.day(), MONTHS[at.month() - 1], WEEK_SHORT[at.weekIndex()])
     }
-    return pickup(at, time, AppConfig.text("pickup.approx_after", "ориентировочно {0} после {1}", dayText, clock(time)))
+    return pickup(at, time, AppConfig.text("pickup.approx_after", "примерно {0} после {1}", dayText, clock(time)))
 }
 
 /**

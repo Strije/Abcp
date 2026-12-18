@@ -59,26 +59,26 @@ class PickupTest {
     @Test
     fun twoHoursInTheMorningCatchesTodaysArrival() {
         val p = pickupEstimate(nov(13, 10), 2, schedule)
-        assertEquals("ориентировочно сегодня после 15:00", p.text)
+        assertEquals("примерно сегодня после 15:00", p.text)
         assertEquals("2026-11-13", p.date)
         assertEquals(15, p.hour)
         // Привоз уже прошёл, а срок сегодня — к ближайшему часу после прибытия
-        assertEquals("ориентировочно сегодня после 16:00", pickupEstimate(nov(13, 14), 2, schedule).text)
+        assertEquals("примерно сегодня после 16:00", pickupEstimate(nov(13, 14), 2, schedule).text)
         // Срок сегодня, но к закрытию — уже завтра с открытия
-        assertEquals("ориентировочно завтра после 9:00", pickupEstimate(nov(13, 17), 2, schedule).text)
+        assertEquals("примерно завтра после 9:00", pickupEstimate(nov(13, 17), 2, schedule).text)
     }
 
     @Test
     fun twentyHours() {
         val p = pickupEstimate(nov(13, 10), 20, schedule)
-        assertEquals("ориентировочно завтра после 15:00", p.text)
+        assertEquals("примерно завтра после 15:00", p.text)
         assertEquals("2026-11-14", p.date)
     }
 
     @Test
     fun ninetySixHours() {
         val p = pickupEstimate(nov(13, 10), 96, schedule)
-        assertEquals("ориентировочно 17 нояб. (вт) после 15:00", p.text)
+        assertEquals("примерно 17 нояб. (вт) после 15:00", p.text)
         assertEquals("2026-11-17", p.date)
     }
 
@@ -86,7 +86,7 @@ class PickupTest {
     fun dayMatchesAbcpDeadlineEvenIfHoursLandAfterArrival() {
         // Телефон 13.11: в корзине «16 нояб.», а расчёт по минутам давал 17-е — день должен совпадать со сроком ABCP
         val p = pickupEstimate(nov(13, 13, 27), 76, schedule)
-        assertEquals("ориентировочно 16 нояб. (пн) после 15:00", p.text)
+        assertEquals("примерно 16 нояб. (пн) после 15:00", p.text)
         assertEquals("2026-11-16", p.date)
     }
 
@@ -95,7 +95,7 @@ class PickupTest {
         val closed = schedule.copy(closed = setOf("2026-11-14"))
         // Привоз выпал на закрытый день — на следующий рабочий с открытия
         val p = pickupEstimate(nov(13, 10), 20, closed)
-        assertEquals("ориентировочно 15 нояб. (вс) после 9:00", p.text)
+        assertEquals("примерно 15 нояб. (вс) после 9:00", p.text)
         assertEquals("2026-11-15", p.date)
         assertEquals("в воскресенье, 15 нояб., с 9:00", pickupEstimate(nov(13, 22), 0, closed).text)
     }
@@ -103,15 +103,15 @@ class PickupTest {
     @Test
     fun noArrivalsMeansFromOpening() {
         val none = schedule.copy(arrivals = emptyList())
-        assertEquals("ориентировочно сегодня после 9:00", pickupEstimate(nov(13, 1), 2, none).text)
+        assertEquals("примерно сегодня после 9:00", pickupEstimate(nov(13, 1), 2, none).text)
         // Товар придёт уже после открытия — к ближайшему часу
-        assertEquals("ориентировочно сегодня после 12:00", pickupEstimate(nov(13, 10), 2, none).text)
+        assertEquals("примерно сегодня после 12:00", pickupEstimate(nov(13, 10), 2, none).text)
     }
 
     @Test
     fun weeklyDayOff() {
         val p = pickupEstimate(nov(13, 10), 20, fiveDays)
-        assertEquals("ориентировочно 16 нояб. (пн) после 9:00", p.text)
+        assertEquals("примерно 16 нояб. (пн) после 9:00", p.text)
         assertEquals("2026-11-16", p.date)
     }
 
@@ -119,7 +119,7 @@ class PickupTest {
     fun arrivalAfterClosingMovesToNextDay() {
         // Привоз в 18:00, а в субботу работаем до 17:00
         val late = schedule.copy(arrivals = listOf(18 * 60))
-        assertEquals("ориентировочно 15 нояб. (вс) после 9:00", pickupEstimate(nov(13, 10), 20, late).text)
+        assertEquals("примерно 15 нояб. (вс) после 9:00", pickupEstimate(nov(13, 10), 20, late).text)
     }
 
     @Test

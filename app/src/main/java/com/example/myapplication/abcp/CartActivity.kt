@@ -223,7 +223,7 @@ fun CartScreen(reloadKey: Int) {
                                         modifier = Modifier.size(48.dp)
                                     ) { Text("+") }
                                 }
-                                Text(AppConfig.text("cart.term", "Срок: {0}", formatDelivery(b.deadlineHours, b.deadlineHoursMax)), style = MaterialTheme.typography.bodySmall)
+                                Text(AppConfig.text("cart.term", "Когда ждать: {0}", formatDelivery(b.deadlineHours, b.deadlineHoursMax)), style = MaterialTheme.typography.bodySmall)
                                 b.errorMessage?.let { Text("⚠ $it", color = MaterialTheme.colorScheme.error) }
                             }
                             IconButton(enabled = !locked, onClick = { confirmDelete = b }) {

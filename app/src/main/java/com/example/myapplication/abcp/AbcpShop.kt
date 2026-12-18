@@ -1130,7 +1130,7 @@ private fun daysBetween(a: Calendar, b: Calendar): Int {
 
 fun formatAvailability(a: Int): String =
     if (a > 0) AppConfig.text("stock.available", "Наличие {0} шт.", a)
-    else AppConfig.text("stock.checking", "Наличие уточняется")
+    else AppConfig.text("stock.checking", "Наличие уточним")
 
 
 /** ABCP отдаёт числа по-разному: 4630, "4630.00", "4 630,00" (пробел — разделитель тысяч, бывает неразрывный). */

@@ -385,9 +385,8 @@ fun showOrderNotification(
         .setAutoCancel(true)
         .apply {
             if (routeAddress != null) {
-                val routeQuery = AppConfig.text(
-                    "notification.route_point", "{0}, {1}", com.example.myapplication.StoreInfo.city, routeAddress
-                )
+                val place = com.example.myapplication.routePlace(routeAddress, com.example.myapplication.StoreInfo.city)
+                val routeQuery = AppConfig.text("notification.route_point", "{0}, {1}", place.city, place.address)
                 val route = PendingIntent.getActivity(
                     ctx, ("route" + order).hashCode(),
                     Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(routeQuery)))
