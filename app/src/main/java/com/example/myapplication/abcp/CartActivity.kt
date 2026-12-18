@@ -113,6 +113,8 @@ fun CartScreen(reloadKey: Int) {
                 action()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: QuantityLimitExceeded) {
+                Toast.makeText(ctx, e.message.orEmpty(), Toast.LENGTH_LONG).show()
             } catch (e: StaleBasketItem) {
                 com.example.myapplication.Analytics.error("Корзина → устаревшая позиция", e)
                 confirmRebuild = setOf(b)

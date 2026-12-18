@@ -6,6 +6,9 @@ import com.example.myapplication.abcp.RepeatSource
 import com.example.myapplication.abcp.basketQuantity
 import com.example.myapplication.abcp.basketsToRebuild
 import com.example.myapplication.abcp.isParseError
+import com.example.myapplication.abcp.maxOrderQuantity
+import com.example.myapplication.abcp.offerMatchesItem
+import com.example.myapplication.abcp.remainingStock
 import com.example.myapplication.abcp.repeatLine
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
@@ -50,8 +53,8 @@ class BasketRepairTest {
         assertEquals(0, basketQuantity(listOf(otherBasket, otherSupplier), a))
     }
 
-    private fun offer(brand: String, number: String, price: Double, hours: Int = 48, packing: Int = 1) =
-        Offer(brand, number, number, "", price, 1, packing, hours, 0, "s", "k", "", false)
+    private fun offer(brand: String, number: String, price: Double, hours: Int = 48, packing: Int = 1, availability: Int = 0) =
+        Offer(brand, number, number, "", price, availability, packing, hours, 0, "s", "k", "", false)
 
     @Test
     fun repeatComparesBrandsNormalized() {
@@ -79,6 +82,41 @@ class BasketRepairTest {
         assertNull(failed.offer)
         assertTrue(failed.checkFailed)
         assertEquals(2, failed.qty)
+    }
+
+    @Test
+    fun orderLimitRespectsStockAndPacking() {
+        val o = Offer("MANN", "OC90", "OC90", "", 400.0, 5, 2, 0, 0, "s", "k", "", false)
+        assertEquals(4, maxOrderQuantity(o))
+        assertEquals(4, remainingStock(o, 0))
+        assertEquals(2, remainingStock(o, 2))
+        assertEquals(0, remainingStock(o, 4))
+        assertNull(maxOrderQuantity(o.copy(availability = 0)))
+        assertNull(remainingStock(o.copy(availability = 0), 2))
+        // Остаток меньше упаковки — поставщик всё равно продаёт минимум одну упаковку
+        assertEquals(2, maxOrderQuantity(o.copy(availability = 1)))
+    }
+
+    @Test
+    fun repeatCapsQtyByStock() {
+        val src = RepeatSource("MANN", "OC90", 6, 0.0)
+        val limited = offer("MANN", "OC90", 400.0, packing = 2, availability = 5)
+        val line = repeatLine(src, listOf(limited))
+        assertEquals(4, line.qty)
+        assertTrue(line.capped)
+        val enough = offer("MANN", "OC90", 400.0, packing = 2, availability = 10)
+        val line2 = repeatLine(src, listOf(enough))
+        assertEquals(6, line2.qty)
+        assertFalse(line2.capped)
+    }
+
+    @Test
+    fun offerMatchesBasketItemBySupplier() {
+        val o = Offer("MANN", "OC90", "OC90", "", 400.0, 5, 1, 0, 0, "sup", "key", "", false)
+        val b = item("OC90", key = "key").copy(supplierCode = "sup")
+        assertTrue(offerMatchesItem(o, b))
+        assertFalse(offerMatchesItem(o, b.copy(supplierCode = "other")))
+        assertFalse(offerMatchesItem(o.copy(itemKey = "other"), b))
     }
 
     @Test

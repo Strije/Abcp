@@ -580,6 +580,10 @@ private fun RepeatOrderDialog(lines: List<RepeatLine>, onDismiss: () -> Unit, on
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (diff >= 1) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                                 )
+                                if (l.capped && o.availability > 0) Text(
+                                    AppConfig.text("order.repeat_limited", "В наличии {0} шт. — добавим {1} шт.", o.availability, l.qty),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }

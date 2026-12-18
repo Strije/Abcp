@@ -31,8 +31,12 @@ data class RepeatSource(val brand: String, val number: String, val qty: Int, val
 /**
  * Что нашлось сейчас: лучшее предложение (или null — нет в продаже) и количество с учётом упаковки.
  * checkFailed — выдачу получить не удалось (сеть): это не «нет в продаже».
+ * capped — количество урезано остатком поставщика (в заказе было больше, чем сейчас есть).
  */
-data class RepeatLine(val source: RepeatSource, val offer: Offer?, val qty: Int, val checkFailed: Boolean = false)
+data class RepeatLine(
+    val source: RepeatSource, val offer: Offer?, val qty: Int,
+    val checkFailed: Boolean = false, val capped: Boolean = false
+)
 
 /** Строка «Повторить заказ» по выдаче: found = null — выдачу получить не удалось. */
 internal fun repeatLine(src: RepeatSource, found: List<Offer>?): RepeatLine {
@@ -41,8 +45,17 @@ internal fun repeatLine(src: RepeatSource, found: List<Offer>?): RepeatLine {
     val best = found.orEmpty()
         .filter { offerBrandKey(it.brand) == offerBrandKey(src.brand) && it.numberFix.equals(fix, true) }
         .minWithOrNull(compareBy<Offer> { !it.inStore }.thenBy { it.deliveryHours }.thenBy { it.price })
-    val qty = best?.let { val pack = it.packing.coerceAtLeast(1); ((src.qty.coerceAtLeast(1) + pack - 1) / pack) * pack } ?: src.qty
-    return RepeatLine(src, best, qty, checkFailed = found == null)
+    val need = best?.let { offer ->
+        val pack = offer.packing.coerceAtLeast(1)
+        ((src.qty.coerceAtLeast(1) + pack - 1) / pack) * pack
+    }
+    val max = best?.let(::maxOrderQuantity)
+    val qty = when {
+        best == null || need == null -> src.qty
+        max != null && need > max -> max
+        else -> need
+    }
+    return RepeatLine(src, best, qty, checkFailed = found == null, capped = best != null && need != null && qty < need)
 }
 
 /** Итог голосования по брендам номера: кого открыть сразу (или null) и у скольких поставщиков каждый проверенный. */
@@ -262,6 +275,33 @@ internal fun basketQuantity(content: List<BasketItem>, b: BasketItem): Int = con
         cleanNumber(it.number) == cleanNumber(b.number) && offerBrandKey(it.brand) == offerBrandKey(b.brand)
 }.sumOf { it.quantity }
 
+/** То же ли это предложение поставщика, что и позиция корзины. */
+internal fun offerMatchesItem(o: Offer, b: BasketItem): Boolean =
+    o.itemKey == b.itemKey && o.supplierCode == b.supplierCode &&
+        cleanNumber(o.number) == cleanNumber(b.number) && offerBrandKey(o.brand) == offerBrandKey(b.brand)
+
+/**
+ * Сколько всего можно заказать у поставщика: остаток [Offer.availability] вниз до кратности [Offer.packing].
+ * null — ABCP остаток не знает (availability <= 0). Если остаток меньше упаковки, разрешаем одну упаковку —
+ * меньше поставщик не продаёт.
+ */
+internal fun maxOrderQuantity(offer: Offer): Int? {
+    val avail = offer.availability
+    if (avail <= 0) return null
+    val pack = offer.packing.coerceAtLeast(1)
+    return ((avail / pack) * pack).takeIf { it > 0 } ?: pack
+}
+
+/** Сколько ещё можно добавить к уже лежащему в корзине; null — остаток неизвестен, 0 — всё наличие уже там. */
+internal fun remainingStock(offer: Offer, alreadyInCart: Int): Int? {
+    val max = maxOrderQuantity(offer) ?: return null
+    val pack = offer.packing.coerceAtLeast(1)
+    return ((max - alreadyInCart.coerceAtLeast(0)).coerceAtLeast(0) / pack) * pack
+}
+
+/** Остаток предложения кешируем на пару минут: «+» в корзине не должен дёргать выдачу на каждое нажатие. */
+private const val STOCK_TTL_MS = 2 * 60 * 1000L
+
 /** Разбор ответа не удался (ABCP прислал другой вид данных) — это не «нет интернета». */
 internal fun isParseError(e: Throwable): Boolean = e is com.google.gson.JsonParseException || e is IllegalStateException
 
@@ -277,6 +317,11 @@ class StaleBasketItem(reason: String?) : AbcpException(
         "cart.stale_item",
         "Цены у поставщика изменились, и удалить эту позицию отдельно не получается"
     ) + (reason?.takeIf { it.isNotBlank() }?.let { ".\n$it" } ?: ".")
+)
+
+/** Количество сверх остатка у поставщика: корзина не меняется, экран показывает сообщение. */
+class QuantityLimitExceeded(val maxQty: Int) : AbcpException(
+    AppConfig.text("cart.stock_limit", "Доступно к заказу {0} шт. — больше добавить нельзя.", maxQty)
 )
 
 // ---------- Репозиторий ----------
@@ -299,6 +344,11 @@ class AbcpShop(private val session: SessionManager) {
     /** Гость — не вошёл в аккаунт: поиск идёт через наш сервер с ценами гостевого профиля */
     val isGuest: Boolean get() = !session.isLoggedIn()
     private val server by lazy { com.example.myapplication.server.AppServer(session.context) }
+    /** Максимум к заказу по свежей выдаче: ключ offer → Timed(max; 0 — остаток неизвестен) */
+    private val stockCache = java.util.concurrent.ConcurrentHashMap<String, Timed<Int>>()
+
+    private fun stockKey(brand: String, number: String, itemKey: String, supplierCode: String): String =
+        "$login|${offerBrandKey(brand)}|${cleanNumber(number)}|$itemKey|$supplierCode"
 
     suspend fun brands(number: String): List<BrandHit> = emptyIfNoResults {
         items(if (isGuest) server.guestBrands(number) else orGuest({ server.guestBrands(number) }) { call { api.searchBrands(login, psw, number) } })
@@ -485,6 +535,7 @@ class AbcpShop(private val session: SessionManager) {
                         // Сбой связи — не «нет в продаже»: строка получит checkFailed
                         null
                     }
+                    if (found != null) rememberAvailability(found)
                     repeatLine(src, found)
                 }
             }
@@ -497,8 +548,53 @@ class AbcpShop(private val session: SessionManager) {
             if (runCatching { addToBasket(l.offer!!, l.qty) }.isSuccess) null else l.source.title
         }
 
-    suspend fun addToBasket(o: Offer, quantity: Int) =
+    /** Запомнить остаток из свежей выдачи: корзина потом не спрашивает ABCP лишний раз. */
+    fun rememberAvailability(offers: List<Offer>) {
+        if (isGuest) return
+        offers.forEach { o ->
+            if (o.itemKey.isBlank()) return@forEach
+            val max = maxOrderQuantity(o) ?: return@forEach
+            stockCache[stockKey(o.brand, o.number, o.itemKey, o.supplierCode)] = Timed(max, login)
+        }
+    }
+
+    /** Сколько штук этого предложения уже в основной корзине; null — не удалось прочитать корзину. */
+    suspend fun countInBasket(o: Offer): Int? {
+        if (o.itemKey.isBlank()) return null
+        return try {
+            basketContentById(null).filter { offerMatchesItem(o, it) }.sumOf { it.quantity }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Максимум к заказу для позиции корзины по текущему предложению того же поставщика.
+     * null — предложение не нашлось или остаток неизвестен: не мешаем менять количество.
+     */
+    private suspend fun maxOrderableFor(b: BasketItem): Int? {
+        val key = stockKey(b.brand, b.number, b.itemKey, b.supplierCode)
+        val hit = stockCache[key]?.fresh(STOCK_TTL_MS, login)
+        if (hit != null) return hit.takeIf { it > 0 }
+        val found = try {
+            offers(b.number, b.brand)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return null
+        }
+        val o = found.firstOrNull { offerMatchesItem(it, b) } ?: return null
+        val max = maxOrderQuantity(o)
+        stockCache[key] = Timed(max ?: 0, login)
+        return max
+    }
+
+    suspend fun addToBasket(o: Offer, quantity: Int) {
+        rememberAvailability(listOf(o))
         setBasketQuantity(o.brand, o.number, o.itemKey, o.supplierCode, quantity)
+    }
 
     /**
      * Новое количество позиции. ABCP при повторном basket/add прибавляет количество,
@@ -507,7 +603,11 @@ class AbcpShop(private val session: SessionManager) {
     suspend fun changeQuantity(b: BasketItem, newQty: Int) {
         when {
             newQty == b.quantity -> Unit
-            newQty > b.quantity -> setBasketQuantity(b.brand, b.number, b.itemKey, b.supplierCode, newQty - b.quantity, b.basketId)
+            newQty > b.quantity -> {
+                val max = maxOrderableFor(b)
+                if (max != null && newQty > max) throw QuantityLimitExceeded(max)
+                setBasketQuantity(b.brand, b.number, b.itemKey, b.supplierCode, newQty - b.quantity, b.basketId)
+            }
             newQty <= 0 -> removeFromBasket(b)
             // Между удалением и добавлением уходить нельзя: уйдёт клиент с экрана — позиция пропадёт
             else -> withContext(NonCancellable) {

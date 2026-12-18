@@ -104,6 +104,9 @@ class OffersActivity : ComponentActivity() {
                 var sort by remember { mutableStateOf(Sort.Fast) }
                 var term by remember { mutableStateOf<Term?>(null) }
                 var picked by remember { mutableStateOf<Offer?>(null) }
+                // Сколько этого предложения уже в корзине — чтобы не дать добавить сверх остатка
+                var pickedInCart by remember { mutableStateOf<Int?>(null) }
+                var checkingPicked by remember { mutableStateOf(false) }
                 var viewer by remember { mutableStateOf<List<String>?>(null) }
                 var showAll by remember { mutableStateOf(false) }
                 var advices by remember { mutableStateOf<List<BrandHit>>(emptyList()) }
@@ -122,6 +125,12 @@ class OffersActivity : ComponentActivity() {
                 var cartProblem by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
                 LaunchedEffect(Unit) { warranties = Warranties.load() }
                 fun warrantyOf(o: Offer) = warranties[Warranties.key(o.brand)]
+                fun pickOffer(o: Offer) {
+                    if (adding) return
+                    pickedInCart = null
+                    checkingPicked = !shop.isGuest
+                    picked = o
+                }
 
                 LaunchedEffect(Unit) { if (!shop.isGuest) advices = runCatching { shop.advices(brand, number) }.getOrDefault(emptyList()) }
 
@@ -131,6 +140,7 @@ class OffersActivity : ComponentActivity() {
                     error = null
                     try {
                         offers = withConfirmations(shop.offers(number, brand, all = showAll))
+                        shop.rememberAvailability(offers)
                         // «Вы искали» на экране поиска — дописываем сами, без запроса истории у ABCP
                         if (!shop.isGuest) shop.noteSearched(brand, number, description)
                         // Номер есть, а предложений нет — тоже список «что ищут, а у нас нет»
@@ -314,7 +324,7 @@ class OffersActivity : ComponentActivity() {
                                 if (ownGroups.isNotEmpty()) {
                                     item(key = "h_own") { SectionTitle(AppConfig.text("offers.own_section", "Вы искали")) }
                                     items(ownGroups, key = { "o_" + it.first().brand + "|" + it.first().numberFix }) { list ->
-                                        ArticleCard(list, warrantyOf(list.first()), onImage = { viewer = it }, onPick = { if (!adding) picked = it },
+                                        ArticleCard(list, warrantyOf(list.first()), onImage = { viewer = it }, onPick = { pickOffer(it) },
                                             onWarranty = { warrantyShown = it }, onStars = { starsShown = it }, onNumber = { newSearch = it })
                                     }
                                 } else if (own.isNotEmpty() || term != null) {
@@ -341,7 +351,7 @@ class OffersActivity : ComponentActivity() {
                                         SectionTitle(AppConfig.text("offers.analogs_section", "Аналоги · {0} арт., {1} предл.", analogGroups.size, n))
                                     }
                                     items(analogGroups, key = { "a_" + it.first().brand + "|" + it.first().numberFix }) { list ->
-                                        ArticleCard(list, warrantyOf(list.first()), onImage = { viewer = it }, onPick = { if (!adding) picked = it },
+                                        ArticleCard(list, warrantyOf(list.first()), onImage = { viewer = it }, onPick = { pickOffer(it) },
                                             onWarranty = { warrantyShown = it }, onStars = { starsShown = it }, onNumber = { newSearch = it })
                                     }
                                 }
@@ -415,6 +425,13 @@ class OffersActivity : ComponentActivity() {
                     )
                 }
 
+                LaunchedEffect(picked) {
+                    val o = picked
+                    when {
+                        o == null || shop.isGuest -> { pickedInCart = null; checkingPicked = false }
+                        else -> { pickedInCart = shop.countInBasket(o); checkingPicked = false }
+                    }
+                }
                 picked?.let { o ->
                     LaunchedEffect(o) {
                         com.example.myapplication.Analytics.ecomProductCard(
@@ -423,6 +440,8 @@ class OffersActivity : ComponentActivity() {
                     }
                     AddToCartSheet(
                         offer = o,
+                        inCart = pickedInCart,
+                        checkingInCart = checkingPicked,
                         onImage = { viewer = it },
                         onDismiss = { picked = null },
                         onConfirm = { qty ->
@@ -790,13 +809,31 @@ private fun AdvicesBlock(list: List<BrandHit>) {
     }
 }
 
-/** Шторка снизу: фото, срок, метки, количество с учётом кратности и итог. */
+/** Шторка снизу: фото, срок, метки, количество с учётом кратности, остатка и уже лежащего в корзине. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddToCartSheet(offer: Offer, onImage: (List<String>) -> Unit, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+private fun AddToCartSheet(
+    offer: Offer,
+    inCart: Int? = null,
+    checkingInCart: Boolean = false,
+    onImage: (List<String>) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
     val step = offer.packing
-    val max = if (offer.availability > 0) offer.availability else Int.MAX_VALUE
-    var qty by remember { mutableIntStateOf(step) }
+    // Остаток с учётом того, что уже в корзине; null — остаток неизвестен (availability <= 0)
+    val remaining = remember(offer.availability, offer.packing, inCart) { remainingStock(offer, inCart ?: 0) }
+    val max = remaining ?: Int.MAX_VALUE
+    val soldOut = !checkingInCart && remaining != null && remaining == 0
+    var qty by remember(offer.itemKey, remaining, checkingInCart) {
+        mutableIntStateOf(
+            when {
+                checkingInCart -> 0
+                remaining != null -> minOf(step, max)
+                else -> step
+            }
+        )
+    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             // Прокрутка: при крупном шрифте и длинном описании кнопка «В корзину» уезжала за край экрана
@@ -820,18 +857,45 @@ private fun AddToCartSheet(offer: Offer, onImage: (List<String>) -> Unit, onDism
             }
             Text("${formatRub(offer.price)} · ${offer.deliveryText()}", style = MaterialTheme.typography.titleMedium)
             Text(formatAvailability(offer.availability), style = MaterialTheme.typography.bodySmall)
+            if ((inCart ?: 0) > 0) Text(
+                AppConfig.text("offers.in_cart", "В корзине уже {0} шт.", inCart!!),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (soldOut) Text(
+                AppConfig.text("offers.all_in_cart", "Больше добавить нельзя — в корзине уже всё наличие."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error
+            )
             offer.probability?.let { p ->
                 Text(AppConfig.text("offers.probability", "Вероятность поставки: {0}%", p) + (offer.probabilityText?.let { " — $it" } ?: ""), style = MaterialTheme.typography.bodySmall)
             }
             offer.updatedAt?.let { Text(AppConfig.text("offers.updated", "Цены обновлены: {0}", formatAbcpDate(it)), style = MaterialTheme.typography.bodySmall) }
             if (offer.badges.isNotEmpty() || offer.noReturn || offer.isUsed) Badges(offer)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { qty = (qty - step).coerceAtLeast(step) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("−") }
-                Text(AppConfig.text("offers.qty", "{0} шт.", qty), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
-                FilledTonalButton(onClick = { if (qty + step <= max) qty += step }, modifier = Modifier.heightIn(min = 48.dp)) { Text("+") }
+                FilledTonalButton(
+                    onClick = { if (qty > step) qty -= step },
+                    enabled = !checkingInCart && qty > step,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("−") }
+                if (checkingInCart) {
+                    CircularProgressIndicator(
+                        Modifier.padding(horizontal = 20.dp).size(24.dp), strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(AppConfig.text("offers.qty", "{0} шт.", qty), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
+                }
+                FilledTonalButton(
+                    onClick = { if (qty + step <= max) qty += step },
+                    enabled = !checkingInCart && qty + step <= max,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("+") }
             }
-            Button(onClick = { onConfirm(qty) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                Text(AppConfig.text("offers.add_to_cart", "В корзину · {0}", formatRub(offer.price * qty)))
+            Button(
+                onClick = { if (qty > 0) onConfirm(qty) },
+                enabled = !checkingInCart && qty > 0,
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) {
+                if (soldOut) Text(AppConfig.text("offers.add_none", "Всё уже в корзине"))
+                else Text(AppConfig.text("offers.add_to_cart", "В корзину · {0}", formatRub(offer.price * qty)))
             }
         }
     }
