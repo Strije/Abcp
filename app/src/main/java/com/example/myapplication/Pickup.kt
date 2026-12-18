@@ -123,9 +123,13 @@ fun pickupEstimate(nowMillis: Long, deliveryHours: Int, schedule: Schedule): Pic
     val arrivals = schedule.arrivals.sorted()
     val sameDay = dayNumber(arrive) == dayNumber(now)
     val hours = schedule.hoursOn(arrive)
-    var t = arrivals.lastOrNull() ?: (hours?.open ?: 0)
-    // Срок сегодня, а привоз уже прошёл (или его нет в настройках) — к ближайшему часу после прибытия
-    if (sameDay && t < arriveMin) t = (arriveMin + 59) / 60 * 60
+    // В день доставки берём ближайший привоз после расчётного времени (поставщики могут привозить несколько раз в день);
+    // если привозов больше нет — к ближайшему часу после прибытия. На будущий день — последний привоз дня, как раньше.
+    val t = if (sameDay) {
+        arrivals.firstOrNull { it >= arriveMin } ?: ((arriveMin + 59) / 60 * 60)
+    } else {
+        arrivals.lastOrNull() ?: (hours?.open ?: 0)
+    }
     var day: Calendar?
     var time: Int
     if (hours == null || t >= hours.close || (sameDay && hours.close - t <= 30)) {

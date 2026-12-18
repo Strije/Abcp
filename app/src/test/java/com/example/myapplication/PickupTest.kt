@@ -101,6 +101,19 @@ class PickupTest {
     }
 
     @Test
+    fun severalArrivalsPerDayPickNextOne() {
+        val two = schedule.copy(arrivals = listOf(10 * 60, 15 * 60))
+        // Заказ на 2 часа в 8:00 — к привозу 10:00, а не к последнему 15:00
+        assertEquals("примерно сегодня после 10:00", pickupEstimate(nov(13, 8), 2, two).text)
+        // В 11:00 + 2 часа = 13:00 — следующий привоз 15:00
+        assertEquals("примерно сегодня после 15:00", pickupEstimate(nov(13, 11), 2, two).text)
+        // В 14:00 + 2 часа = 16:00 — привозы прошли, к ближайшему часу после прибытия
+        assertEquals("примерно сегодня после 16:00", pickupEstimate(nov(13, 14), 2, two).text)
+        // На будущий день — последний привоз дня, как и раньше (срок ABCP грубый, день совпадает)
+        assertEquals("примерно завтра после 15:00", pickupEstimate(nov(13, 10), 20, two).text)
+    }
+
+    @Test
     fun noArrivalsMeansFromOpening() {
         val none = schedule.copy(arrivals = emptyList())
         assertEquals("примерно сегодня после 9:00", pickupEstimate(nov(13, 1), 2, none).text)
