@@ -39,6 +39,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `checkout.terms`, `checkout.terms.url`, `checkout.terms.link_text`, `checkout.terms_required` | галочка согласия |
 | `checkout.missing.payment/shipment/office/address/date` | подсказки, что ещё не выбрано перед подтверждением |
 | `checkout.broken`, `checkout.maybe_created`, `checkout.partial_error`, `checkout.not_placed`, `checkout.changed_notice` | ошибки и предупреждения при подтверждении заказа |
+| `checkout.transfer_note` | примечание, когда самовывоз оформлен из другого магазина (к сроку +24 часа) |
 | `checkout.address_error`, `checkout.add_address_adding` | новый адрес доставки (выключен по умолчанию) |
 | `checkout.check_manager` | галочка «разрешить проверку менеджером» |
 | `checkout.site_fields` | `on` — передавать поля сайта прямо в API (по умолчанию `off`) |

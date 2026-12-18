@@ -66,6 +66,31 @@ fun routePlace(address: String, fallbackCity: String): RoutePlace {
 fun routeQuery(address: String, fallbackCity: String): String = routePlace(address, fallbackCity).query
 
 /**
+ * Магазин по подписи склада из ABCP: «Хрусталева 111 (самовывоз)», «ПОР20 (самовывоз)»,
+ * «Автодруг26 (самовывоз)». Нужен, чтобы понять, лежит ли деталь в выбранном офисе или её надо везти.
+ */
+fun storeForLabel(label: String?): Store? {
+    fun norm(s: String) = s.replace('ё', 'е').replace('Ё', 'Е').lowercase()
+    val raw = norm(label?.trim().orEmpty())
+    if (raw.isEmpty()) return null
+    val stores = AppConfig.stores
+    // 1. Название или адрес магазина целиком входит в подпись (или наоборот)
+    stores.firstOrNull { st ->
+        listOf(st.name, st.address).map(::norm).filter { it.length >= 3 }.any { n ->
+            raw.contains(n) || n.contains(raw)
+        }
+    }?.let { return it }
+    // 2. «ПОР» / «ПОР20» — так ABCP сокращает Октябрьской Революции, 20
+    if (Regex("(^|[^a-zа-я])пор(\\d|\\b|[^a-zа-я])").containsMatchIn(raw)) {
+        stores.firstOrNull { norm(it.name + " " + it.address).contains("октябр") }?.let { return it }
+    }
+    // 3. Общее слово от 5 букв: «хрусталева» в «Хрусталева 111»
+    return stores.firstOrNull { st ->
+        Regex("[a-zа-я0-9]{5,}").findAll(norm(st.name + " " + st.address)).map { it.value }.any { it in raw }
+    }
+}
+
+/**
  * Контакты магазинов — как на avtodrug92.ru. Значения приходят с сервера ([AppConfig]) и меняются без выпуска
  * версии; то, что зашито в приложение, — в AppConfig.kt. Геттеры, а не const: настройки обновляются на ходу.
  * При включённом выборе города (флаг city_choice) stores и city — только выбранного города.

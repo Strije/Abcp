@@ -181,8 +181,30 @@ data class BasketItem(
     val basketId: String? = null,
     val basketName: String? = null,
     /** Код детали на сайте — запасной способ удалить позицию */
-    val code: String = ""
+    val code: String = "",
+    /** Подпись склада/поставщика из ABCP: «Хрусталева 111 (самовывоз)», «ПОР20»… */
+    val originLabel: String? = null
 )
+
+/** Межгородской/межофисный самовывоз: деталь лежит в другом магазине — добавляем сутки на перевозку. */
+const val PICKUP_TRANSFER_HOURS = 24
+
+/** Деталь лежит в другом магазине, а забрать её выбрали в этом офисе. */
+fun isCrossOfficePickup(item: BasketItem, pickupOfficeId: String?): Boolean {
+    if (pickupOfficeId.isNullOrBlank()) return false
+    val ownPickup = item.deadlineHours <= 0 || item.originLabel?.contains("самовывоз", ignoreCase = true) == true
+    if (!ownPickup) return false
+    val origin = com.example.myapplication.storeForLabel(item.originLabel)?.abcpOfficeId
+    return !origin.isNullOrBlank() && origin != pickupOfficeId
+}
+
+/** Срок для «Можно забрать»: самая долгая позиция; перекрёстному самовывозу — не меньше суток. */
+fun readyDeliveryHours(items: List<BasketItem>, pickup: Boolean, pickupOfficeId: String?): Int =
+    items.maxOfOrNull { b ->
+        val base = maxOf(b.deadlineHours, b.deadlineHoursMax)
+        val extra = if (pickup && isCrossOfficePickup(b, pickupOfficeId)) PICKUP_TRANSFER_HOURS else 0
+        maxOf(base, extra)
+    } ?: 0
 
 data class IdName(val id: String, val name: String)
 
@@ -961,7 +983,9 @@ private fun JsonElement.toBasketItem(): BasketItem? {
         positionId = o.str("positionId").orEmpty(),
         packing = o.int("packing").coerceAtLeast(1),
         errorMessage = cleanAbcpMessage(o.str("errorMessage")),
-        code = o.str("code").orEmpty()
+        code = o.str("code").orEmpty(),
+        originLabel = listOf("deadlineReplace", "deadlineLabel", "distributorName", "supplierName", "supplier", "distributor")
+            .firstNotNullOfOrNull { key -> o.str(key)?.let(::stripHtml)?.takeIf { it.isNotBlank() } }
     )
 }
 

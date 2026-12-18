@@ -82,10 +82,11 @@ class CheckoutActivity : ComponentActivity() {
                 var showItems by remember { mutableStateOf(false) }
                 // Сообщение, которое переживает перечитывание корзины (например, «изменились цены»)
                 var notice by remember { mutableStateOf<String?>(null) }
-                // Когда заказ можно забрать: считаем по самой долгой позиции корзины (0 часов — всё в магазине)
-                fun estimate(items: List<BasketItem>) = pickupEstimate(
+                // Когда заказ можно забрать: самая долгая позиция корзины (0 часов — всё в магазине);
+                // самовывоз из другого магазина — плюс сутки на перевозку (readyDeliveryHours).
+                fun estimate(items: List<BasketItem>, nowPickup: Boolean = pickup, nowOffice: String? = office) = pickupEstimate(
                     System.currentTimeMillis(),
-                    items.maxOfOrNull { maxOf(it.deadlineHours, it.deadlineHoursMax) } ?: 0,
+                    readyDeliveryHours(items, nowPickup, nowOffice),
                     com.example.myapplication.StoreInfo.schedule
                 )
                 fun ecomItems() = basket.map { com.example.myapplication.Analytics.Item(it.brand, it.number, it.description, it.price, it.quantity) }
@@ -120,10 +121,10 @@ class CheckoutActivity : ComponentActivity() {
                         office = keep(office, visibleOffices(o.offices))
                         address = pendingAddressId?.takeIf { id -> o.addresses.any { it.id == id } }
                             ?.also { pendingAddressId = null } ?: keep(address, o.addresses)
-                        // Дата по умолчанию — первая, к которой заказ уже приедет в магазин
+                        if (first) pickup = o.addresses.isEmpty() || o.offices.isNotEmpty()
+                        // Дата по умолчанию — первая, к которой заказ уже приедет в магазин (с учётом перевозки между офисами)
                         date = date?.takeIf { d -> o.dates.any { it.date == d } }
                             ?: defaultShipmentDate(o.dates.map { it.date }, estimate(basket).date)
-                        if (first) pickup = o.addresses.isEmpty() || o.offices.isNotEmpty()
                         opts = o
                     } catch (e: CancellationException) {
                         throw e
@@ -209,8 +210,18 @@ class CheckoutActivity : ComponentActivity() {
                             ) {
                                 val total = basket.sumOf { it.price * it.quantity }
                                 Text(AppConfig.text("checkout.summary", "{0} поз. на {1}", basket.size, formatRub(total)), style = MaterialTheme.typography.titleMedium)
-                                val ready = remember(basket) { estimate(basket) }
+                                val ready = remember(basket, pickup, office) { estimate(basket) }
                                 Text(AppConfig.text("checkout.ready_at", "Можно забрать: {0}", ready.text))
+                                if (pickup && basket.any { isCrossOfficePickup(it, office) }) {
+                                    Text(
+                                        AppConfig.text(
+                                            "checkout.transfer_note",
+                                            "Одну из деталей привезём из другого магазина — на это нужно около суток."
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                                 // Что заказываем — свёрнуто; позиции с замечанием ABCP (нет в наличии, цена) видны сразу
                                 notice?.let {
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
