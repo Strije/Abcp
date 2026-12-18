@@ -23,6 +23,7 @@ import com.example.myapplication.AppConfig
 import com.example.myapplication.BuildConfig
 import com.example.myapplication.ui.FaGlyph
 import com.example.myapplication.ui.FaIcons
+import com.example.myapplication.ui.theme.AccentColors
 import com.example.myapplication.ui.theme.DeliveryColors
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
@@ -96,9 +97,9 @@ fun WarrantyBadge(w: BrandWarranty, onClick: () -> Unit) {
     ) {
         Text(
             w.warranty + "*",
-            style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
+            style = MaterialTheme.typography.labelMedium, color = AccentColors.onYellow,
             modifier = Modifier.weight(1f, fill = false)
-                .background(androidx.compose.ui.graphics.Color(0xFFF7941D), androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                .background(AccentColors.warranty, androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
                 .padding(horizontal = 8.dp, vertical = 3.dp)
         )
         RatingCups(w.rating)

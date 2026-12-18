@@ -36,33 +36,37 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `checkout.title`, `checkout.comment`, `checkout.submit`, `checkout.sending` | оформление заказа |
 | `checkout.payment`, `checkout.shipment_method`, `checkout.pickup`, `checkout.delivery`, `checkout.pickup_place`, `checkout.address`, `checkout.date`, `checkout.other_date`, `checkout.show_items`, `checkout.hide_items` | подписи и переключатели оформления |
 | `checkout.done`, `checkout.maybe_done`, `checkout.leftover`, `checkout.my_orders`, `checkout.empty_basket`, `checkout.empty_hint`, `checkout.load_error`, `checkout.summary`, `checkout.ready_at` | экран после оформления и пустая корзина |
-| `checkout.terms`, `checkout.terms.url`, `checkout.terms.link_text` | галочка согласия |
+| `checkout.terms`, `checkout.terms.url`, `checkout.terms.link_text`, `checkout.terms_required` | галочка согласия |
+| `checkout.missing.payment/shipment/office/address/date` | подсказки, что ещё не выбрано перед подтверждением |
+| `checkout.broken`, `checkout.maybe_created`, `checkout.partial_error`, `checkout.not_placed`, `checkout.changed_notice` | ошибки и предупреждения при подтверждении заказа |
+| `checkout.address_error`, `checkout.add_address_adding` | новый адрес доставки (выключен по умолчанию) |
 | `checkout.check_manager` | галочка «разрешить проверку менеджером» |
 | `checkout.site_fields` | `on` — передавать поля сайта прямо в API (по умолчанию `off`) |
-| `cart.*` | корзина: заголовок, «Оформить», «Удалить…», диалоги |
+| `cart.*` | корзина: заголовок, «Оформить», «Удалить…», диалоги, `cart.load_error`, `cart.rebuild_failed`, `cart.clear_error` |
 | `offers.*` | выдача: «Показать все варианты», «Спросить менеджера», «В корзину», фильтры |
 | `offers.sort.*`, `offers.term.*` | сортировка («Быстрее», «Дешевле») и срок («Сегодня», «До 3 дней») |
 | `offers.legend_open`, `offers.legend_title`, `offers.legend_intro` | вход и заголовок расшифровки значков (ⓘ в шапке выдачи) |
 | `offers.legend.reliable_title/_text`, `.partner_title/_text`, `.third_title/_text`, `.pay_title/_text`, `.return_title/_text`, `.no_return_text`, `.used_text` | расшифровка значков поставщиков |
 | `offers.loading`, `offers.load_error`, `offers.own_section`, `offers.analogs_section`, `offers.own_empty_term`, `offers.own_empty_warranty`, `offers.own_empty`, `offers.new_search_text`, `offers.frequent_warning`, `offers.added`, `offers.go_to_cart`, `offers.add_error`, `offers.not_added_title`, `offers.check_cart_title`, `offers.cart_unknown`, `offers.guest_prices` | подписи и сообщения выдачи |
-| `orders.*` | заказы: вкладки, «Сумма», «Долг», «Оплатить» |
-| `order.*` | карточка заказа: «Отменить позицию», «Купить ещё», «Повторить заказ» |
-| `garage.*` | гараж: «Найти авто», «Подобрать запчасти» |
-| `login.*`, `account.*` | вход, регистрация, восстановление пароля |
-| `search.*`, `vin.*` | поиск по номеру и по автомобилю |
+| `orders.*` | заказы: вкладки, «Сумма», «Долг», «Оплатить», `orders.pull_hint`, `orders.pay_error` |
+| `order.*` | карточка заказа: «Отменить позицию», «Купить ещё», «Повторить заказ», `order.status_details_action` |
+| `garage.*` | гараж: «Найти авто», «Подобрать запчасти», `garage.load_error`, `garage.stale_list`, `garage.delete` |
+| `login.*`, `account.*` | вход (`login.enter_credentials`, `login.server_error`, `login.logo`), регистрация, восстановление пароля |
+| `search.*`, `vin.*` | поиск по номеру (`search.error`, `search.photo_empty`, `search.photo_error`, `search.no_offers`, `search.suppliers.*`) и по автомобилю |
 | `laximo.*` | подбор по авто: «Все узлы», «Схема», «Сбросить», карточка детали, подсказки схемы, `laximo.loading`, `laximo.units_title`, `laximo.quick_unavailable`, `laximo.open_all_units`, `laximo.search_empty` |
 | `waiting.search`, `waiting.suppliers`, `waiting.slow`, `waiting.almost`, `common.loading` | ожидание поиска и первая загрузка экрана |
 | `cart.loading`, `cart.empty_hint`, `orders.loading`, `orders.empty_hint`, `orders.empty_active_hint`, `orders.empty_done_hint` | загрузка и пустые состояния корзины и заказов |
 | `garage.loading`, `garage.empty_title`, `garage.empty_hint`, `order.loading`, `checkout.loading`, `common.find` | гараж, заказ, оформление |
 | `screen.loading`, `screen.load_error`, `screen.not_found`, `news.loading`, `chat.loading`, `chat.error`, `search.searching` | экраны с сервера, новости, чат, поиск |
 | `vin.loading`, `vin.enter`, `vin.photo_hint`, `vin.photo_empty`, `vin.photo_error`, `vin.no_camera`, `vin.no_gallery`, `vin.searching` | поиск по VIN и распознавание фото |
-| `warranty.*` | шторка гарантии: рейтинг, условия, памятка, ссылки |
+| `warranty.*` | шторка гарантии: рейтинг (`warranty.rating_short`), условия, памятка, ссылки |
 | `vpn.*` | карточка «Включён VPN» и подсказка в ошибках связи |
 | `battery.*` | карточка про экономию батареи после заказа |
 | `access.*` | заявка на доступ к API ABCP |
-| `chat.*` | чат: поле ввода, счётчик символов, заголовок и подсказка MAX |
-| `update.*` | окно обновления и уведомление «Доступно обновление» |
-| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», «Обновить», «Скопировано», `common.no_return`, `common.used` |
+| `profile.*` | профиль: `profile.email`, `profile.version`, `profile.check_updates`, `profile.password_changed` |
+| `chat.*` | чат: поле ввода, счётчик символов, `chat.greeting`, `chat.send`, `chat.not_sent`, заголовок и подсказка MAX |
+| `update.*` | окно обновления, `update.check_failed`, `update.up_to_date`, `update.default_text` |
+| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, «Скопировано», `common.no_return`, `common.used` |
 
 В тексте можно писать `{0}`, `{1}` — подставятся значения:
 

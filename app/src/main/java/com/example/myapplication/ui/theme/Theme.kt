@@ -25,6 +25,8 @@ object AccentColors {
     val yellow = Color(0xFFFFC52E)
     val onYellow = Color(0xFF1B1B1B)
     val star = Color(0xFFF2B01E)
+    /** Оранжевая плашка гарантии: белый текст на ней давал ~2.3:1, тёмный — больше 7:1 */
+    val warranty = Color(0xFFF7941D)
 }
 
 /**
@@ -54,7 +56,7 @@ private val Light = lightColorScheme(
     primaryContainer = Color(0xFFDCE6FA),
     onPrimaryContainer = Color(0xFF0E2248),
     secondary = BrandOrange,
-    onSecondary = Color.White,
+    onSecondary = Color(0xFF2B1500),
     secondaryContainer = Color(0xFFFFE3C8),
     onSecondaryContainer = Color(0xFF4A2600),
     background = Color(0xFFF5F6F9),
