@@ -251,8 +251,10 @@ class BasketRejected(message: String) : AbcpException(message)
 
 /** Позиция в корзине устарела, и ABCP не удаляет её поштучно — только очисткой корзины. */
 class StaleBasketItem(reason: String?) : AbcpException(
-    "Эта позиция устарела (поставщик обновил прайс), и удалить её отдельно не получается" +
-        (reason?.takeIf { it.isNotBlank() }?.let { ".\n$it" } ?: ".")
+    AppConfig.text(
+        "cart.stale_item",
+        "Эта позиция устарела (поставщик обновил прайс), и удалить её отдельно не получается"
+    ) + (reason?.takeIf { it.isNotBlank() }?.let { ".\n$it" } ?: ".")
 )
 
 // ---------- Репозиторий ----------
@@ -425,7 +427,7 @@ class AbcpShop(private val session: SessionManager) {
     /** Запрос на отмену позиции; возвращает текст ответа ABCP. */
     suspend fun cancelPosition(positionId: String): String {
         val r = call(retry = false) { api.cancelPosition(auth() + mapOf("positionId" to positionId)) }
-        return r.asJsonObjectOrNull()?.str("message") ?: "Запрос на отмену отправлен"
+        return r.asJsonObjectOrNull()?.str("message") ?: AppConfig.text("order.cancel_sent", "Запрос на отмену отправлен")
     }
 
     suspend fun basket(): List<BasketItem> {
@@ -503,12 +505,20 @@ class AbcpShop(private val session: SessionManager) {
                 when (addChecked(b, newQty)) {
                     true -> Unit
                     false -> throw BasketPositionLost(
-                        "Изменить количество не получилось, и позиции «$title» сейчас нет в корзине. " +
-                            "Сейчас обновим корзину — добавьте позицию заново."
+                        AppConfig.text(
+                            "cart.qty_lost",
+                            "Изменить количество не получилось, и позиции «{0}» сейчас нет в корзине. " +
+                                "Сейчас обновим корзину — добавьте позицию заново.",
+                            title
+                        )
                     )
                     null -> throw BasketPositionLost(
-                        "Связь прервалась, и мы не успели проверить корзину. Сейчас обновим её — " +
-                            "если позиции «$title» нет, добавьте её заново."
+                        AppConfig.text(
+                            "cart.qty_unknown",
+                            "Связь прервалась, и мы не успели проверить корзину. Сейчас обновим её — " +
+                                "если позиции «{0}» нет, добавьте её заново.",
+                            title
+                        )
                     )
                 }
             }
@@ -562,7 +572,7 @@ class AbcpShop(private val session: SessionManager) {
             "positions[0][quantity]" to "0"
         )
         val r = call(retry = false) { api.basketAdd(fields) }.asJsonObjectOrNull()
-        if (r?.str("status") == "0") throw AbcpException("Не удалось удалить позицию")
+        if (r?.str("status") == "0") throw AbcpException(AppConfig.text("cart.delete_error", "Не удалось удалить позицию"))
     }
 
     /**
@@ -589,7 +599,10 @@ class AbcpShop(private val session: SessionManager) {
             } catch (e: Exception) {
                 // Упали на следующей корзине — не теряем список того, что не вернулось в предыдущей
                 if (failed.isEmpty()) throw e
-                throw AbcpException(com.example.myapplication.ui.userMessage(e, "Не удалось очистить корзину") + "\nНе удалось вернуть в корзину: ${failed.joinToString()}")
+                throw AbcpException(
+                    com.example.myapplication.ui.userMessage(e, AppConfig.text("cart.clear_error_short", "Не удалось очистить корзину")) +
+                        "\n" + AppConfig.text("cart.return_failed", "Не удалось вернуть в корзину: {0}", failed.joinToString())
+                )
             }
             failed
         }
@@ -604,7 +617,9 @@ class AbcpShop(private val session: SessionManager) {
             if (basketContentById(basketId).isNotEmpty()) throw e
             return
         }
-        if (r?.str("status") == "0") throw AbcpException(cleanAbcpMessage(r.str("errorMessage")) ?: "Не удалось очистить корзину")
+        if (r?.str("status") == "0") throw AbcpException(
+            cleanAbcpMessage(r.str("errorMessage")) ?: AppConfig.text("cart.clear_error_short", "Не удалось очистить корзину")
+        )
     }
 
     private suspend fun setBasketQuantity(
@@ -621,7 +636,9 @@ class AbcpShop(private val session: SessionManager) {
         val r = call(retry = false) { api.basketAdd(fields) }.asJsonObjectOrNull()
         if (r?.str("status") == "0") {
             val pos = r.get("positions")?.let { items(it) }?.firstOrNull()?.asJsonObjectOrNull()
-            throw BasketRejected(explainAbcpError(cleanAbcpMessage(pos?.str("errorMessage")) ?: "Не удалось изменить корзину"))
+            throw BasketRejected(
+                explainAbcpError(cleanAbcpMessage(pos?.str("errorMessage")) ?: AppConfig.text("cart.change_error_short", "Не удалось изменить корзину"))
+            )
         }
     }
 
@@ -664,7 +681,9 @@ class AbcpShop(private val session: SessionManager) {
     suspend fun addShipmentAddress(address: String): String {
         val r = call(retry = false) { api.shipmentAddress(auth() + mapOf("address" to address.trim())) }.asJsonObjectOrNull()
         val id = r?.str("shipmentAddressId")
-        if (id.isNullOrBlank()) throw AbcpException(cleanAbcpMessage(r?.str("errorMessage")) ?: "Не удалось добавить адрес")
+        if (id.isNullOrBlank()) throw AbcpException(
+            cleanAbcpMessage(r?.str("errorMessage")) ?: AppConfig.text("checkout.address_error", "Не удалось добавить адрес")
+        )
         // Справочник адресов изменился — следующий заход на оформление перечитает список
         MemoryCache.checkoutLists = null
         return id
@@ -731,7 +750,7 @@ class AbcpShop(private val session: SessionManager) {
         if (numbers.isEmpty()) {
             // Отказ мог быть из-за устаревшего справочника (способ оплаты или адрес убрали) — перечитаем его
             MemoryCache.checkoutLists = null
-            throw lastError ?: AbcpException("Заказ не оформлен")
+            throw lastError ?: AbcpException(AppConfig.text("checkout.not_placed", "Заказ не оформлен"))
         }
         return numbers
     }
@@ -754,11 +773,13 @@ class AbcpShop(private val session: SessionManager) {
             }
         }
         val r = call(retry = false) { api.basketOrder(fields) }.asJsonObjectOrNull()
-            ?: throw AbcpException("Пустой ответ при оформлении заказа")
+            ?: throw AbcpException(AppConfig.text("checkout.empty_order_response", "Пустой ответ при оформлении заказа"))
         // Даже при status=0 часть позиций может уйти в заказ — смотрим orders
         val numbers = r.get("orders")?.let { items(it) }.orEmpty()
             .mapNotNull { it.asJsonObjectOrNull()?.str("number") }
-        if (numbers.isEmpty()) throw AbcpException(explainAbcpError(cleanAbcpMessage(r.str("errorMessage")) ?: "Заказ не оформлен"))
+        if (numbers.isEmpty()) throw AbcpException(
+            explainAbcpError(cleanAbcpMessage(r.str("errorMessage")) ?: AppConfig.text("checkout.not_placed", "Заказ не оформлен"))
+        )
         return numbers
     }
 
@@ -794,7 +815,7 @@ class AbcpShop(private val session: SessionManager) {
             }
             throw AbcpException(text)
         }
-        return resp.body() ?: throw AbcpException("Пустой ответ сервера")
+        return resp.body() ?: throw AbcpException(AppConfig.text("server.empty_response", "Пустой ответ сервера"))
     }
 }
 
@@ -1032,7 +1053,14 @@ fun formatRub(v: Double): String {
     return (if (kopecks % 100 == 0L) rubWhole.format(kopecks / 100) else rub.format(v)) + " ₽"
 }
 
-private val MONTHS_SHORT = listOf("янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек.")
+private val MONTHS_SHORT: List<String> get() = listOf(
+    AppConfig.text("date.month.1", "янв."), AppConfig.text("date.month.2", "февр."),
+    AppConfig.text("date.month.3", "мар."), AppConfig.text("date.month.4", "апр."),
+    AppConfig.text("date.month.5", "мая"), AppConfig.text("date.month.6", "июн."),
+    AppConfig.text("date.month.7", "июл."), AppConfig.text("date.month.8", "авг."),
+    AppConfig.text("date.month.9", "сент."), AppConfig.text("date.month.10", "окт."),
+    AppConfig.text("date.month.11", "нояб."), AppConfig.text("date.month.12", "дек.")
+)
 private val ABCP_DATE_RU = Regex("^(\\d{2})\\.(\\d{2})\\.(\\d{4})(?:[ T](\\d{2}):(\\d{2})(?::\\d{2})?)?$")
 private val ABCP_DATE = Regex("^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}):(\\d{2})(?::\\d{2})?)?$")
 
@@ -1063,7 +1091,7 @@ fun Offer.deliveryText(): String = deadlineLabel ?: formatDelivery(deliveryHours
  * Сегодня/завтра — словами. now передаётся для тестов.
  */
 fun formatDelivery(hours: Int, hoursMax: Int = 0, now: Long = System.currentTimeMillis()): String {
-    if (hours <= 0) return "сегодня"
+    if (hours <= 0) return AppConfig.text("date.today", "сегодня")
     val from = dateAfter(now, hours)
     val to = if (hoursMax > hours) dateAfter(now, hoursMax) else from
     val a = dayLabel(now, from)
@@ -1087,8 +1115,8 @@ private fun dayLabel(now: Long, c: Calendar): String {
     val today = Calendar.getInstance().apply { timeInMillis = now }
     val days = daysBetween(today, c)
     return when (days) {
-        0 -> "сегодня"
-        1 -> "завтра"
+        0 -> AppConfig.text("date.today", "сегодня")
+        1 -> AppConfig.text("date.tomorrow", "завтра")
         else -> dayFmt.format(c.time)
     }
 }
@@ -1100,7 +1128,9 @@ private fun daysBetween(a: Calendar, b: Calendar): Int {
     return ((startOfDay(b) - startOfDay(a)) / 86_400_000L).toInt()
 }
 
-fun formatAvailability(a: Int): String = if (a > 0) "Наличие $a шт." else "Наличие уточняется"
+fun formatAvailability(a: Int): String =
+    if (a > 0) AppConfig.text("stock.available", "Наличие {0} шт.", a)
+    else AppConfig.text("stock.checking", "Наличие уточняется")
 
 
 /** ABCP отдаёт числа по-разному: 4630, "4630.00", "4 630,00" (пробел — разделитель тысяч, бывает неразрывный). */

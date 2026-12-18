@@ -80,16 +80,34 @@ object PhoneMaker {
 
     /** Что нажать в прошивке — словами, как это называется на экране телефона. */
     fun autostartHint(): String? = when (family) {
-        Family.Xiaomi -> "Включите «Автозапуск» для Автодруга и RuStore. Затем в настройках приложения: " +
-            "«Контроль активности» (или «Батарея») → «Нет ограничений»."
-        Family.Honor -> "«Запуск приложений» → Автодруг → снимите «Управлять автоматически» и включите все три переключателя. " +
-            "То же — для RuStore."
-        Family.Transsion -> "Phone Master → «Автозапуск» → включите Автодруг и RuStore. " +
-            "Ещё: Настройки → Батарея → «Фоновая активность» → разрешить."
-        Family.Oppo -> "«Автозапуск» → включите Автодруг и RuStore. В настройках приложения: «Батарея» → «Разрешить фоновую активность»."
-        Family.Vivo -> "«Фоновая активность / Автозапуск» → включите Автодруг и RuStore. В «Батарея» → «Высокое фоновое энергопотребление» → разрешить."
-        Family.Samsung -> "Батарея → «Ограничения фоновой работы» → уберите Автодруг и RuStore из «Спящих приложений» " +
-            "и добавьте в «Никогда не переводить в спящий режим»."
+        Family.Xiaomi -> AppConfig.text(
+            "notif.autostart.xiaomi",
+            "Включите «Автозапуск» для Автодруга и RuStore. Затем в настройках приложения: " +
+                "«Контроль активности» (или «Батарея») → «Нет ограничений»."
+        )
+        Family.Honor -> AppConfig.text(
+            "notif.autostart.honor",
+            "«Запуск приложений» → Автодруг → снимите «Управлять автоматически» и включите все три переключателя. " +
+                "То же — для RuStore."
+        )
+        Family.Transsion -> AppConfig.text(
+            "notif.autostart.transsion",
+            "Phone Master → «Автозапуск» → включите Автодруг и RuStore. " +
+                "Ещё: Настройки → Батарея → «Фоновая активность» → разрешить."
+        )
+        Family.Oppo -> AppConfig.text(
+            "notif.autostart.oppo",
+            "«Автозапуск» → включите Автодруг и RuStore. В настройках приложения: «Батарея» → «Разрешить фоновую активность»."
+        )
+        Family.Vivo -> AppConfig.text(
+            "notif.autostart.vivo",
+            "«Фоновая активность / Автозапуск» → включите Автодруг и RuStore. В «Батарея» → «Высокое фоновое энергопотребление» → разрешить."
+        )
+        Family.Samsung -> AppConfig.text(
+            "notif.autostart.samsung",
+            "Батарея → «Ограничения фоновой работы» → уберите Автодруг и RuStore из «Спящих приложений» " +
+                "и добавьте в «Никогда не переводить в спящий режим»."
+        )
         Family.Other -> null
     }
 
@@ -153,8 +171,12 @@ fun NotificationSetupScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                "Телефоны ${PhoneMaker.family.title} экономят заряд и могут придерживать уведомления — «Заказ готов» " +
-                    "придёт с опозданием. Пройдите шаги ниже, заряд это почти не тратит.",
+                AppConfig.text(
+                    "notif.intro",
+                    "Телефоны {0} экономят заряд и могут придерживать уведомления — «Заказ готов» " +
+                        "придёт с опозданием. Пройдите шаги ниже, заряд это почти не тратит.",
+                    PhoneMaker.family.title
+                ),
                 style = MaterialTheme.typography.bodyMedium
             )
 
@@ -174,8 +196,11 @@ fun NotificationSetupScreen() {
             }
 
             if (rustore) Step(4, AppConfig.text("notif.step4_title", "RuStore тоже не усыплять"), done = null,
-                text = "Уведомления приходят через приложение RuStore. Откройте его настройки: «Батарея» → без ограничений, " +
-                    "включите автозапуск, если он есть.",
+                text = AppConfig.text(
+                    "notif.step4",
+                    "Уведомления приходят через приложение RuStore. Откройте его настройки: «Батарея» → без ограничений, " +
+                        "включите автозапуск, если он есть."
+                ),
                 action = AppConfig.text("notif.rustore_settings", "Настройки RuStore")) { PhoneMaker.openAppDetails(ctx, PhoneMaker.RUSTORE) }
 
             HorizontalDivider()

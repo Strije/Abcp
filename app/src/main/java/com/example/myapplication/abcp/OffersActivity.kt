@@ -70,7 +70,7 @@ private enum class Term {
 
 private fun Term?.accepts(o: Offer): Boolean = when (this) {
     null -> true
-    Term.Today -> o.inStore || formatDelivery(o.deliveryHours) == "сегодня"
+    Term.Today -> o.inStore || formatDelivery(o.deliveryHours) == AppConfig.text("date.today", "сегодня")
     Term.ThreeDays -> o.deliveryHours <= 72
 }
 
@@ -862,7 +862,7 @@ fun ImageViewer(urls: List<String>, onClose: () -> Unit) {
                 )
             }
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                Icon(Icons.Default.Close, "Закрыть", tint = Color.White)
+                Icon(Icons.Default.Close, AppConfig.text("common.close", "Закрыть"), tint = Color.White)
             }
         }
     }

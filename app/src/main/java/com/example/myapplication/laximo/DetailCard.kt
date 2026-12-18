@@ -13,25 +13,33 @@ import com.example.myapplication.AppConfig
 import com.example.myapplication.laximo.model.LaximoDetail
 
 // Названия атрибутов по-русски: каталог часть из них присылает английскими ключами («side», «usage», «Range»)
-private val attributeTitles = mapOf(
-    "side" to "Сторона",
-    "usage" to "Применимость",
-    "range" to "Годы выпуска",
-    "note" to "Примечание", "notes" to "Примечание",
-    "amount" to "Количество", "quantity" to "Количество", "qty" to "Количество",
-    "model" to "Модель",
-    "engine" to "Двигатель",
-    "transmission" to "Коробка передач",
-    "body" to "Кузов",
-    "color" to "Цвет",
-    "size" to "Размер",
-    "position" to "Расположение",
-    "date" to "Дата",
-    "options" to "Комплектация", "option" to "Комплектация",
-    "description" to "Описание"
+private fun attrTitle(key: String, default: String) = AppConfig.text("laximo.attr.$key", default)
+
+private val attributeTitles: Map<String, String> get() = mapOf(
+    "side" to attrTitle("side", "Сторона"),
+    "usage" to attrTitle("usage", "Применимость"),
+    "range" to attrTitle("range", "Годы выпуска"),
+    "note" to attrTitle("note", "Примечание"), "notes" to attrTitle("note", "Примечание"),
+    "amount" to attrTitle("amount", "Количество"), "quantity" to attrTitle("amount", "Количество"),
+    "qty" to attrTitle("amount", "Количество"),
+    "model" to attrTitle("model", "Модель"),
+    "engine" to attrTitle("engine", "Двигатель"),
+    "transmission" to attrTitle("transmission", "Коробка передач"),
+    "body" to attrTitle("body", "Кузов"),
+    "color" to attrTitle("color", "Цвет"),
+    "size" to attrTitle("size", "Размер"),
+    "position" to attrTitle("position", "Расположение"),
+    "date" to attrTitle("date", "Дата"),
+    "options" to attrTitle("options", "Комплектация"), "option" to attrTitle("options", "Комплектация"),
+    "description" to attrTitle("description", "Описание")
 )
 
-private val sideValues = mapOf("l" to "левая", "lh" to "левая", "r" to "правая", "rh" to "правая")
+private val sideValues: Map<String, String> get() = mapOf(
+    "l" to AppConfig.text("laximo.side.left", "левая"),
+    "lh" to AppConfig.text("laximo.side.left", "левая"),
+    "r" to AppConfig.text("laximo.side.right", "правая"),
+    "rh" to AppConfig.text("laximo.side.right", "правая")
+)
 
 private fun capitalized(s: String): String = s.replaceFirstChar { it.uppercaseChar() }
 
@@ -51,7 +59,7 @@ internal fun attributeTitle(name: String?, key: String): String {
 
 /** Значение атрибута: у «Стороны» L/LH и R/RH — словами. */
 internal fun attributeValue(title: String, value: String): String =
-    if (title == "Сторона") sideValues[value.trim().lowercase()] ?: value else value
+    if (title == attrTitle("side", "Сторона")) sideValues[value.trim().lowercase()] ?: value else value
 
 /**
  * Атрибуты детали строками «Название: значение» (примечание, применимость, лев/прав, количество, годы).

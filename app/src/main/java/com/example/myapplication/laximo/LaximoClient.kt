@@ -30,7 +30,10 @@ class LaximoClient(ctx: Context) {
             val detail = runCatching {
                 com.google.gson.JsonParser.parseString(body).asJsonObject["detail"].asString
             }.getOrNull()
-            throw ServerException(detail ?: "Каталог временно недоступен ($code)", code)
+            throw ServerException(
+                detail ?: com.example.myapplication.AppConfig.text("laximo.error.unavailable_code", "Каталог временно недоступен ({0})", code),
+                code
+            )
         }
         return body
     }

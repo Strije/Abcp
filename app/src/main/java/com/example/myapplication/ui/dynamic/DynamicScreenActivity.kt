@@ -76,7 +76,7 @@ class DynamicScreenActivity : ComponentActivity() {
                     loading = false
                 }
 
-                val title = screen?.title?.takeIf { it.isNotBlank() } ?: "Автодруг"
+                val title = screen?.title?.takeIf { it.isNotBlank() } ?: AppConfig.text("common.app_name", "Автодруг")
                 Scaffold(
                     topBar = {
                         TopAppBar(
@@ -118,7 +118,7 @@ class DynamicScreenActivity : ComponentActivity() {
             UiAction.Type.Phone -> dial(this, action.value)
             UiAction.Type.Copy -> {
                 getSystemService(ClipboardManager::class.java)
-                    ?.setPrimaryClip(ClipData.newPlainText("Автодруг", action.value))
+                    ?.setPrimaryClip(ClipData.newPlainText(AppConfig.text("common.app_name", "Автодруг"), action.value))
                 Toast.makeText(this, AppConfig.text("common.copied", "Скопировано"), Toast.LENGTH_SHORT).show()
             }
             UiAction.Type.Screen -> startActivity(

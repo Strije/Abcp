@@ -497,7 +497,7 @@ private fun DateChoice(dates: List<ShipmentDate>, selected: String?, pickupDate:
     val options = dates.take(count).map { d ->
         val label = shipmentDateLabel(d.date, now)
         // Раньше расчётной выдачи приезжать незачем, но выбрать можно: расчёт ориентировочный
-        IdName(d.date, if (label == null) d.name else if (d.date < pickupDate) "$label (заказ ещё не приедет)" else label)
+        IdName(d.date, if (label == null) d.name else if (d.date < pickupDate) AppConfig.text("checkout.not_arrived_yet", "{0} (заказ ещё не приедет)", label) else label)
     }
     Column {
         Choice(AppConfig.text("checkout.date", "Когда приедете"), options, selected, onSelect)

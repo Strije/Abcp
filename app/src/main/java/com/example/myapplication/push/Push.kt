@@ -2,6 +2,7 @@ package com.example.myapplication.push
 
 import android.content.Context
 import android.util.Log
+import com.example.myapplication.AppConfig
 import com.example.myapplication.SessionManager
 import com.example.myapplication.abcp.OrderStatusWatch
 import com.example.myapplication.abcp.PositionStatus
@@ -143,11 +144,11 @@ object Push {
             if (!loggedIn) return
             // Чат на экране — ответ и так появится в переписке (её опрос — раз в 5 секунд)
             if (com.example.myapplication.ChatActivity.visible) return
-            com.example.myapplication.abcp.showChatNotification(ctx, data["title"] ?: "Менеджер ответил", data["body"].orEmpty(), data["link"])
+            com.example.myapplication.abcp.showChatNotification(ctx, data["title"] ?: AppConfig.text("push.chat_default", "Менеджер ответил"), data["body"].orEmpty(), data["link"])
             return
         }
         if (data["type"] == "promo") {
-            showPromoNotification(ctx, data["title"] ?: "Автодруг92", data["body"].orEmpty(), data["link"])
+            showPromoNotification(ctx, data["title"] ?: AppConfig.text("push.fallback_title", "Автодруг92"), data["body"].orEmpty(), data["link"])
             return
         }
         if (!loggedIn) return
@@ -172,7 +173,7 @@ object Push {
                 link = data["link"]
             )
         } else if (show) {
-            showOrderNotification(ctx, order, emptyList(), data["title"] ?: "Автодруг92", data["body"].orEmpty(), link = data["link"])
+            showOrderNotification(ctx, order, emptyList(), data["title"] ?: AppConfig.text("push.fallback_title", "Автодруг92"), data["body"].orEmpty(), link = data["link"])
         }
     }
 }

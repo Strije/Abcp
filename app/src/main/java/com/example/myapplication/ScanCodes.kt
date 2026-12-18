@@ -5,9 +5,9 @@ import com.example.myapplication.laximo.normalizeRuPlate
 /** Что нашлось на фото: VIN, госномер или номер кузова. */
 data class VehicleCode(val value: String, val kind: String) {
     val title: String get() = when (kind) {
-        "vin" -> "VIN"
-        "plate" -> "Госномер"
-        else -> "Номер кузова"
+        "vin" -> AppConfig.text("scan.vin", "VIN")
+        "plate" -> AppConfig.text("scan.plate", "Госномер")
+        else -> AppConfig.text("scan.frame", "Номер кузова")
     }
 }
 
@@ -84,12 +84,12 @@ suspend fun loadScanPhoto(ctx: android.content.Context, uri: android.net.Uri): S
             val resolver = ctx.contentResolver
             val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
             resolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw java.io.IOException("Фото не читается")
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw java.io.IOException(AppConfig.text("scan.photo_unreadable", "Фото не читается"))
             val opts = android.graphics.BitmapFactory.Options().apply {
                 inSampleSize = scanSampleSize(bounds.outWidth, bounds.outHeight)
             }
             val bitmap = resolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
-                ?: throw java.io.IOException("Фото не читается")
+                ?: throw java.io.IOException(AppConfig.text("scan.photo_unreadable", "Фото не читается"))
             val orientation = runCatching {
                 resolver.openInputStream(uri)?.use {
                     android.media.ExifInterface(it).getAttributeInt(
@@ -105,8 +105,8 @@ suspend fun loadScanPhoto(ctx: android.content.Context, uri: android.net.Uri): S
             }
             ScanPhoto(bitmap, rotation)
         } catch (e: OutOfMemoryError) {
-            throw java.io.IOException("Фото слишком большое")
+            throw java.io.IOException(AppConfig.text("scan.photo_too_big", "Фото слишком большое"))
         } catch (e: SecurityException) {
-            throw java.io.IOException("Нет доступа к фото")
+            throw java.io.IOException(AppConfig.text("scan.photo_no_access", "Нет доступа к фото"))
         }
     }

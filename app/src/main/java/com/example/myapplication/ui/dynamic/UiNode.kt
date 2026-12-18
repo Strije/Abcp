@@ -1,5 +1,6 @@
 package com.example.myapplication.ui.dynamic
 
+import com.example.myapplication.AppConfig
 import com.example.myapplication.DeepLink
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -234,36 +235,48 @@ object UiScreenParser {
 
 /** Встроенный экран для проверки: откройте avtodrug92://ui/demo — видно, как выглядят блоки без сервера. */
 fun demoUiScreen(): UiScreen = UiScreen(
-    "Так работает экран с сервера",
+    AppConfig.text("screen.demo.title", "Так работает экран с сервера"),
     listOf(
-        UiNode.Paragraph("Этот экран описан JSON-ом и рисуется приложением.", UiTextStyle.H2),
+        UiNode.Paragraph(AppConfig.text("screen.demo.heading", "Этот экран описан JSON-ом и рисуется приложением."), UiTextStyle.H2),
         UiNode.Paragraph(
-            "Текст, кнопки, порядок блоков и ссылки можно менять без выпуска версии — " +
-                "на сервере или страницей avtodrug92.ru/api. Ниже — примеры всех блоков.",
+            AppConfig.text(
+                "screen.demo.intro",
+                "Текст, кнопки, порядок блоков и ссылки можно менять без выпуска версии — " +
+                    "на сервере или страницей avtodrug92.ru/api. Ниже — примеры всех блоков."
+            ),
             UiTextStyle.Body
         ),
         UiNode.Notice(
-            "Объявление: нажмите, чтобы открыть поиск по номеру OC90.",
+            AppConfig.text("screen.demo.notice", "Объявление: нажмите, чтобы открыть поиск по номеру OC90."),
             UiAction(UiAction.Type.Search, "OC90")
         ),
         UiNode.Accordion(
-            "Частые вопросы",
-            "Раскрывающийся блок: сюда можно положить условия доставки, гарантии или ответы на вопросы. " +
-                "Свёрнут по умолчанию — экран не разрастается.",
+            AppConfig.text("screen.demo.faq_title", "Частые вопросы"),
+            AppConfig.text(
+                "screen.demo.faq_text",
+                "Раскрывающийся блок: сюда можно положить условия доставки, гарантии или ответы на вопросы. " +
+                    "Свёрнут по умолчанию — экран не разрастается."
+            ),
             open = false
         ),
         UiNode.Separator,
         UiNode.Bullets(
             listOf(
-                "заголовок и обычный текст",
-                "картинка по ссылке https://…",
-                "кнопки: основная, вторая, ссылка",
-                "объявление, карточка, строка, список",
-                "переход: экран, ссылка, поиск, телефон"
+                AppConfig.text("screen.demo.bullet.text", "заголовок и обычный текст"),
+                AppConfig.text("screen.demo.bullet.image", "картинка по ссылке https://…"),
+                AppConfig.text("screen.demo.bullet.buttons", "кнопки: основная, вторая, ссылка"),
+                AppConfig.text("screen.demo.bullet.blocks", "объявление, карточка, строка, список"),
+                AppConfig.text("screen.demo.bullet.actions", "переход: экран, ссылка, поиск, телефон")
             )
         ),
-        UiNode.ActionButton("Искать OC90", UiButtonStyle.Primary, UiAction(UiAction.Type.Search, "OC90")),
-        UiNode.ActionButton("Написать менеджеру", UiButtonStyle.Secondary, UiAction(UiAction.Type.Deeplink, "avtodrug92://chat")),
+        UiNode.ActionButton(
+            AppConfig.text("screen.demo.search_button", "Искать OC90"),
+            UiButtonStyle.Primary, UiAction(UiAction.Type.Search, "OC90")
+        ),
+        UiNode.ActionButton(
+            AppConfig.text("screen.demo.chat_button", "Написать менеджеру"),
+            UiButtonStyle.Secondary, UiAction(UiAction.Type.Deeplink, "avtodrug92://chat")
+        ),
         UiNode.Gap(8)
     )
 )

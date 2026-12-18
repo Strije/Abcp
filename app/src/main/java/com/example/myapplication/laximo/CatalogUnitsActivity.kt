@@ -209,7 +209,7 @@ class CatalogUnitsActivity : ComponentActivity() {
                                                     u.code?.takeIf { it.isNotBlank() }?.let { code ->
                                                         Spacer(Modifier.height(4.dp))
                                                         Text(
-                                                            text = "Код: $code",
+                                                            text = AppConfig.text("laximo.code", "Код: {0}", code),
                                                             style = MaterialTheme.typography.bodySmall
                                                         )
                                                     }

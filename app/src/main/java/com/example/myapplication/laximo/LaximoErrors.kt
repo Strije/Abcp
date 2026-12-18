@@ -1,5 +1,7 @@
 package com.example.myapplication.laximo
 
+import com.example.myapplication.AppConfig
+
 data class LaximoError(val code: String, val info: String? = null)
 
 fun parseLaximoError(message: String): LaximoError {
@@ -14,13 +16,27 @@ fun parseLaximoError(message: String): LaximoError {
     }
 }
 
-internal const val LAXIMO_TEXT_NOT_FOUND = "Не нашли такую машину. Проверьте номер — в VIN 17 знаков, без букв I, O и Q."
-internal const val LAXIMO_TEXT_NO_CATALOG = "Каталог для этой машины сейчас недоступен. Напишите менеджеру — подберём вручную."
-internal const val LAXIMO_TEXT_BUSY = "Слишком много запросов подряд. Подождите минуту и попробуйте ещё раз."
-internal const val LAXIMO_TEXT_SLOW = "Каталог отвечает слишком долго. Попробуйте ещё раз."
-internal const val LAXIMO_TEXT_NO_QUICK = "Быстрый подбор здесь недоступен. Откройте все узлы."
-internal const val LAXIMO_TEXT_OFFLINE = "Нет связи с каталогом. Проверьте интернет и попробуйте ещё раз."
-internal const val LAXIMO_TEXT_GENERAL = "Каталог временно недоступен. Попробуйте позже или напишите менеджеру в чате."
+internal val LAXIMO_TEXT_NOT_FOUND: String get() = AppConfig.text(
+    "laximo.error.not_found", "Не нашли такую машину. Проверьте номер — в VIN 17 знаков, без букв I, O и Q."
+)
+internal val LAXIMO_TEXT_NO_CATALOG: String get() = AppConfig.text(
+    "laximo.error.no_catalog", "Каталог для этой машины сейчас недоступен. Напишите менеджеру — подберём вручную."
+)
+internal val LAXIMO_TEXT_BUSY: String get() = AppConfig.text(
+    "laximo.error.busy", "Слишком много запросов подряд. Подождите минуту и попробуйте ещё раз."
+)
+internal val LAXIMO_TEXT_SLOW: String get() = AppConfig.text(
+    "laximo.error.slow", "Каталог отвечает слишком долго. Попробуйте ещё раз."
+)
+internal val LAXIMO_TEXT_NO_QUICK: String get() = AppConfig.text(
+    "laximo.error.no_quick", "Быстрый подбор здесь недоступен. Откройте все узлы."
+)
+internal val LAXIMO_TEXT_OFFLINE: String get() = AppConfig.text(
+    "laximo.error.offline", "Нет связи с каталогом. Проверьте интернет и попробуйте ещё раз."
+)
+internal val LAXIMO_TEXT_GENERAL: String get() = AppConfig.text(
+    "laximo.error.general", "Каталог временно недоступен. Попробуйте позже или напишите менеджеру в чате."
+)
 
 // В каких полях запроса приходит номер машины: ошибка в них = «машина не найдена»
 private val vehicleFields = setOf("identstring", "vin", "frame", "frameno", "platenumber")

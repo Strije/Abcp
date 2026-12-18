@@ -157,7 +157,7 @@ private fun QuickGroupsScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(selectedGroup?.name ?: "Подбор запчастей", maxLines = 1)
+                        Text(selectedGroup?.name ?: AppConfig.text("laximo.pick_title", "Подбор запчастей"), maxLines = 1)
                         if (car.isNotBlank()) Text(car, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     }
                 },
@@ -172,7 +172,7 @@ private fun QuickGroupsScreen(
                     // Из раздела — та же стрелка, но назад к списку разделов
                     if (selectedGroup != null) {
                         IconButton(onClick = { closeGroup() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, AppConfig.text("common.back", "Назад"))
                         }
                     }
                 }
@@ -192,7 +192,9 @@ private fun QuickGroupsScreen(
                     label = { Text(AppConfig.text("laximo.search_hint", "Что ищем? Например, колодки")) },
                     leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = {
-                        if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Close, "Очистить") }
+                        if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, AppConfig.text("common.clear", "Очистить"))
+                        }
                     },
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                     singleLine = true

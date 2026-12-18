@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.*
+import com.example.myapplication.AppConfig
 import com.example.myapplication.R
 import com.example.myapplication.SessionManager
 import com.google.gson.Gson
@@ -282,12 +283,16 @@ object OrderStatusWatch {
             Intent(ctx, NotificationsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val lines = changed.take(8).joinToString("\n") { "№ ${it.order}: ${it.title} — ${it.status}" } +
-            (if (changed.size > 8) "\n…и ещё ${changed.size - 8}" else "")
+        val lines = changed.take(8).joinToString("\n") {
+            AppConfig.text("notification.position_line", "№ {0}: {1} — {2}", it.order, it.title, it.status)
+        } + (if (changed.size > 8) "\n" + AppConfig.text("notification.more", "…и ещё {0}", changed.size - 8) else "")
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Есть новости по заказам")
-            .setContentText(if (changed.size == 1) "№ ${changed[0].order}: ${changed[0].status}" else "Изменились статусы: ${changed.size} поз.")
+            .setContentTitle(AppConfig.text("notification.news_title", "Есть новости по заказам"))
+            .setContentText(
+                if (changed.size == 1) AppConfig.text("notification.news_one", "№ {0}: {1}", changed[0].order, changed[0].status)
+                else AppConfig.text("notification.news_many", "Изменились статусы: {0} поз.", changed.size)
+            )
             .setStyle(NotificationCompat.BigTextStyle().bigText(lines))
             .setContentIntent(open)
             .setAutoCancel(true)
@@ -313,8 +318,10 @@ object OrderStatusWatch {
 
     fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(CHANNEL, "Статусы заказов", NotificationManager.IMPORTANCE_DEFAULT)
-            ch.description = "Когда меняется статус позиции в заказе"
+            val ch = NotificationChannel(
+                CHANNEL, AppConfig.text("notification.channel.orders", "Статусы заказов"), NotificationManager.IMPORTANCE_DEFAULT
+            )
+            ch.description = AppConfig.text("notification.channel.orders_desc", "Когда меняется статус позиции в заказе")
             ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
     }
@@ -357,29 +364,37 @@ fun showOrderNotification(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     val first = changed.firstOrNull()
+    val orderNo = order.orEmpty()
     val title = customTitle ?: when {
-        first == null -> "Заказ № $order"
-        changed.size == 1 || changed.all { it.status == first.status } -> "Заказ № $order: ${first.status}"
-        else -> "Заказ № $order: изменились статусы"
+        first == null -> AppConfig.text("notification.order_title", "Заказ № {0}", orderNo)
+        changed.size == 1 || changed.all { it.status == first.status } ->
+            AppConfig.text("notification.order_status", "Заказ № {0}: {1}", orderNo, first.status)
+        else -> AppConfig.text("notification.order_changed", "Заказ № {0}: изменились статусы", orderNo)
     }
     val lines = customText ?: changed.joinToString("\n") { "${it.title} — ${it.status}" }
 
     val n = NotificationCompat.Builder(ctx, OrderStatusWatch.CHANNEL)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentTitle(title)
-        .setContentText(customText ?: if (changed.size == 1) first?.title else "${changed.size} поз.")
+        .setContentText(
+            customText ?: if (changed.size == 1) first?.title
+            else AppConfig.text("notification.positions", "{0} поз.", changed.size)
+        )
         .setStyle(NotificationCompat.BigTextStyle().bigText(lines))
         .setContentIntent(open)
         .setAutoCancel(true)
         .apply {
             if (routeAddress != null) {
+                val routeQuery = AppConfig.text(
+                    "notification.route_point", "{0}, {1}", com.example.myapplication.StoreInfo.city, routeAddress
+                )
                 val route = PendingIntent.getActivity(
                     ctx, ("route" + order).hashCode(),
-                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode("Севастополь, $routeAddress")))
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(routeQuery)))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                addAction(0, "Маршрут", route)
+                addAction(0, AppConfig.text("store.route", "Маршрут"), route)
             }
         }
         .build()
@@ -392,8 +407,10 @@ fun showPromoNotification(ctx: Context, title: String, text: String, link: Strin
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val ch = NotificationChannel(PROMO_CHANNEL, "Акции и новости", NotificationManager.IMPORTANCE_DEFAULT)
-        ch.description = "Скидки и новости магазина"
+        val ch = NotificationChannel(
+            PROMO_CHANNEL, AppConfig.text("notification.channel.promo", "Акции и новости"), NotificationManager.IMPORTANCE_DEFAULT
+        )
+        ch.description = AppConfig.text("notification.channel.promo_desc", "Скидки и новости магазина")
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
     }
     // Своя ссылка у каждой рассылки: requestCode от ссылки, иначе новая рассылка подменит ссылку у прошлой
@@ -424,12 +441,21 @@ fun ensureNotificationChannels(ctx: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     OrderStatusWatch.ensureChannel(ctx)
     val nm = ctx.getSystemService(NotificationManager::class.java)
-    nm.createNotificationChannel(NotificationChannel(PROMO_CHANNEL, "Акции и новости", NotificationManager.IMPORTANCE_DEFAULT)
-        .apply { description = "Скидки и новости магазина" })
-    nm.createNotificationChannel(NotificationChannel("chat", "Чат с магазином", NotificationManager.IMPORTANCE_HIGH)
-        .apply { description = "Ответы менеджера" })
-    nm.createNotificationChannel(NotificationChannel("updates", "Обновления", NotificationManager.IMPORTANCE_DEFAULT)
-        .apply { description = "Новая версия приложения" })
+    nm.createNotificationChannel(
+        NotificationChannel(
+            PROMO_CHANNEL, AppConfig.text("notification.channel.promo", "Акции и новости"), NotificationManager.IMPORTANCE_DEFAULT
+        ).apply { description = AppConfig.text("notification.channel.promo_desc", "Скидки и новости магазина") }
+    )
+    nm.createNotificationChannel(
+        NotificationChannel(
+            "chat", AppConfig.text("notification.channel.chat", "Чат с магазином"), NotificationManager.IMPORTANCE_HIGH
+        ).apply { description = AppConfig.text("notification.channel.chat_desc", "Ответы менеджера") }
+    )
+    nm.createNotificationChannel(
+        NotificationChannel(
+            "updates", AppConfig.text("notification.channel.updates", "Обновления"), NotificationManager.IMPORTANCE_DEFAULT
+        ).apply { description = AppConfig.text("notification.channel.updates_desc", "Новая версия приложения") }
+    )
 }
 
 /** Ответ менеджера в чате — отдельный канал «Чат с магазином», нажатие открывает чат. */
@@ -438,8 +464,10 @@ fun showChatNotification(ctx: Context, title: String, text: String, link: String
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val ch = NotificationChannel("chat", "Чат с магазином", NotificationManager.IMPORTANCE_HIGH)
-        ch.description = "Ответы менеджера"
+        val ch = NotificationChannel(
+            "chat", AppConfig.text("notification.channel.chat", "Чат с магазином"), NotificationManager.IMPORTANCE_HIGH
+        )
+        ch.description = AppConfig.text("notification.channel.chat_desc", "Ответы менеджера")
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
     }
     val open = PendingIntent.getActivity(

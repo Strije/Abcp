@@ -107,7 +107,7 @@ class OrderDetailsActivity : ComponentActivity() {
                         }
                         if (resp.isSuccessful) {
                             details = parseOrderDetailsResponse(resp.body(), gson)
-                            if (details == null) error = "Заказ не найден."
+                            if (details == null) error = AppConfig.text("order.not_found", "Заказ не найден.")
                         } else {
                             error = prettifyAbcpError(resp.errorBody()?.string())
                         }
@@ -116,7 +116,7 @@ class OrderDetailsActivity : ComponentActivity() {
                         throw e
                     } catch (e: Exception) {
                         com.example.myapplication.Analytics.error("Заказ → загрузка", e)
-                        error = "Не удалось загрузить заказ. Проверьте интернет."
+                        error = AppConfig.text("order.load_error", "Не удалось загрузить заказ. Проверьте интернет.")
                     } finally {
                         loading = false
                     }
@@ -127,7 +127,7 @@ class OrderDetailsActivity : ComponentActivity() {
                 Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("order.title", "Заказ № {0}", orderNumber)) }, actions = {
                     // Вопрос по заказу — сразу менеджеру, не возвращаясь на главную
                     IconButton(onClick = { com.example.myapplication.ui.openChat(ctx) }) {
-                        Icon(Icons.AutoMirrored.Filled.Send, "Написать менеджеру")
+                        Icon(Icons.AutoMirrored.Filled.Send, AppConfig.text("order.chat", "Написать менеджеру"))
                     }
                     com.example.myapplication.ui.SearchAction()
                 }) }) { padding ->
@@ -217,7 +217,8 @@ class OrderDetailsActivity : ComponentActivity() {
                                     com.example.myapplication.Analytics.event("repeat_order", mapOf("positions" to chosen.size))
                                     android.widget.Toast.makeText(
                                         ctx,
-                                        if (failed.isEmpty()) "Добавлено в корзину: ${chosen.size}" else "Не добавилось: ${failed.joinToString()}",
+                                        if (failed.isEmpty()) AppConfig.text("order.repeat_added", "Добавлено в корзину: {0}", chosen.size)
+                                        else AppConfig.text("order.repeat_failed", "Не добавилось: {0}", failed.joinToString()),
                                         android.widget.Toast.LENGTH_LONG
                                     ).show()
                                     if (failed.size < chosen.size) ctx.startActivity(android.content.Intent(ctx, CartActivity::class.java))
@@ -236,7 +237,7 @@ class OrderDetailsActivity : ComponentActivity() {
                         text = {
                             Text(
                                 "${p.brand.orEmpty()} ${p.number.orEmpty()}\n${p.description.orEmpty()}\n\n" +
-                                    "Менеджер получит запрос на отмену и подтвердит его."
+                                    AppConfig.text("order.cancel_note", "Менеджер получит запрос на отмену и подтвердит его.")
                             )
                         },
                         confirmButton = {
@@ -255,7 +256,9 @@ class OrderDetailsActivity : ComponentActivity() {
                                         com.example.myapplication.Analytics.error("Заказ → отмена позиции", e)
                                         android.widget.Toast.makeText(
                                             ctx,
-                                            com.example.myapplication.ui.userMessage(e, "Не удалось отправить запрос на отмену. Попробуйте ещё раз или напишите менеджеру."),
+                                            com.example.myapplication.ui.userMessage(
+                                                e, AppConfig.text("order.cancel_error", "Не удалось отправить запрос на отмену. Попробуйте ещё раз или напишите менеджеру.")
+                                            ),
                                             android.widget.Toast.LENGTH_LONG
                                         ).show()
                                     } finally {
@@ -341,7 +344,10 @@ private fun OrderDetailsContent(
                         StageScale(stage.stage, stages.size)
                         // Подписи под точками на узком экране наезжали бы друг на друга — пишем только текущий этап
                         Text(
-                            "Этап ${stage.stage} из ${stages.size}: ${stages.getOrNull(stage.stage - 1).orEmpty()}",
+                            AppConfig.text(
+                                "order.stage_line", "Этап {0} из {1}: {2}",
+                                stage.stage, stages.size, stages.getOrNull(stage.stage - 1).orEmpty()
+                            ),
                             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold
                         )
                         if (lead.hint.isNotBlank()) Text(
@@ -349,7 +355,11 @@ private fun OrderDetailsContent(
                         )
                     }
                     if (partlyReady) Text(
-                        "Уже можно забрать: ${stage.ready} из ${stage.active} ${plural(stage.active, "позиции", "позиций", "позиций")}",
+                        AppConfig.text(
+                            "order.ready_partial", "Уже можно забрать: {0} из {1} {2}",
+                            stage.ready, stage.active,
+                            AppConfig.pluralText("order.positions_word", "позиции", "позиций", "позиций", stage.active)
+                        ),
                         color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.fillMaxWidth()
                             .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp))
@@ -365,10 +375,14 @@ private fun OrderDetailsContent(
                     }
                     // Когда приедет всё: самая поздняя дата среди позиций, которые ещё едут
                     if (stage.active > 1) orderExpectedAt(details, serverStatuses)?.let { at ->
-                        InfoLine(if (isPastDay(at)) "Весь заказ ожидался" else "Весь заказ ожидается", dayText(at), bold = true)
+                        InfoLine(
+                            if (isPastDay(at)) AppConfig.text("order.whole_expected_late", "Весь заказ ожидался")
+                            else AppConfig.text("order.whole_expected", "Весь заказ ожидается"),
+                            dayText(at), bold = true
+                        )
                     }
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    details.date?.takeIf { it.isNotBlank() }?.let { InfoLine("Оформлен", formatAbcpDate(it)) }
+                    details.date?.takeIf { it.isNotBlank() }?.let { InfoLine(AppConfig.text("order.created", "Оформлен"), formatAbcpDate(it)) }
                     // Адрес магазина из настроек вместо «Первый офис» (как на оформлении)
                     // Номера офиса в ответе может не быть — тогда по названию ABCP: «Первый офис» — первый магазин в настройках
                     val officeRaw = details.deliveryOffice?.takeIf { it.isNotBlank() }
@@ -385,9 +399,15 @@ private fun OrderDetailsContent(
                     // Дата, которую клиент сам выбрал при оформлении. У завершённого заказа она уже ни о чём
                     if (stage.stage in 1 until stages.size) details.shipmentDate?.trim()?.take(10)
                         ?.let { com.example.myapplication.shipmentDateLabel(it, System.currentTimeMillis()) }
-                        ?.let { InfoLine(if (office != null) "Вы планировали приехать" else "Вы выбрали дату", it) }
+                        ?.let {
+                            InfoLine(
+                                if (office != null) AppConfig.text("order.planned_arrival", "Вы планировали приехать")
+                                else AppConfig.text("order.chosen_date", "Вы выбрали дату"),
+                                it
+                            )
+                        }
                     details.paymentType?.takeIf { it.isNotBlank() }?.let { InfoLine(AppConfig.text("order.payment", "Оплата"), it) }
-                    details.comment?.takeIf { it.isNotBlank() }?.let { InfoLine("Ваш комментарий", it) }
+                    details.comment?.takeIf { it.isNotBlank() }?.let { InfoLine(AppConfig.text("order.your_comment", "Ваш комментарий"), it) }
                     Row(verticalAlignment = Alignment.Bottom) {
                         val sum = parseAbcpNumber(details.sum)
                         val debt = parseAbcpNumber(details.debt)
@@ -421,9 +441,9 @@ private fun OrderDetailsContent(
                 }
                 Text(
                     when {
-                        adding -> "Добавляем в корзину…"
-                        repeating -> "Ищем актуальные предложения…"
-                        else -> "Повторить заказ"
+                        adding -> AppConfig.text("order.repeat_adding", "Добавляем в корзину…")
+                        repeating -> AppConfig.text("order.repeat_searching", "Ищем актуальные предложения…")
+                        else -> AppConfig.text("order.repeat", "Повторить заказ")
                     }
                 )
             }
@@ -467,10 +487,10 @@ private fun OrderDetailsContent(
                     // В заказе из нескольких позиций у каждой свой срок — без него не понять, что и когда приедет.
                     // Деталь уже в магазине, выдана или отказана — срок больше не нужен
                     if (p.status?.let(::isClosedStatus) != true && info.kind != KIND_STOP && info.kind != KIND_DONE && info.stage < 4) {
-                        expectedText(details.date, p.deadline, p.deadlineMax)?.let {
-                            val late = expectedRange(details.date, p.deadline, p.deadlineMax)?.let { r -> isPastDay(r.to) } == true
+                        val late = expectedRange(details.date, p.deadline, p.deadlineMax)?.let { r -> isPastDay(r.to) } == true
+                        expectedText(details.date, p.deadline, p.deadlineMax, late)?.let {
                             Text(
-                                if (late) it.replace("Ожидается", "Ожидалась") else it,
+                                it,
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -532,7 +552,8 @@ private fun RepeatOrderDialog(lines: List<RepeatLine>, onDismiss: () -> Unit, on
                             if (o == null) {
                                 // Сбой связи — не «нет в продаже»: говорим как есть
                                 Text(
-                                    if (l.checkFailed) "Не удалось проверить наличие — попробуйте позже" else "Сейчас нет в продаже",
+                                    if (l.checkFailed) AppConfig.text("order.repeat_check_failed", "Не удалось проверить наличие — попробуйте позже")
+                                    else AppConfig.text("order.repeat_not_available", "Сейчас нет в продаже"),
                                     color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall
                                 )
                             } else {
@@ -563,14 +584,20 @@ private fun RepeatOrderDialog(lines: List<RepeatLine>, onDismiss: () -> Unit, on
  * Когда ждать позицию заказа: дата заказа + срок поставки в часах (ABCP отдаёт его у каждой позиции).
  * «16 нояб.» или «16–18 нояб.»; срок 0 — товар был в магазине. Нет даты или срока — ничего не пишем.
  */
-internal fun expectedText(orderDate: String?, deadline: String?, deadlineMax: String?): String? {
+internal fun expectedText(orderDate: String?, deadline: String?, deadlineMax: String?, late: Boolean = false): String? {
     val hours = deadline?.trim()?.toDoubleOrNull()?.toInt() ?: return null
-    if (hours <= 0) return "В наличии в магазине"
+    if (hours <= 0) return AppConfig.text("order.expected.in_stock", "В наличии в магазине")
     val r = expectedRange(orderDate, deadline, deadlineMax) ?: return null
     val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
     val from = formatAbcpDate(day.format(java.util.Date(r.from)), r.start)
     val to = formatAbcpDate(day.format(java.util.Date(r.to)), r.start)
-    return if (to == from) "Ожидается $from" else "Ожидается $from – $to"
+    return if (to == from) {
+        if (late) AppConfig.text("order.expected.single.late", "Ожидалась {0}", from)
+        else AppConfig.text("order.expected.single", "Ожидается {0}", from)
+    } else {
+        if (late) AppConfig.text("order.expected.range.late", "Ожидалась {0} – {1}", from, to)
+        else AppConfig.text("order.expected.range", "Ожидается {0} – {1}", from, to)
+    }
 }
 
 // ---------- статусы, этапы и сроки в карточке ----------
@@ -727,7 +754,8 @@ private fun StatusSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                if (position != null) "Статус позиции" else "Статус заказа",
+                if (position != null) AppConfig.text("order.status_position", "Статус позиции")
+                else AppConfig.text("order.status_order", "Статус заказа"),
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (position != null) {
@@ -736,7 +764,10 @@ private fun StatusSheet(
             }
             Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             if (position == null && stage.stage != 0) Text(
-                "Этап ${stage.stage} из ${stages.size}: ${stages.getOrNull(stage.stage - 1).orEmpty()}",
+                AppConfig.text(
+                    "order.stage_line", "Этап {0} из {1}: {2}",
+                    stage.stage, stages.size, stages.getOrNull(stage.stage - 1).orEmpty()
+                ),
                 style = MaterialTheme.typography.titleSmall
             )
             if (info.hint.isNotBlank()) Text(
@@ -758,14 +789,15 @@ private fun StatusSheet(
                 }
                 positionSteps(p, history).forEachIndexed { i, (status, time) -> StepRow(status, time, current = i == 0) }
             }
-            StepRow("Заказ оформлен", created, current = false)
+            StepRow(AppConfig.text("order.step_created", "Заказ оформлен"), created, current = false)
             when {
                 hasSteps -> {}
                 historyLoading -> Text(
-                    "Загружаем историю…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    AppConfig.text("order.history_loading", "Загружаем историю…"),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 else -> Text(
-                    "Полная история статусов появится у новых заказов.",
+                    AppConfig.text("order.history_note", "Полная история статусов появится у новых заказов."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

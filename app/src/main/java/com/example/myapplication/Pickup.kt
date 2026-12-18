@@ -29,9 +29,26 @@ data class Pickup(val year: Int, val month: Int, val day: Int, val hour: Int, va
     val date: String get() = isoDate(year, month, day)
 }
 
-private val MONTHS = listOf("янв.", "февр.", "мар.", "апр.", "мая", "июн.", "июл.", "авг.", "сент.", "окт.", "нояб.", "дек.")
-private val WEEK_SHORT = listOf("пн", "вт", "ср", "чт", "пт", "сб", "вс")
-private val WEEK_ON = listOf("в понедельник", "во вторник", "в среду", "в четверг", "в пятницу", "в субботу", "в воскресенье")
+private val MONTHS: List<String> get() = listOf(
+    AppConfig.text("date.month.1", "янв."), AppConfig.text("date.month.2", "февр."),
+    AppConfig.text("date.month.3", "мар."), AppConfig.text("date.month.4", "апр."),
+    AppConfig.text("date.month.5", "мая"), AppConfig.text("date.month.6", "июн."),
+    AppConfig.text("date.month.7", "июл."), AppConfig.text("date.month.8", "авг."),
+    AppConfig.text("date.month.9", "сент."), AppConfig.text("date.month.10", "окт."),
+    AppConfig.text("date.month.11", "нояб."), AppConfig.text("date.month.12", "дек.")
+)
+private val WEEK_SHORT: List<String> get() = listOf(
+    AppConfig.text("date.weekday.short.1", "пн"), AppConfig.text("date.weekday.short.2", "вт"),
+    AppConfig.text("date.weekday.short.3", "ср"), AppConfig.text("date.weekday.short.4", "чт"),
+    AppConfig.text("date.weekday.short.5", "пт"), AppConfig.text("date.weekday.short.6", "сб"),
+    AppConfig.text("date.weekday.short.7", "вс")
+)
+private val WEEK_ON: List<String> get() = listOf(
+    AppConfig.text("pickup.weekday.mon", "в понедельник"), AppConfig.text("pickup.weekday.tue", "во вторник"),
+    AppConfig.text("pickup.weekday.wed", "в среду"), AppConfig.text("pickup.weekday.thu", "в четверг"),
+    AppConfig.text("pickup.weekday.fri", "в пятницу"), AppConfig.text("pickup.weekday.sat", "в субботу"),
+    AppConfig.text("pickup.weekday.sun", "в воскресенье")
+)
 
 private fun shopZone(): TimeZone = TimeZone.getTimeZone("Europe/Moscow")
 private fun shopCal(millis: Long): Calendar = GregorianCalendar(shopZone()).apply { timeInMillis = millis }
@@ -75,20 +92,23 @@ fun pickupEstimate(nowMillis: Long, deliveryHours: Int, schedule: Schedule): Pic
     val now = shopCal(nowMillis)
     val nowMin = now.minuteOfDay()
     // Настройки без единого рабочего дня (ошибка в них) — не выдумываем время
-    val unknown = pickup(now, nowMin, "уточните в магазине")
+    val unknown = pickup(now, nowMin, AppConfig.text("pickup.unknown", "уточните в магазине"))
 
     if (deliveryHours <= 0) {
         val today = schedule.hoursOn(now)
         // Меньше получаса до закрытия — доехать уже не успеть
         if (today != null && nowMin >= today.open && today.close - nowMin > 30) {
-            return pickup(now, nowMin, "сегодня до ${clock(today.close)}")
+            return pickup(now, nowMin, AppConfig.text("pickup.today_until", "сегодня до {0}", clock(today.close)))
         }
         val day = (if (today != null && nowMin < today.open) now else schedule.nextWorkingDay(now)) ?: return unknown
         val open = schedule.hoursOn(day)?.open ?: return unknown
         val text = when ((dayNumber(day) - dayNumber(now)).toInt()) {
-            0 -> "сегодня с ${clock(open)}"
-            1 -> "завтра с ${clock(open)}"
-            else -> "${WEEK_ON[day.weekIndex()]}, ${day.day()} ${MONTHS[day.month() - 1]}, с ${clock(open)}"
+            0 -> AppConfig.text("pickup.today_from", "сегодня с {0}", clock(open))
+            1 -> AppConfig.text("pickup.tomorrow_from", "завтра с {0}", clock(open))
+            else -> AppConfig.text(
+                "pickup.day_from", "{0}, {1} {2}, с {3}",
+                WEEK_ON[day.weekIndex()], day.day(), MONTHS[day.month() - 1], clock(open)
+            )
         }
         return pickup(day, open, text)
     }
@@ -115,11 +135,11 @@ fun pickupEstimate(nowMillis: Long, deliveryHours: Int, schedule: Schedule): Pic
     }
     val at = day ?: return unknown
     val dayText = when ((dayNumber(at) - dayNumber(now)).toInt()) {
-        0 -> "сегодня"
-        1 -> "завтра"
-        else -> "${at.day()} ${MONTHS[at.month() - 1]} (${WEEK_SHORT[at.weekIndex()]})"
+        0 -> AppConfig.text("pickup.today", "сегодня")
+        1 -> AppConfig.text("pickup.tomorrow", "завтра")
+        else -> AppConfig.text("pickup.day_with_weekday", "{0} {1} ({2})", at.day(), MONTHS[at.month() - 1], WEEK_SHORT[at.weekIndex()])
     }
-    return pickup(at, time, "ориентировочно $dayText после ${clock(time)}")
+    return pickup(at, time, AppConfig.text("pickup.approx_after", "ориентировочно {0} после {1}", dayText, clock(time)))
 }
 
 /**
@@ -133,10 +153,10 @@ fun shipmentDateLabel(date: String, nowMillis: Long): String? {
     val d = m.groupValues[3].toInt()
     if (mo !in 1..12 || d !in 1..31) return null
     val c = GregorianCalendar(shopZone()).apply { clear(); set(y, mo - 1, d, 12, 0) }
-    val base = "${WEEK_SHORT[c.weekIndex()]} ${c.day()} ${MONTHS[c.month() - 1]}"
+    val base = AppConfig.text("pickup.date_base", "{0} {1} {2}", WEEK_SHORT[c.weekIndex()], c.day(), MONTHS[c.month() - 1])
     return when (dayNumber(c) - dayNumber(shopCal(nowMillis))) {
-        0L -> "сегодня, $base"
-        1L -> "завтра, $base"
+        0L -> AppConfig.text("pickup.today_comma", "сегодня, {0}", base)
+        1L -> AppConfig.text("pickup.tomorrow_comma", "завтра, {0}", base)
         else -> base
     }
 }

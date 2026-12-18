@@ -13,7 +13,7 @@ class LaximoRepository(private val client: LaximoClient) {
 
     suspend fun findVehicle(identString: String): List<LaximoVehicleContext> = withContext(Dispatchers.IO) {
         val q = identString.trim()
-        require(q.isNotBlank()) { "VIN/FRAME пустой" }
+        require(q.isNotBlank()) { "VIN/FRAME empty" }
         val raw = client.post("findVehicle", mapOf("identString" to q))
         parseVehicleContexts(raw)
     }
@@ -51,7 +51,7 @@ class LaximoRepository(private val client: LaximoClient) {
             val o = el.asJsonObject
             LaximoCategory(
                 categoryId = o.stringOrNullAny("categoryId", "id") ?: "",
-                name = o.stringOrNullAny("name") ?: "Без названия",
+                name = o.stringOrNullAny("name") ?: com.example.myapplication.AppConfig.text("laximo.no_name", "Без названия"),
                 ssd = o.stringOrNullAny("ssd") ?: ctx.ssd,
                 childrens = o.booleanOrFalse("childrens"),
                 parentId = o.stringOrNullAny("parentCategoryId")
@@ -75,7 +75,7 @@ class LaximoRepository(private val client: LaximoClient) {
             val o = el.asJsonObject
             LaximoUnit(
                 unitId = o.stringOrNullAny("unitId") ?: "",
-                name = o.stringOrNullAny("name") ?: "Без названия",
+                name = o.stringOrNullAny("name") ?: com.example.myapplication.AppConfig.text("laximo.no_name", "Без названия"),
                 code = o.stringOrNullAny("code"),
                 ssd = o.stringOrNullAny("ssd") ?: category.ssd,
                 imageUrl = o.stringOrNullAny("imageUrl"),
@@ -189,14 +189,14 @@ class LaximoRepository(private val client: LaximoClient) {
         if (catArr != null) {
             catArr.forEach { el ->
                 val o = el.asJsonObject
-                val name = o.stringOrNullAny("name") ?: "Категория"
+                val name = o.stringOrNullAny("name") ?: com.example.myapplication.AppConfig.text("laximo.fallback_category", "Категория")
                 // units
                 val units = o.getAsJsonArray("units")?.mapNotNull { uel ->
                     val uo = uel.asJsonObject
                     val unitId = uo.stringOrNullAny("unitId") ?: return@mapNotNull null
                     LaximoUnit(
                         unitId = unitId,
-                        name = uo.stringOrNullAny("name") ?: "Узел",
+                        name = uo.stringOrNullAny("name") ?: com.example.myapplication.AppConfig.text("laximo.fallback_unit", "Узел"),
                         code = uo.stringOrNullAny("code"),
                         ssd = uo.stringOrNullAny("ssd") ?: defaultSsd,
                         imageUrl = uo.stringOrNullAny("imageUrl"),

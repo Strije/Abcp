@@ -1,6 +1,7 @@
 package com.example.myapplication.server
 
 import android.content.Context
+import com.example.myapplication.AppConfig
 import com.example.myapplication.BuildConfig
 import com.example.myapplication.SessionManager
 import com.google.gson.Gson
@@ -180,23 +181,23 @@ class AppServer(ctx: Context) {
 
     /** Настройки приложения (контакты, часы, объявление) — сырой текст ответа, разбирает AppConfig. Без входа. */
     suspend fun appConfig(): String = withContext(Dispatchers.IO) {
-        if (!enabled) throw ServerException("Сервер не настроен")
+        if (!enabled) throw ServerException(AppConfig.text("server.not_configured", "Сервер не настроен"))
         val (code, text) = execute(Request.Builder().url("$base/v1/app-config").get().build())
-        if (code !in 200..299) throw ServerException(detail(text) ?: "Ошибка сервера ($code)", code)
+        if (code !in 200..299) throw ServerException(detail(text) ?: AppConfig.text("server.error_code", "Ошибка сервера ({0})", code), code)
         text
     }
 
     private suspend fun publicGet(path: String) = withContext(Dispatchers.IO) {
-        if (!enabled) throw ServerException("Сервер не настроен")
+        if (!enabled) throw ServerException(AppConfig.text("server.not_configured", "Сервер не настроен"))
         val (code, text) = execute(Request.Builder().url(base + path).get().build())
-        if (code !in 200..299) throw ServerException(detail(text) ?: "Ошибка сервера ($code)", code)
+        if (code !in 200..299) throw ServerException(detail(text) ?: AppConfig.text("server.error_code", "Ошибка сервера ({0})", code), code)
         JsonParser.parseString(text)
     }
 
     private suspend fun publicPost(path: String, json: String) = withContext(Dispatchers.IO) {
-        if (!enabled) throw ServerException("Сервер не настроен")
+        if (!enabled) throw ServerException(AppConfig.text("server.not_configured", "Сервер не настроен"))
         val (code, text) = execute(Request.Builder().url(base + path).post(json.toRequestBody(JSON)).build())
-        if (code !in 200..299) throw ServerException(detail(text) ?: "Ошибка сервера ($code)", code)
+        if (code !in 200..299) throw ServerException(detail(text) ?: AppConfig.text("server.error_code", "Ошибка сервера ({0})", code), code)
         JsonParser.parseString(text)
     }
 
@@ -205,7 +206,7 @@ class AppServer(ctx: Context) {
      * Возвращает код и ответ Laximo как есть. Вошедший идёт со своим токеном (лимит щедрее), гость — без.
      */
     fun laximo(method: String, params: Map<String, String>): Pair<Int, String> {
-        if (!enabled) throw ServerException("Сервер не настроен")
+        if (!enabled) throw ServerException(AppConfig.text("server.not_configured", "Сервер не настроен"))
         val json = Gson().toJson(params)
         fun req(token: String?) = Request.Builder().url("$base/v1/laximo/$method")
             .post(json.toRequestBody(JSON)).apply { if (token != null) auth(token) }.build()
@@ -227,7 +228,7 @@ class AppServer(ctx: Context) {
 
     /** Токен протух или сервер перезапущен с новым секретом — получаем новый и повторяем один раз. */
     private suspend fun call(build: (String) -> Request) = withContext(Dispatchers.IO) {
-        if (!enabled) throw ServerException("Сервер не настроен")
+        if (!enabled) throw ServerException(AppConfig.text("server.not_configured", "Сервер не настроен"))
         var token = prefs.getString(KEY, null) ?: login()
         var resp = execute(build(token))
         if (resp.first == 401) {
@@ -235,14 +236,14 @@ class AppServer(ctx: Context) {
             resp = execute(build(token))
         }
         val (code, text) = resp
-        if (code !in 200..299) throw ServerException(detail(text) ?: "Ошибка сервера ($code)", code)
+        if (code !in 200..299) throw ServerException(detail(text) ?: AppConfig.text("server.error_code", "Ошибка сервера ({0})", code), code)
         JsonParser.parseString(text)
     }
 
     private fun login(): String {
         val body = Gson().toJson(mapOf("login" to session.login(), "passwordMd5" to session.passMd5()))
         val (code, text) = execute(Request.Builder().url("$base/v1/session").post(body.toRequestBody(JSON)).build())
-        if (code != 200) throw ServerException(detail(text) ?: "Не удалось войти на сервер", code)
+        if (code != 200) throw ServerException(detail(text) ?: AppConfig.text("server.login_failed", "Не удалось войти на сервер"), code)
         val token = JsonParser.parseString(text).asJsonObject["token"].asString
         prefs.edit().putString(KEY, token).apply()
         return token
@@ -252,10 +253,10 @@ class AppServer(ctx: Context) {
         http.newCall(req).execute().use { it.code to (it.body?.string().orEmpty()) }
     } catch (e: java.io.InterruptedIOException) {
         ServerAddress.onNetworkFailure()
-        throw ServerException("Сервер не ответил. Проверьте интернет и попробуйте ещё раз.")
+        throw ServerException(AppConfig.text("server.no_response", "Сервер не ответил. Проверьте интернет и попробуйте ещё раз."))
     } catch (e: java.io.IOException) {
         ServerAddress.onNetworkFailure() // вдруг сервер переехал — сверимся со страницей на сайте
-        throw ServerException("Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.")
+        throw ServerException(AppConfig.text("server.offline", "Нет связи с сервером. Проверьте интернет и попробуйте ещё раз."))
     }
 
     private fun detail(text: String): String? =

@@ -1,5 +1,6 @@
 package com.example.myapplication.abcp
 
+import com.example.myapplication.AppConfig
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -22,7 +23,13 @@ const val KIND_STOP = "stop"
 const val KIND_DONE = "done"
 
 /** Этапы по умолчанию — если сервер свой список не прислал. Номер этапа — с единицы. */
-val DEFAULT_STAGES = listOf("Принят", "Заказан", "В пути", "Готов к выдаче", "Выдан")
+val DEFAULT_STAGES: List<String> get() = listOf(
+    AppConfig.text("order.stage.accepted", "Принят"),
+    AppConfig.text("order.stage.ordered", "Заказан"),
+    AppConfig.text("order.stage.transit", "В пути"),
+    AppConfig.text("order.stage.ready", "Готов к выдаче"),
+    AppConfig.text("order.stage.issued", "Выдан")
+)
 
 /** Что значит статус: этап 1..5 (0 — вне шкалы), подсказка клиенту и вид ([KIND_NORMAL] и т.д.). */
 data class StatusInfo(val stage: Int, val hint: String, val kind: String)
@@ -107,35 +114,53 @@ private fun rule(words: String, stage: Int, kind: String, hint: String, note: St
 // Порядок важен: отказы, возврат и «не забрано» — раньше общих слов.
 // «Отказ складом (Не подтверждён поставщиком)» не должен попасть в «подтверждён», «Не забрано» — в «готов»,
 // а «Подготовил предложение» — в «готов» (подГОТОВил).
-private val STATUS_RULES = listOf(
-    rule("отказ клиент", 0, KIND_STOP, "Позиция отменена по вашей просьбе."),
-    rule("не забран", 0, KIND_STOP, "Заказ не забрали вовремя. Напишите нам, если он ещё нужен.", "Не забран"),
-    rule("возврат", 0, KIND_STOP, "По позиции оформлен возврат."),
+// Тексты читаются при каждом обращении: правка в AppConfig подхватывается без перезапуска.
+private val STATUS_RULES: List<StatusRule> get() = listOf(
+    rule("отказ клиент", 0, KIND_STOP, AppConfig.text("order.status.cancelled.hint", "Позиция отменена по вашей просьбе.")),
+    rule(
+        "не забран", 0, KIND_STOP,
+        AppConfig.text("order.status.not_picked.hint", "Заказ не забрали вовремя. Напишите нам, если он ещё нужен."),
+        AppConfig.text("order.status.not_picked.note", "Не забран")
+    ),
+    rule("возврат", 0, KIND_STOP, AppConfig.text("order.status.returned.hint", "По позиции оформлен возврат.")),
     rule(
         "отказ|не подтвержд", 0, KIND_STOP,
-        "Поставщик не подтвердил наличие. Менеджер предложит замену — или напишите нам в чат.", "Не подтверждён поставщиком"
+        AppConfig.text(
+            "order.status.refused.hint",
+            "Поставщик не подтвердил наличие. Менеджер предложит замену — или напишите нам в чат."
+        ),
+        AppConfig.text("order.status.refused.note", "Не подтверждён поставщиком")
     ),
     rule(
         "ожидает оплаты", 1, KIND_ACTION,
-        "Заказ подтверждён и ждёт оплаты. Оплатить можно в приложении или в магазине.", "Ждёт оплаты"
+        AppConfig.text("order.status.payment.hint", "Заказ подтверждён и ждёт оплаты. Оплатить можно в приложении или в магазине."),
+        AppConfig.text("order.status.payment.note", "Ждёт оплаты")
     ),
     rule(
         "ожидает обработки", 1, KIND_NORMAL,
-        "Заказ принят. Менеджер проверит наличие и подтвердит — обычно в течение рабочего часа."
+        AppConfig.text(
+            "order.status.processing.hint",
+            "Заказ принят. Менеджер проверит наличие и подтвердит — обычно в течение рабочего часа."
+        )
     ),
-    rule("к проверке", 1, KIND_NORMAL, "Менеджер проверяет заказ."),
+    rule("к проверке", 1, KIND_NORMAL, AppConfig.text("order.status.checking.hint", "Менеджер проверяет заказ.")),
     rule(
         "предложение", 1, KIND_ACTION,
-        "Менеджер подобрал вариант. Посмотрите ответ менеджера в позиции или напишите нам в чат.", "Нужен ваш ответ"
+        AppConfig.text(
+            "order.status.offer.hint",
+            "Менеджер подобрал вариант. Посмотрите ответ менеджера в позиции или напишите нам в чат."
+        ),
+        AppConfig.text("order.status.offer.note", "Нужен ваш ответ")
     ),
-    rule("к заказу", 2, KIND_NORMAL, "Оплата получена — заказываем деталь у поставщика."),
+    rule("к заказу", 2, KIND_NORMAL, AppConfig.text("order.status.to_order.hint", "Оплата получена — заказываем деталь у поставщика.")),
     rule(
         "задерж", 3, KIND_WARN,
-        "Поставщик задерживает деталь. Мы следим и сообщим, когда она приедет.", "Задерживается"
+        AppConfig.text("order.status.delayed.hint", "Поставщик задерживает деталь. Мы следим и сообщим, когда она приедет."),
+        AppConfig.text("order.status.delayed.note", "Задерживается")
     ),
-    rule("в пути", 3, KIND_NORMAL, "Деталь заказана у поставщика и едет в магазин."),
-    rule("готов", 4, KIND_NORMAL, "Деталь в магазине — можно забирать."),
-    rule("выдан", 5, KIND_DONE, "Заказ выдан. Спасибо за покупку!")
+    rule("в пути", 3, KIND_NORMAL, AppConfig.text("order.status.transit.hint", "Деталь заказана у поставщика и едет в магазин.")),
+    rule("готов", 4, KIND_NORMAL, AppConfig.text("order.status.ready.hint", "Деталь в магазине — можно забирать.")),
+    rule("выдан", 5, KIND_DONE, AppConfig.text("order.status.issued.hint", "Заказ выдан. Спасибо за покупку!"))
 )
 
 private val UNKNOWN_STATUS = StatusInfo(1, "", KIND_NORMAL)
@@ -241,22 +266,30 @@ fun orderWarnings(s: OrderStage): List<String> {
     s.actions.map { name ->
         val n = name.lowercase()
         when {
-            "оплат" in n -> "Ждём оплату"
-            "предложен" in n -> "Менеджер подобрал вариант — нужен ваш ответ"
-            else -> "Нужно ваше участие — нажмите на статус позиции"
+            "оплат" in n -> AppConfig.text("order.warn.pay", "Ждём оплату")
+            "предложен" in n -> AppConfig.text("order.warn.offer", "Менеджер подобрал вариант — нужен ваш ответ")
+            else -> AppConfig.text("order.warn.action", "Нужно ваше участие — нажмите на статус позиции")
         }
     }.distinct().forEach { out.add(it) }
     if (s.delayed > 0) out.add(
         when {
-            s.total == 1 -> "Деталь задерживается у поставщика"
-            s.delayed == 1 -> "Одна позиция задерживается"
-            else -> "${s.delayed} ${plural(s.delayed, "позиция", "позиции", "позиций")} задерживаются"
+            s.total == 1 -> AppConfig.text("order.warn.delayed_single_part", "Деталь задерживается у поставщика")
+            s.delayed == 1 -> AppConfig.text("order.warn.delayed_one", "Одна позиция задерживается")
+            else -> AppConfig.pluralText(
+                "order.warn.delayed", "{0} позиция задерживается", "{0} позиции задерживаются", "{0} позиций задерживаются",
+                s.delayed
+            )
         }
     )
     // Весь заказ в отказе — об этом скажет шапка, повторять не нужно
     if (s.refused > 0 && s.stage != 0) out.add(
-        "${s.refused} ${plural(s.refused, "позиция", "позиции", "позиций")} из ${s.total} " +
-            (if (s.refused == 1) "не подтверждена" else "не подтверждены") + " поставщиком"
+        AppConfig.pluralText(
+            "order.warn.refused",
+            "{0} позиция из {1} не подтверждена поставщиком",
+            "{0} позиции из {1} не подтверждены поставщиком",
+            "{0} позиций из {1} не подтверждены поставщиком",
+            s.refused, s.total
+        )
     )
     return out
 }

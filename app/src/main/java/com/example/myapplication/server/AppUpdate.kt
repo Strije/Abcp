@@ -62,7 +62,9 @@ class AppUpdate(private val ctx: Context) {
         if (!force && now - prefs.getLong(LAST_CHECK, 0) < 6 * HOUR) return@withContext null
         val text = http.newCall(Request.Builder().url("$base/v1/app/latest").build()).execute().use {
             if (it.code == 404) return@withContext null
-            if (!it.isSuccessful) throw ServerException("Сервер обновлений недоступен (${it.code})", it.code)
+            if (!it.isSuccessful) throw ServerException(
+                AppConfig.text("update.server_unavailable", "Сервер обновлений недоступен ({0})", it.code), it.code
+            )
             it.body?.string().orEmpty()
         }
         prefs.edit().putLong(LAST_CHECK, now).apply()
@@ -94,8 +96,10 @@ class AppUpdate(private val ctx: Context) {
         val file = File(dir, "avtodrug92-${r.versionCode}.apk")
         val md = MessageDigest.getInstance("SHA-256")
         http.newCall(Request.Builder().url(r.url).build()).execute().use { resp ->
-            if (!resp.isSuccessful) throw ServerException("Не удалось скачать обновление (${resp.code})", resp.code)
-            val body = resp.body ?: throw ServerException("Пустой ответ сервера")
+            if (!resp.isSuccessful) throw ServerException(
+                AppConfig.text("update.download_failed", "Не удалось скачать обновление ({0})", resp.code), resp.code
+            )
+            val body = resp.body ?: throw ServerException(AppConfig.text("update.empty_response", "Пустой ответ сервера"))
             val total = body.contentLength().takeIf { it > 0 } ?: r.size
             body.byteStream().use { input ->
                 file.outputStream().use { out ->
@@ -115,7 +119,7 @@ class AppUpdate(private val ctx: Context) {
         val sum = md.digest().joinToString("") { "%02x".format(it) }
         if (!sum.equals(r.sha256, ignoreCase = true)) {
             file.delete()
-            throw ServerException("Файл обновления повреждён, попробуйте ещё раз")
+            throw ServerException(AppConfig.text("update.file_corrupt", "Файл обновления повреждён, попробуйте ещё раз"))
         }
         file
     }
@@ -172,8 +176,10 @@ fun showUpdateNotification(ctx: Context, r: Release) {
         PackageManager.PERMISSION_GRANTED
     ) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        val ch = NotificationChannel("updates", "Обновления", NotificationManager.IMPORTANCE_DEFAULT)
-        ch.description = "Новая версия приложения"
+        val ch = NotificationChannel(
+            "updates", AppConfig.text("notification.channel.updates", "Обновления"), NotificationManager.IMPORTANCE_DEFAULT
+        )
+        ch.description = AppConfig.text("notification.channel.updates_desc", "Новая версия приложения")
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
     }
     val title = AppConfig.text("update.notify_title", "Доступно обновление")
@@ -204,7 +210,7 @@ fun UpdateDialog(release: Release, onLater: () -> Unit) {
     var progress by remember { mutableStateOf<Float?>(null) }
     var file by remember { mutableStateOf<File?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    val mb = if (release.size > 0) " · %.1f МБ".format(release.size / 1048576.0) else ""
+    val mb = if (release.size > 0) AppConfig.text("update.size_mb", " · {0} МБ", "%.1f".format(release.size / 1048576.0)) else ""
 
     LaunchedEffect(release.versionCode) {
         Analytics.event("update_shown", mapOf("version" to release.versionCode))

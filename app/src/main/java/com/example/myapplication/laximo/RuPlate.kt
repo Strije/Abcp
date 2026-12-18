@@ -1,5 +1,7 @@
 package com.example.myapplication.laximo
 
+import com.example.myapplication.AppConfig
+
 // Латинские буквы, которые на номере выглядят как кириллица: люди часто набирают их
 private val latinToCyrillic = mapOf(
     'A' to 'А', 'B' to 'В', 'E' to 'Е', 'K' to 'К', 'M' to 'М', 'H' to 'Н',
@@ -41,7 +43,7 @@ internal fun normalizeVehicleQuery(input: String): VehicleQuery {
 
     val vinLike = value.isNotEmpty() && value.all { it in 'A'..'Z' || it in '0'..'9' }
     if (vinLike && value.length in 15..19 && value.length != 17) {
-        return VehicleQuery(value, "В VIN 17 знаков, у вас ${value.length}. Проверьте номер.")
+        return VehicleQuery(value, AppConfig.text("vin.length_hint", "В VIN 17 знаков, у вас {0}. Проверьте номер.", value.length))
     }
     return VehicleQuery(value)
 }

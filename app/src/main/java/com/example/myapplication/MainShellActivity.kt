@@ -298,10 +298,12 @@ private fun HomeScreen(
             if (guest) TextButton(onClick = onLogin) { Text(AppConfig.text("home.login", "Войти")) }
             if (!guest) IconButton(onClick = { ctx.startActivity(Intent(ctx, NotificationsActivity::class.java)) }) {
                 BadgedBox(badge = { if (unread > 0) Badge { Text(unread.toString()) } }) {
-                    Icon(Icons.Default.Notifications, "Уведомления")
+                    Icon(Icons.Default.Notifications, AppConfig.text("notifications.title", "Уведомления"))
                 }
             }
-            if (!guest) IconButton(onClick = { showProfile = true }) { Icon(Icons.Default.AccountCircle, "Профиль") }
+            if (!guest) IconButton(onClick = { showProfile = true }) {
+                Icon(Icons.Default.AccountCircle, AppConfig.text("profile.title", "Профиль"))
+            }
         }
 
         // Версия старее, чем требует сервер, — просим обновиться (минимальная версия приходит в настройках)
@@ -415,7 +417,7 @@ private fun HomeScreen(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp).padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(user?.name ?: "Профиль", style = MaterialTheme.typography.titleLarge)
+                Text(user?.name ?: AppConfig.text("profile.title", "Профиль"), style = MaterialTheme.typography.titleLarge)
                 user?.mobile?.let { Text(AppConfig.text("profile.phone", "Телефон: {0}", it)) }
                 user?.email?.let { Text(AppConfig.text("profile.email", "Email: {0}", it)) }
                 user?.organization?.takeIf { it.isNotBlank() }?.let { Text(AppConfig.text("profile.org", "Организация: {0}", it)) }
@@ -635,8 +637,14 @@ fun LoginPrompt(section: String, onLogin: () -> Unit) {
     }
 }
 
-/** Разделы быстрого подбора: слово ищется по названиям групп каталога Laximo */
-private val QUICK_PARTS = listOf("Фильтры" to "фильтр", "Тормоза" to "тормоз", "Подвеска" to "подвеск", "Свечи" to "свеч", "Ремни" to "ремень")
+/** Разделы быстрого подбора: подпись меняется в настройках, слово для поиска по группам Laximo — нет. */
+private val QUICK_PARTS: List<Pair<String, String>> get() = listOf(
+    AppConfig.text("home.quick.filters", "Фильтры") to "фильтр",
+    AppConfig.text("home.quick.brakes", "Тормоза") to "тормоз",
+    AppConfig.text("home.quick.suspension", "Подвеска") to "подвеск",
+    AppConfig.text("home.quick.plugs", "Свечи") to "свеч",
+    AppConfig.text("home.quick.belts", "Ремни") to "ремень"
+)
 
 @Composable
 private fun MyCarCard(onOpenGarage: () -> Unit) {

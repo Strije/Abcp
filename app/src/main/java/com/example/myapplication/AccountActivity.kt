@@ -83,7 +83,7 @@ fun emailProblem(input: String): String? {
     val domain = if (at > 0) e.substring(at + 1) else ""
     val dot = domain.lastIndexOf('.')
     val ok = e.none { it.isWhitespace() } && !domain.contains('@') && dot > 0 && dot < domain.length - 1
-    return if (ok) null else "Проверьте email — например, ivan@mail.ru"
+    return if (ok) null else AppConfig.text("account.email_bad", "Проверьте email — например, ivan@mail.ru")
 }
 
 /** Российский мобильный в виде 79XXXXXXXXX или null. */
@@ -120,10 +120,10 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         // Как при входе: пробелы по краям пароля не считаются (иначе аккаунт создаётся, а войти нельзя)
         val p = pass.trim()
         error = when {
-            name.isBlank() -> "Укажите имя"
-            mobile == null -> "Укажите мобильный номер, например +7 978 123-45-67"
+            name.isBlank() -> AppConfig.text("account.name_required", "Укажите имя")
+            mobile == null -> AppConfig.text("account.mobile_required", "Укажите мобильный номер, например +7 978 123-45-67")
             emailProblem(email) != null -> emailProblem(email)
-            passwordProblem(p) != null -> "Пароль: ${passwordProblem(p)}"
+            passwordProblem(p) != null -> AppConfig.text("account.password_prefix", "Пароль: {0}", passwordProblem(p))
             else -> null
         }
         if (error != null || mobile == null) return
@@ -138,10 +138,12 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
                 if (!needsActivation) onDone(mobile, p)
             } catch (e: com.example.myapplication.server.ServerException) {
                 exists = e.code == 409
-                error = e.message ?: "Регистрация не прошла"
+                error = e.message ?: AppConfig.text("account.register_failed_short", "Регистрация не прошла")
             } catch (e: Exception) {
                 com.example.myapplication.Analytics.error("Регистрация", e)
-                error = com.example.myapplication.ui.userMessage(e, "Регистрация не прошла. Попробуйте ещё раз или напишите менеджеру.")
+                error = com.example.myapplication.ui.userMessage(
+                    e, AppConfig.text("account.register_failed", "Регистрация не прошла. Попробуйте ещё раз или напишите менеджеру.")
+                )
             } finally {
                 busy = false
             }
@@ -160,7 +162,7 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         Button(
             onClick = { onDone(normalizeMobile(phone), if (needsActivation) null else pass.trim()) },
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (needsActivation) "Ко входу" else "Войти") }
+        ) { Text(if (needsActivation) AppConfig.text("account.go_login", "Ко входу") else AppConfig.text("account.login", "Войти")) }
         return
     }
 
@@ -183,7 +185,7 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth()
     )
-    PasswordField(pass, { pass = it }, "Пароль", onDone = { submit() })
+    PasswordField(pass, { pass = it }, AppConfig.text("account.password", "Пароль"), onDone = { submit() })
     Text(AppConfig.text("account.store", "Ваш магазин"), style = MaterialTheme.typography.titleSmall)
     StoreInfo.stores.forEach { s ->
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -204,9 +206,9 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         enabled = !busy,
         modifier = Modifier.fillMaxWidth().height(52.dp),
         onClick = { submit() }
-    ) { Text(if (busy) "Отправляем…" else "Зарегистрироваться") }
+    ) { Text(if (busy) AppConfig.text("common.sending", "Отправляем…") else AppConfig.text("account.register_button", "Зарегистрироваться")) }
     Text(
-        "Регистрируясь, вы соглашаетесь с политикой обработки персональных данных",
+        AppConfig.text("account.policy", "Регистрируясь, вы соглашаетесь с политикой обработки персональных данных"),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.primary,
         textDecoration = TextDecoration.Underline,
@@ -240,15 +242,17 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
         val p = pass.trim()
         error = null
         notFound = false
-        if (target.length < 5) { error = "Укажите телефон или email"; return }
-        if (codeSent && code.isBlank()) { error = "Введите код из SMS"; return }
-        if (codeSent && passwordProblem(p) != null) { error = "Пароль: ${passwordProblem(p)}"; return }
+        if (target.length < 5) { error = AppConfig.text("account.restore_enter_login", "Укажите телефон или email"); return }
+        if (codeSent && code.isBlank()) { error = AppConfig.text("account.restore_enter_code", "Введите код из SMS"); return }
+        if (codeSent && passwordProblem(p) != null) {
+            error = AppConfig.text("account.password_prefix", "Пароль: {0}", passwordProblem(p)); return
+        }
         focus.clearFocus()
         busy = true
         scope.launch {
             try {
                 if (!codeSent) {
-                    info = server.restore(target) ?: "Код отправлен"
+                    info = server.restore(target) ?: AppConfig.text("account.restore_code_sent", "Код отправлен")
                     // Для email ABCP присылает ссылку — второй шаг на сайте, в приложении ждать нечего
                     codeSent = !target.contains('@')
                 } else {
@@ -257,10 +261,13 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
                 }
             } catch (e: com.example.myapplication.server.ServerException) {
                 notFound = e.code == 404 && !codeSent
-                error = if (notFound) "Такой номер или email у нас не зарегистрирован." else e.message ?: "Не получилось"
+                error = if (notFound) AppConfig.text("account.restore_not_found", "Такой номер или email у нас не зарегистрирован.")
+                else e.message ?: AppConfig.text("account.restore_failed_short", "Не получилось")
             } catch (e: Exception) {
                 com.example.myapplication.Analytics.error("Восстановление пароля", e)
-                error = com.example.myapplication.ui.userMessage(e, "Не получилось. Попробуйте ещё раз или напишите менеджеру.")
+                error = com.example.myapplication.ui.userMessage(
+                    e, AppConfig.text("account.restore_failed", "Не получилось. Попробуйте ещё раз или напишите менеджеру.")
+                )
             } finally {
                 busy = false
             }
@@ -286,7 +293,7 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth()
         )
-        PasswordField(pass, { pass = it }, "Новый пароль", onDone = { submit() })
+        PasswordField(pass, { pass = it }, AppConfig.text("account.new_password", "Новый пароль"), onDone = { submit() })
     }
     info?.let { Text(it) }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -297,18 +304,22 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
         enabled = !busy,
         modifier = Modifier.fillMaxWidth().height(52.dp),
         onClick = { submit() }
-    ) { Text(if (busy) "Отправляем…" else if (codeSent) "Сохранить пароль" else "Получить код") }
+    ) { Text(
+        if (busy) AppConfig.text("common.sending", "Отправляем…")
+        else if (codeSent) AppConfig.text("account.save_password", "Сохранить пароль")
+        else AppConfig.text("account.get_code", "Получить код")
+    ) }
 }
 
 /** Правило пароля ABCP: от 8 символов, цифры, строчные и заглавные буквы. null — пароль подходит. */
 fun passwordProblem(p: String): String? {
     val missing = buildList {
-        if (p.length < 8) add("не короче 8 символов")
-        if (p.none { it.isDigit() }) add("цифра")
-        if (p.none { it.isLowerCase() }) add("строчная буква")
-        if (p.none { it.isUpperCase() }) add("заглавная буква")
+        if (p.length < 8) add(AppConfig.text("account.pw.len", "не короче 8 символов"))
+        if (p.none { it.isDigit() }) add(AppConfig.text("account.pw.digit", "цифра"))
+        if (p.none { it.isLowerCase() }) add(AppConfig.text("account.pw.lower", "строчная буква"))
+        if (p.none { it.isUpperCase() }) add(AppConfig.text("account.pw.upper", "заглавная буква"))
     }
-    return if (missing.isEmpty()) null else "нужно — " + missing.joinToString(", ")
+    return if (missing.isEmpty()) null else AppConfig.text("account.pw.need", "нужно — {0}", missing.joinToString(", "))
 }
 
 /** Пароль с «глазом» и живой проверкой правил ABCP — чтобы не узнавать о них после отказа. */
@@ -326,10 +337,10 @@ private fun PasswordField(value: String, onChange: (String) -> Unit, label: Stri
             fun mark(ok: Boolean, t: String) = (if (ok) "✓ " else "○ ") + t
             Text(
                 listOf(
-                    mark(value.length >= 8, "8 символов"),
-                    mark(value.any { it.isDigit() }, "цифра"),
-                    mark(value.any { it.isLowerCase() }, "строчная"),
-                    mark(value.any { it.isUpperCase() }, "заглавная")
+                    mark(value.length >= 8, AppConfig.text("account.pw.mark.len", "8 символов")),
+                    mark(value.any { it.isDigit() }, AppConfig.text("account.pw.mark.digit", "цифра")),
+                    mark(value.any { it.isLowerCase() }, AppConfig.text("account.pw.mark.lower", "строчная")),
+                    mark(value.any { it.isUpperCase() }, AppConfig.text("account.pw.mark.upper", "заглавная"))
                 ).joinToString("   "),
                 color = if (passwordProblem(value) == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )

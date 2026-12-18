@@ -164,7 +164,9 @@ class ChatActivity : ComponentActivity() {
                                     modifier = Modifier.semantics { contentDescription = AppConfig.text("chat.max_hint", "Написать в MAX") }
                                 ) { Text("MAX") }
                                 Box {
-                                    IconButton(onClick = { callMenu = true }) { Icon(Icons.Default.Call, "Позвонить") }
+                                    IconButton(onClick = { callMenu = true }) {
+                                        Icon(Icons.Default.Call, AppConfig.text("chat.call", "Позвонить"))
+                                    }
                                     DropdownMenu(expanded = callMenu, onDismissRequest = { callMenu = false }) {
                                         StoreInfo.stores.forEach { s ->
                                             DropdownMenuItem(
@@ -215,9 +217,14 @@ class ChatActivity : ComponentActivity() {
             val custom = JSONArray().apply {
                 put(JSONObject().put("USER", JSONObject().put("NAME", user.name.orEmpty())))
                 put(JSONObject().put("GRID", JSONArray().apply {
-                    put(line("Откуда", "Приложение «Автодруг» ${BuildConfig.VERSION_NAME}, Android"))
-                    user.id?.let { put(line("ID клиента в ABCP", it.toString())) }
-                    user.mobile?.takeIf { it.isNotBlank() }?.let { put(line("Телефон", it)) }
+                    put(
+                        line(
+                            AppConfig.text("chat.share_from_label", "Откуда"),
+                            AppConfig.text("chat.share_from_value", "Приложение «Автодруг» {0}, Android", BuildConfig.VERSION_NAME)
+                        )
+                    )
+                    user.id?.let { put(line(AppConfig.text("chat.share_client_id", "ID клиента в ABCP"), it.toString())) }
+                    user.mobile?.takeIf { it.isNotBlank() }?.let { put(line(AppConfig.text("chat.share_phone", "Телефон"), it)) }
                 }))
             }
             // Приветственная CRM-форма «Как к Вам обращаться» (имя + телефон) включена в настройках линии —
