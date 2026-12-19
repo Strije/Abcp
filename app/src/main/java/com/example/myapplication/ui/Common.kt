@@ -103,7 +103,7 @@ fun WaitingState(modifier: Modifier = Modifier, first: String = AppConfig.text("
     var seconds by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); seconds++ } }
     Column(
-        modifier.fillMaxWidth().padding(24.dp),
+        modifier.fillMaxWidth().padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

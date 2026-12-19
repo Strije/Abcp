@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -170,21 +172,32 @@ class MainShellActivity : ComponentActivity() {
                             NavigationBar(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                                 HomeTab.entries.forEach { t ->
                                     val title = AppConfig.text(t.titleKey, t.titleDefault)
+                                    val cartCount = CartState.count
+                                    val cartWithBadge = t == HomeTab.Cart && cartCount > 0
+                                    // Число в значке TalkBack читал бы как «Корзина, 2» без пояснения — озвучиваем словами
+                                    val cartDesc = if (cartWithBadge) AppConfig.pluralText(
+                                        "cart.badge_qty", "Корзина, {0} позиция", "Корзина, {0} позиции", "Корзина, {0} позиций", cartCount
+                                    ) else title
                                     NavigationBarItem(
                                         selected = tab == t,
                                         onClick = { if (t == HomeTab.Cart) visits++; selectTab(t) },
                                         icon = {
-                                            if (t == HomeTab.Cart && CartState.count > 0) {
-                                                BadgedBox(badge = { Badge { Text(CartState.count.toString()) } }) {
-                                                    Icon(t.icon, title)
+                                            // Подпись вкладки уже в label — иконка декоративная, иначе TalkBack читает её дважды
+                                            if (cartWithBadge) {
+                                                BadgedBox(badge = { Badge { Text(cartCount.toString(), Modifier.clearAndSetSemantics {}) } }) {
+                                                    Icon(t.icon, null)
                                                 }
-                                            } else Icon(t.icon, title)
+                                            } else Icon(t.icon, null)
                                         },
-                                        // Одна строка: при крупном шрифте «Главная» ломалась на «Главна-я» (телефон 13.11)
+                                        // Одна строка: при крупном шрифте «Главная» ломалась на «Главна-я» (телефон 13.11).
+                                        // У корзины с числом подпись для TalkBack — «Корзина, N позиций»
                                         label = {
                                             Text(title, maxLines = 1, softWrap = false,
                                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                                style = MaterialTheme.typography.labelSmall)
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = if (cartWithBadge) Modifier.clearAndSetSemantics {
+                                                    contentDescription = cartDesc
+                                                } else Modifier)
                                         }
                                     )
                                 }
@@ -208,7 +221,9 @@ class MainShellActivity : ComponentActivity() {
                                     val found = runCatching { updater.check(force = true) }
                                     update = found.getOrNull()
                                     when {
-                                        found.isFailure -> found.exceptionOrNull()?.message ?: AppConfig.text("update.check_failed", "Не удалось проверить")
+                                        found.isFailure -> found.exceptionOrNull()?.let {
+                                            com.example.myapplication.ui.userMessage(it, AppConfig.text("update.check_failed", "Не удалось проверить"))
+                                        } ?: AppConfig.text("update.check_failed", "Не удалось проверить")
                                         update == null -> AppConfig.text("update.up_to_date", "У вас последняя версия")
                                         else -> null
                                     }
@@ -307,8 +322,11 @@ private fun HomeScreen(
             }
             if (guest) TextButton(onClick = onLogin) { Text(AppConfig.text("home.login", "Войти")) }
             if (!guest) IconButton(onClick = { ctx.startActivity(Intent(ctx, NotificationsActivity::class.java)) }) {
-                BadgedBox(badge = { if (unread > 0) Badge { Text(unread.toString()) } }) {
-                    Icon(Icons.Default.Notifications, AppConfig.text("notifications.title", "Уведомления"))
+                val bellDesc = if (unread > 0) AppConfig.pluralText(
+                    "notifications.badge", "Уведомления, {0} новое", "Уведомления, {0} новых", "Уведомления, {0} новых", unread
+                ) else AppConfig.text("notifications.title", "Уведомления")
+                BadgedBox(badge = { if (unread > 0) Badge { Text(unread.toString(), Modifier.clearAndSetSemantics {}) } }) {
+                    Icon(Icons.Default.Notifications, bellDesc)
                 }
             }
             if (!guest) IconButton(onClick = { showProfile = true }) {
@@ -442,7 +460,7 @@ private fun HomeScreen(
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(server.topupLink(amount))))
                 } catch (e: Exception) {
                     com.example.myapplication.Analytics.error("Главная → пополнение", e)
-                    android.widget.Toast.makeText(ctx, e.message ?: AppConfig.text("home.link_error", "Не удалось получить ссылку"), android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(ctx, com.example.myapplication.ui.userMessage(e, AppConfig.text("home.link_error", "Не удалось получить ссылку")), android.widget.Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -451,7 +469,7 @@ private fun HomeScreen(
     if (showProfile) {
         ModalBottomSheet(onDismissRequest = { showProfile = false }) {
             Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp).padding(bottom = 16.dp),
+                Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp).padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(user?.name ?: AppConfig.text("profile.title", "Профиль"), style = MaterialTheme.typography.titleLarge)
@@ -573,7 +591,7 @@ private fun TopupSheet(suggested: Double, onDismiss: () -> Unit, onPay: (Double)
     var text by remember { mutableStateOf("%.0f".format(suggested)) }
     val amount = text.replace(',', '.').toDoubleOrNull()
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(AppConfig.text("topup.title", "Пополнить счёт"), style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(
                 value = text, onValueChange = { text = it.filter { c -> c.isDigit() || c == ',' || c == '.' } },
@@ -629,7 +647,8 @@ private fun Tile(
     ) else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     Card(modifier.clickable(onClick = onClick), colors = colors, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Icon(icon, null, tint = if (accent) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary)
+            // На цветной плитке — цвет текста плитки: secondary (оранжевый) на синем давал контраст ~1.25:1
+            Icon(icon, null, tint = if (accent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(8.dp))  // плитка растёт по тексту — значок не должен прилипать к заголовку
             Column {
                 // «Спросить менеджера» в одну строку обрезалось до «Спросить» (телефон 10.11): заголовок — до двух строк

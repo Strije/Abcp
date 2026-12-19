@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -146,7 +147,7 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
                 if (!needsActivation) onDone(mobile, p)
             } catch (e: com.example.myapplication.server.ServerException) {
                 exists = e.code == 409
-                error = e.message ?: AppConfig.text("account.register_failed_short", "Регистрация не прошла")
+                error = com.example.myapplication.ui.userMessage(e, AppConfig.text("account.register_failed_short", "Регистрация не прошла"))
             } catch (e: Exception) {
                 com.example.myapplication.Analytics.error("Регистрация", e)
                 error = com.example.myapplication.ui.userMessage(
@@ -196,8 +197,16 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
     PasswordField(pass, { pass = it }, AppConfig.text("account.password", "Пароль"), onDone = { submit() })
     Text(AppConfig.text("account.store", "Ваш магазин"), style = MaterialTheme.typography.titleSmall)
     StoreInfo.stores.forEach { s ->
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            RadioButton(selected = office == s.abcpOfficeId, onClick = { office = s.abcpOfficeId })
+        // Вся строка — зона выбора 48dp: нажимать на маленький RadioButton и целиться в адрес не нужно
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                selected = office == s.abcpOfficeId,
+                role = Role.RadioButton,
+                onClick = { office = s.abcpOfficeId }
+            ),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+        ) {
+            RadioButton(selected = office == s.abcpOfficeId, onClick = null)
             Text(s.address)
         }
     }
@@ -279,7 +288,7 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
             } catch (e: com.example.myapplication.server.ServerException) {
                 notFound = e.code == 404 && !codeSent
                 error = if (notFound) AppConfig.text("account.restore_not_found", "Такой номер или email у нас не зарегистрирован.")
-                else e.message ?: AppConfig.text("account.restore_failed_short", "Не получилось")
+                else com.example.myapplication.ui.userMessage(e, AppConfig.text("account.restore_failed_short", "Не получилось"))
             } catch (e: Exception) {
                 com.example.myapplication.Analytics.error("Восстановление пароля", e)
                 error = com.example.myapplication.ui.userMessage(

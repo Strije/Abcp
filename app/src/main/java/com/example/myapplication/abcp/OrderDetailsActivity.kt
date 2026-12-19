@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -180,6 +181,17 @@ class OrderDetailsActivity : ComponentActivity() {
                                                     )
                                                 }
                                                 repeatLines = shop.findRepeat(list)
+                                            } catch (e: CancellationException) {
+                                                throw e
+                                            } catch (e: Exception) {
+                                                com.example.myapplication.Analytics.error("Заказ → повтор: подбор", e)
+                                                android.widget.Toast.makeText(
+                                                    ctx,
+                                                    com.example.myapplication.ui.userMessage(
+                                                        e, AppConfig.text("order.repeat_error", "Не удалось проверить наличие. Попробуйте ещё раз.")
+                                                    ),
+                                                    android.widget.Toast.LENGTH_LONG
+                                                ).show()
                                             } finally {
                                                 repeating = false
                                             }
@@ -233,6 +245,17 @@ class OrderDetailsActivity : ComponentActivity() {
                                         android.widget.Toast.LENGTH_LONG
                                     ).show()
                                     if (failed.size < chosen.size) ctx.startActivity(android.content.Intent(ctx, CartActivity::class.java))
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    com.example.myapplication.Analytics.error("Заказ → повтор: в корзину", e)
+                                    android.widget.Toast.makeText(
+                                        ctx,
+                                        com.example.myapplication.ui.userMessage(
+                                            e, AppConfig.text("order.repeat_add_error", "Не удалось добавить позиции в корзину")
+                                        ),
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
                                 } finally {
                                     adding = false
                                 }
@@ -562,10 +585,19 @@ private fun RepeatOrderDialog(lines: List<RepeatLine>, onDismiss: () -> Unit, on
                 items(lines.size) { i ->
                     val l = lines[i]
                     val o = l.offer
-                    Row(verticalAlignment = Alignment.Top) {
+                    // Вся строка — зона выбора ≥ 48dp: можно нажать и на текст, не только на маленький чекбокс
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                            selected = i in checked,
+                            enabled = o != null,
+                            role = Role.Checkbox,
+                            onClick = { checked = if (i in checked) checked - i else checked + i }
+                        ),
+                        verticalAlignment = Alignment.Top
+                    ) {
                         Checkbox(
                             checked = i in checked, enabled = o != null,
-                            onCheckedChange = { on -> checked = if (on) checked + i else checked - i }
+                            onCheckedChange = null
                         )
                         Column(Modifier.weight(1f).padding(top = 12.dp)) {
                             Text("${l.source.title} × ${l.qty}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)

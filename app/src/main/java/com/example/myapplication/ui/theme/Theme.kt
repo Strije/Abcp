@@ -47,6 +47,8 @@ object DeliveryColors {
 
     val today: Color @Composable get() = if (isDark) DarkToday else LightToday
     val soon: Color @Composable get() = if (isDark) DarkSoon else LightSoon
+    /** «Скоро» на фоне известной яркости (например, цвет поставщика строки): тёмный вариант — на светлом фоне, светлый — на тёмном */
+    fun soonOnDark(darkBg: Boolean): Color = if (darkBg) DarkSoon else LightSoon
     val later: Color @Composable get() = if (isDark) DarkLater else LightLater
 }
 

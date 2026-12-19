@@ -220,7 +220,7 @@ fun NotificationSetupScreen() {
                             testSent = true
                             AppConfig.text("notif.sent", "Отправим через 20 секунд — заблокируйте экран и ждите.")
                         } catch (e: Exception) {
-                            e.message ?: AppConfig.text("notif.send_error", "Не удалось отправить проверку")
+                            com.example.myapplication.ui.userMessage(e, AppConfig.text("notif.send_error", "Не удалось отправить проверку"))
                         }
                     }
                 },

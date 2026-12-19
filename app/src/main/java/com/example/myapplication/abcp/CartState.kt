@@ -5,7 +5,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.example.myapplication.AppConfig
 import com.example.myapplication.SessionManager
 
@@ -36,9 +38,16 @@ object CartState {
 fun CartIconButton() {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { CartState.refreshIfStale(AbcpShop(SessionManager(ctx))) }
+    val count = CartState.count
+    // Значок с числом TalkBack читал бы как «Корзина, 2» без пояснения — озвучиваем словами
+    val desc = if (count > 0) AppConfig.pluralText(
+        "cart.badge_qty", "Корзина, {0} позиция", "Корзина, {0} позиции", "Корзина, {0} позиций", count
+    ) else AppConfig.text("tab.cart", "Корзина")
     IconButton(onClick = { ctx.startActivity(Intent(ctx, CartActivity::class.java)) }) {
-        BadgedBox(badge = { if (CartState.count > 0) Badge { Text(CartState.count.toString()) } }) {
-            Icon(Icons.Default.ShoppingCart, contentDescription = AppConfig.text("tab.cart", "Корзина"))
+        BadgedBox(badge = {
+            if (count > 0) Badge { Text(count.toString(), Modifier.clearAndSetSemantics {}) }
+        }) {
+            Icon(Icons.Default.ShoppingCart, contentDescription = desc)
         }
     }
 }

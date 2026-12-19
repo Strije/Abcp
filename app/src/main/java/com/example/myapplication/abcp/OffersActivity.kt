@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
@@ -116,6 +117,9 @@ class OffersActivity : ComponentActivity() {
                 // Гарантии избранных брендов (с сервера) и «только с гарантией»
                 var warranties by remember { mutableStateOf<Map<String, BrandWarranty>>(emptyMap()) }
                 var onlyWarranty by remember { mutableStateOf(false) }
+                // Активные фильтры выдачи: «Сбросить фильтры» возвращает весь список одним нажатием
+                val filtersActive = term != null || onlyWarranty || onlyConfirmed
+                fun resetFilters() { term = null; onlyWarranty = false; onlyConfirmed = false }
                 var warrantyShown by remember { mutableStateOf<BrandWarranty?>(null) }
                 var starsShown by remember { mutableStateOf<Int?>(null) }
                 var legendShown by remember { mutableStateOf(false) }
@@ -279,6 +283,11 @@ class OffersActivity : ComponentActivity() {
                                     label = { Text(AppConfig.text("offers.frequent", "★ Частые замены")) }
                                 )
                             }
+                            // Фильтр выбран — рядом быстрый сброс (раньше приходилось снимать каждый чип по очереди)
+                            if (filtersActive) TextButton(
+                                onClick = { resetFilters() },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text(AppConfig.text("offers.reset_filters", "Сбросить фильтры")) }
                         }
                         // «Показать все варианты» — старый список остаётся, сверху полоска загрузки
                         if ((loading && offers.isNotEmpty()) || adding) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -310,6 +319,10 @@ class OffersActivity : ComponentActivity() {
                                         else -> AppConfig.text("offers.empty", "Предложений не найдено. Спросите менеджера в чате — подберём.")
                                     }
                                 )
+                                if (filtersActive) OutlinedButton(
+                                    onClick = { resetFilters() },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text(AppConfig.text("offers.reset_filters", "Сбросить фильтры")) }
                                 if (!showAll) OutlinedButton(onClick = { showAll = true }) { Text(AppConfig.text("offers.show_all", "Показать все варианты")) }
                                 if (term == null && !onlyWarranty && !onlyConfirmed) Button(onClick = {
                                     startActivity(android.content.Intent(this@OffersActivity, com.example.myapplication.ChatActivity::class.java))
@@ -443,8 +456,12 @@ class OffersActivity : ComponentActivity() {
                         offer = o,
                         inCart = pickedInCart,
                         checkingInCart = checkingPicked,
+                        guest = shop.isGuest,
                         onImage = { viewer = it },
                         onDismiss = { picked = null },
+                        onLogin = {
+                            startActivity(android.content.Intent(this@OffersActivity, com.example.myapplication.MainActivity::class.java))
+                        },
                         onConfirm = { qty ->
                             picked = null
                             if (shop.isGuest) {
@@ -621,12 +638,22 @@ private fun ArticleCard(
 /** Предложение — цветная плашка поставщика (как на сайте): срок/склад, значки, цена, количество, корзина. */
 @Composable
 private fun OfferRow(o: Offer, onClick: () -> Unit) {
-    // Цвет поставщика из ABCP — фоном; тёмный текст на нём читается (цвета у магазина светлые)
+    // Цвет поставщика из ABCP — фоном. Текст выбираем по яркости фона: на тёмном цвете — светлый,
+    // на светлом — тёмный (раньше тёмный текст на тёмном цвете поставщика не читался)
     val supplier = parseAbcpColor(o.supplierColor)
     val bg = supplier ?: MaterialTheme.colorScheme.surfaceVariant
-    // Без цвета поставщика фон берётся из темы — и текст тоже, иначе в тёмной теме тёмное на тёмном
-    val ink = if (supplier != null) Color(0xFF1B1B1B) else MaterialTheme.colorScheme.onSurface
-    val inkSoft = if (supplier != null) Color(0xFF5F6368) else MaterialTheme.colorScheme.onSurfaceVariant
+    val darkBg = bg.luminance() < 0.45f
+    val ink = when {
+        supplier == null -> MaterialTheme.colorScheme.onSurface
+        darkBg -> Color(0xFFF5F5F5)
+        else -> Color(0xFF1B1B1B)
+    }
+    val inkSoft = when {
+        supplier == null -> MaterialTheme.colorScheme.onSurfaceVariant
+        darkBg -> Color(0xFFD6D6D6)
+        else -> Color(0xFF5F6368)
+    }
+    // Одна цель нажатия на всю строку: раньше кликабельны были и строка, и корзина — TalkBack видел две кнопки
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(bg)
             .clickable(onClickLabel = AppConfig.text("offers.cart_icon", "В корзину"), role = Role.Button, onClick = onClick)
@@ -636,7 +663,7 @@ private fun OfferRow(o: Offer, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(o.deliveryText(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            SupplierIcons(o, ink)
+            SupplierIcons(o, ink, darkBg)
         }
         Text(formatRub(o.price), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ink)
         Text(
@@ -644,17 +671,16 @@ private fun OfferRow(o: Offer, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelSmall, color = inkSoft,
             modifier = Modifier.widthIn(min = 44.dp).padding(horizontal = 8.dp)
         )
-        // Зона нажатия 48dp (как требует Android), сам жёлтый квадрат остаётся 38dp
+        // Зона нажатия 48dp (как требует Android), сам жёлтый квадрат остаётся 38dp.
+        // Нажатие ловит вся строка; для TalkBack корзина — часть одной кнопки, а не вторая цель
         Box(
-            Modifier.size(48.dp).clickable(
-                onClickLabel = AppConfig.text("offers.cart_icon", "В корзину"), role = Role.Button, onClick = onClick
-            ),
+            Modifier.size(48.dp).clearAndSetSemantics {},
             contentAlignment = Alignment.Center
         ) {
             Box(
                 Modifier.size(38.dp).background(AccentColors.yellow, RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Default.ShoppingCart, AppConfig.text("offers.cart_icon", "В корзину"), tint = AccentColors.onYellow, modifier = Modifier.size(20.dp)) }
+            ) { Icon(Icons.Default.ShoppingCart, null, tint = AccentColors.onYellow, modifier = Modifier.size(20.dp)) }
         }
     }
 }
@@ -672,17 +698,18 @@ private val FA_GLYPHS = mapOf(
 )
 
 /** fallback — цвет значка без своего цвета: цвет текста строки, иначе в тёмной теме тёмное на тёмном. */
-private fun faColor(c: String?, fallback: Color): Color = when (c) {
-    "red" -> Color(0xFFE53935)
-    "blue" -> Color(0xFF1E6FD9)
-    "yellow", "orange" -> Color(0xFFF59E0B)
-    "green" -> Color(0xFF2E7D32)
+private fun faColor(c: String?, fallback: Color, darkBg: Boolean = false): Color = when (c) {
+    "red" -> if (darkBg) Color(0xFFFF8A80) else Color(0xFFE53935)
+    "blue" -> if (darkBg) Color(0xFF90CAF9) else Color(0xFF1E6FD9)
+    // Янтарный из палитры доставки по яркости фона: прежний #F59E0B давал на светлом фоне контраст ~2.2:1
+    "yellow", "orange" -> DeliveryColors.soonOnDark(darkBg)
+    "green" -> if (darkBg) Color(0xFF81C784) else Color(0xFF2E7D32)
     else -> fallback
 }
 
 /** Значки поставщика, как на сайте (Font Awesome из supplierDescription). Расшифровка — по ⓘ в шапке. */
 @Composable
-private fun SupplierIcons(o: Offer, ink: Color) {
+private fun SupplierIcons(o: Offer, ink: Color, darkBg: Boolean = false) {
     val noReturnText = AppConfig.text("common.no_return", "Возврат невозможен")
     val usedText = AppConfig.text("common.used", "Б/у")
     val list = buildList {
@@ -696,10 +723,10 @@ private fun SupplierIcons(o: Offer, ink: Color) {
             val glyph = b.icon?.let { FA_GLYPHS[it] }
             if (glyph != null) {
                 // Глиф из private-use области TalkBack сам не прочитает — озвучиваем подпись бейджа
-                Text(glyph, fontFamily = FontAwesome, color = faColor(b.color, ink), fontSize = 16.sp,
+                Text(glyph, fontFamily = FontAwesome, color = faColor(b.color, ink, darkBg), fontSize = 16.sp,
                     modifier = Modifier.semantics { contentDescription = b.text })
             } else {
-                Text(if (b.text == usedText) usedText else "•", color = faColor(if (b.kind == BadgeKind.Bad) "red" else b.color, ink),
+                Text(if (b.text == usedText) usedText else "•", color = faColor(if (b.kind == BadgeKind.Bad) "red" else b.color, ink, darkBg),
                     fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -712,7 +739,8 @@ private fun SupplierIcons(o: Offer, ink: Color) {
 private fun OfferLegendSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(AppConfig.text("offers.legend_title", "Значки у поставщиков"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -777,6 +805,7 @@ private fun Badges(o: Offer) {
         addAll(o.badges)
         if (o.badges.isEmpty() && o.noReturn) add(SupplierBadge(AppConfig.text("common.no_return", "Возврат невозможен"), BadgeKind.Bad))
     }
+    val darkBg = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         list.forEach { b ->
             val c = when (b.kind) {
@@ -790,7 +819,7 @@ private fun Badges(o: Offer) {
             ) {
                 b.icon?.let { FA_GLYPHS[it] }?.let { g ->
                     // Рядом есть текст бейджа — сам глиф для TalkBack декоративный
-                    Text(g, fontFamily = FontAwesome, color = faColor(b.color, MaterialTheme.colorScheme.onSurface), fontSize = 12.sp,
+                    Text(g, fontFamily = FontAwesome, color = faColor(b.color, MaterialTheme.colorScheme.onSurface, darkBg), fontSize = 12.sp,
                         modifier = Modifier.clearAndSetSemantics {})
                     Spacer(Modifier.width(4.dp))
                 }
@@ -836,10 +865,12 @@ private fun AdvicesBlock(list: List<BrandHit>) {
 @Composable
 private fun AddToCartSheet(
     offer: Offer,
+    guest: Boolean = false,
     inCart: Int? = null,
     checkingInCart: Boolean = false,
     onImage: (List<String>) -> Unit,
     onDismiss: () -> Unit,
+    onLogin: () -> Unit = {},
     onConfirm: (Int) -> Unit
 ) {
     val step = offer.packing
@@ -858,8 +889,10 @@ private fun AddToCartSheet(
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            // Прокрутка: при крупном шрифте и длинном описании кнопка «В корзину» уезжала за край экрана
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp),
+            // Прокрутка: при крупном шрифте и длинном описании кнопка «В корзину» уезжала за край экрана.
+            // navigationBarsPadding — чтобы низ шторки не уходил под системную навигацию
+            Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -895,36 +928,48 @@ private fun AddToCartSheet(
             }
             offer.updatedAt?.let { Text(AppConfig.text("offers.updated", "Цены обновлены: {0}", formatAbcpDate(it)), style = MaterialTheme.typography.bodySmall) }
             if (offer.badges.isNotEmpty() || offer.noReturn || offer.isUsed) Badges(offer)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(
-                    onClick = { if (qty > step) qty -= step },
-                    enabled = !checkingInCart && qty > step,
-                    modifier = Modifier.heightIn(min = 48.dp).semantics {
-                        contentDescription = AppConfig.text("cart.qty_minus", "Уменьшить количество")
+            if (guest) {
+                // Гость видит цены, но положить в корзину без входа нельзя — не даём выбирать количество впустую
+                Text(
+                    AppConfig.text("offers.login_to_cart", "Войдите, чтобы положить в корзину"),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(
+                    onClick = { onDismiss(); onLogin() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) { Text(AppConfig.text("login.enter", "Войти")) }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FilledTonalButton(
+                        onClick = { if (qty > step) qty -= step },
+                        enabled = !checkingInCart && qty > step,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics {
+                            contentDescription = AppConfig.text("cart.qty_minus", "Уменьшить количество")
+                        }
+                    ) { Text("−") }
+                    if (checkingInCart) {
+                        CircularProgressIndicator(
+                            Modifier.padding(horizontal = 20.dp).size(24.dp), strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(AppConfig.text("offers.qty", "{0} шт.", qty), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
                     }
-                ) { Text("−") }
-                if (checkingInCart) {
-                    CircularProgressIndicator(
-                        Modifier.padding(horizontal = 20.dp).size(24.dp), strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(AppConfig.text("offers.qty", "{0} шт.", qty), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
+                    FilledTonalButton(
+                        onClick = { if (qty + step <= max) qty += step },
+                        enabled = !checkingInCart && qty + step <= max,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics {
+                            contentDescription = AppConfig.text("cart.qty_plus", "Увеличить количество")
+                        }
+                    ) { Text("+") }
                 }
-                FilledTonalButton(
-                    onClick = { if (qty + step <= max) qty += step },
-                    enabled = !checkingInCart && qty + step <= max,
-                    modifier = Modifier.heightIn(min = 48.dp).semantics {
-                        contentDescription = AppConfig.text("cart.qty_plus", "Увеличить количество")
-                    }
-                ) { Text("+") }
-            }
-            Button(
-                onClick = { if (qty > 0) onConfirm(qty) },
-                enabled = !checkingInCart && qty > 0,
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                if (soldOut) Text(AppConfig.text("offers.add_none", "Всё уже в корзине"))
-                else Text(AppConfig.text("offers.add_to_cart", "В корзину · {0}", formatRub(offer.price * qty)))
+                Button(
+                    onClick = { if (qty > 0) onConfirm(qty) },
+                    enabled = !checkingInCart && qty > 0,
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) {
+                    if (soldOut) Text(AppConfig.text("offers.add_none", "Всё уже в корзине"))
+                    else Text(AppConfig.text("offers.add_to_cart", "В корзину · {0}", formatRub(offer.price * qty)))
+                }
             }
         }
     }

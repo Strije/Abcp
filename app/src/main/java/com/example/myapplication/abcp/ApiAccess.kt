@@ -195,7 +195,7 @@ fun ApiAccessCard() {
                     scope.launch {
                         try { ApiAccess.request(ctx) } catch (e: Exception) {
                             com.example.myapplication.Analytics.error("Доступ → отправить заявку", e)
-                            message = e.message ?: AppConfig.text("access.send_error", "Не удалось отправить заявку")
+                            message = com.example.myapplication.ui.userMessage(e, AppConfig.text("access.send_error", "Не удалось отправить заявку"))
                         }
                         busy = false
                     }

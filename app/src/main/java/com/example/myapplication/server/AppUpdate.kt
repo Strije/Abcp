@@ -258,7 +258,7 @@ fun UpdateDialog(release: Release, onLater: () -> Unit) {
                             installOrAsk(downloaded)
                         } catch (e: Exception) {
                             com.example.myapplication.Analytics.error("Обновление → скачивание", e)
-                            error = e.message ?: AppConfig.text("update.error", "Не удалось скачать")
+                            error = com.example.myapplication.ui.userMessage(e, AppConfig.text("update.error", "Не удалось скачать"))
                             progress = null
                         }
                     }

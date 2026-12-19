@@ -370,7 +370,7 @@ class VinSearchActivity : ComponentActivity() {
                                                                 throw e
                                                             } catch (e: Exception) {
                                                                 com.example.myapplication.Analytics.error("Подбор → в гараж", e)
-                                                                android.widget.Toast.makeText(ctx, e.message ?: AppConfig.text("vin.add_error", "Не удалось добавить"), android.widget.Toast.LENGTH_LONG).show()
+                                                                android.widget.Toast.makeText(ctx, com.example.myapplication.ui.userMessage(e, AppConfig.text("vin.add_error", "Не удалось добавить")), android.widget.Toast.LENGTH_LONG).show()
                                                             } finally {
                                                                 addingToGarage = false
                                                             }
