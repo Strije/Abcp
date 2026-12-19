@@ -146,6 +146,23 @@
   .tile .t { font-weight: 700; font-size: 1em; line-height: 1.2; }
   .tile .s { font-size: .82em; opacity: .78; }
   .tile .ico { font-size: 1.25em; opacity: .9; }
+  .action-list { display: flex; flex-direction: column; gap: 8px; }
+  .action-row {
+    display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 14px;
+    background: var(--surface); border: 1px solid var(--outline); border-radius: 14px;
+  }
+  .action-row .ico {
+    width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto;
+    background: color-mix(in srgb, var(--navy) 12%, transparent);
+  }
+  .action-row .t { display: block; font-weight: 700; font-size: 1em; line-height: 1.2; }
+  .action-row .s { display: block; font-size: .82em; color: var(--muted); }
+  .action-row .chev { color: var(--muted); font-size: 1.35em; line-height: 1; flex: 0 0 auto; }
+  .city-chip {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px;
+    border-radius: 999px; border: 1px solid var(--outline); background: var(--surface); color: var(--ink);
+    font-weight: 600; font-size: .92em;
+  }
 
   .nav {
     display: flex; justify-content: space-around; align-items: stretch; gap: 0;
@@ -331,7 +348,7 @@
       <div class="card">
         <span class="tag high">Главная</span>
         <h3>Поиск → действия → личное → новости</h3>
-        <p>Сразу под поиском и объявлением — четыре плитки («Подбор по авто», «Спросить менеджера», «Мои заказы», «Корзина»), ниже машина и баланс, новости и магазины в конце.</p>
+        <p>Сразу под поиском и объявлением — две полноширинные строки-действия («Подбор по авто», «Спросить менеджера»), ниже «Моя машина», баланс, новости и магазины. В нижнем меню четыре вкладки — без отдельного «Поиска»: поле на главной и иконка поиска в шапках открывают единый экран поиска.</p>
       </div>
       <div class="card">
         <span class="tag med">Laximo · планшет</span>
@@ -365,7 +382,7 @@
       <div class="type-row"><small>titleMedium · 16/22 SemiBold</small><span style="font-size:16px;font-weight:600;line-height:22px">Позиции (3)</span></div>
       <div class="type-row"><small>bodyMedium · 14/20</small><span style="font-size:14px;line-height:20px">Колодки тормозные передние, комплект</span></div>
       <div class="type-row"><small>bodySmall · 12/16</small><span style="font-size:12px;line-height:16px">Цены обновлены: сегодня, 14:20</span></div>
-      <div class="type-row"><small>labelSmall · 11/16 Medium</small><span style="font-size:11px;font-weight:500;line-height:16px">Главная · Поиск · Гараж</span></div>
+      <div class="type-row"><small>labelSmall · 11/16 Medium</small><span style="font-size:11px;font-weight:500;line-height:16px">Главная · Гараж · Заказы · Корзина</span></div>
     </div>
 
     <div class="card" style="margin-top:14px">
@@ -385,9 +402,9 @@
     <p class="hint">Макеты повторяют ключевые экраны приложения. Нажмите «Планшет 820» — видно, как колонка ограничивается 720dp и центрируется.</p>
     <div class="stage">
 
-      <!-- Home -->
+        <!-- Home -->
       <div class="frame-wrap">
-        <span class="frame-label">Главная</span>
+        <span class="frame-label">Главная · четыре вкладки и строки-действия</span>
         <div class="frame">
           <div class="screen">
             <div class="col">
@@ -396,21 +413,47 @@
                   <div class="small muted">Здравствуйте!</div>
                   <div class="h-title">Алексей!</div>
                 </div>
-                <svg class="ic" style="width:22px;height:22px" aria-hidden="true"><use href="#i-bell"/></svg>
+                <span style="position:relative;display:inline-flex" aria-label="Уведомления, 2 новых">
+                  <svg class="ic" style="width:22px;height:22px" aria-hidden="true"><use href="#i-bell"/></svg>
+                  <span aria-hidden="true" style="position:absolute;top:-6px;right:-8px;background:#DC2626;color:#fff;border-radius:999px;min-width:16px;height:16px;font-size:10px;line-height:16px;text-align:center;font-weight:700">2</span>
+                </span>
                 <svg class="ic" style="width:22px;height:22px" aria-hidden="true"><use href="#i-user"/></svg>
               </div>
+              <div class="city-chip">Город: Севастополь <span aria-hidden="true">▾</span></div>
               <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Артикул, VIN или госномер</span></div>
               <div class="notice">31 декабря работаем до 15:00</div>
-              <div class="tiles">
-                <div class="tile"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg></span><span class="t">Подбор по авто</span><span class="s">VIN · кузов · госномер</span></div>
-                <div class="tile"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></span><span class="t">Спросить менеджера</span><span class="s">Подберём по VIN или фото</span></div>
-                <div class="tile"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span><span class="t">Мои заказы</span><span class="s">Статусы и долг</span></div>
-                <div class="tile accent"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><span class="t">Пополнить</span><span class="s">Оплата картой или СБП</span></div>
+              <div class="action-list" aria-label="Быстрые действия">
+                <div class="action-row">
+                  <span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg></span>
+                  <span class="grow"><span class="t">Подбор по авто</span><span class="s">VIN · кузов · госномер</span></span>
+                  <span class="chev" aria-hidden="true">›</span>
+                </div>
+                <div class="action-row">
+                  <span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></span>
+                  <span class="grow"><span class="t">Спросить менеджера</span><span class="s">Подберём по VIN или фото</span></span>
+                  <span class="chev" aria-hidden="true">›</span>
+                </div>
               </div>
+              <div class="card-ui" style="gap:4px">
+                <div class="row"><span class="small muted grow">Моя машина</span><span class="small" style="color:var(--navy);font-weight:600">Гараж</span></div>
+                <div class="s-title" style="font-size:1em">Volkswagen Tiguan</div>
+                <div class="small muted">Запчасти для неё — в одно касание</div>
+              </div>
+              <div class="row" style="align-items:stretch;gap:12px">
+                <div class="card-ui grow">
+                  <div class="small muted">Баланс</div>
+                  <div class="bold">12 500 ₽</div>
+                  <div class="small muted">Задолженности нет</div>
+                </div>
+                <div class="card-ui grow" style="background:var(--navy);color:#fff;border-color:var(--navy)">
+                  <div class="small" style="opacity:.8">Пополнить</div>
+                  <div class="bold">Оплата картой или СБП</div>
+                </div>
+              </div>
+              <div class="small muted">Новости и акции · Наши магазины · Севастополь</div>
             </div>
             <div class="nav" aria-label="Нижнее меню">
               <div class="item on"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-home"/></svg><span class="l">Главная</span></div>
-              <div class="item"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-search"/></svg><span class="l">Поиск</span></div>
               <div class="item"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-wrench"/></svg><span class="l">Гараж</span></div>
               <div class="item"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-list"/></svg><span class="l">Заказы</span></div>
               <div class="item"><svg class="ic" style="width:20px;height:20px" aria-hidden="true"><use href="#i-cart"/></svg><span class="l">Корзина</span></div>
@@ -432,9 +475,9 @@
                 </div>
               </div>
               <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Артикул, VIN или госномер</span></div>
-              <div class="tiles">
-                <div class="tile"><span class="t">Подбор по авто</span><span class="s">VIN · кузов · госномер</span></div>
-                <div class="tile"><span class="t">Мои заказы</span><span class="s">Статусы и долг</span></div>
+              <div class="action-list">
+                <div class="action-row"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg></span><span class="grow"><span class="t">Подбор по авто</span><span class="s">VIN · кузов · госномер</span></span><span class="chev" aria-hidden="true">›</span></div>
+                <div class="action-row"><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></span><span class="grow"><span class="t">Спросить менеджера</span><span class="s">Подберём по VIN или фото</span></span><span class="chev" aria-hidden="true">›</span></div>
               </div>
             </div>
             <div class="dialog-body">
@@ -466,6 +509,7 @@
                 <svg class="ic" style="width:22px;height:22px" aria-hidden="true"><use href="#i-bell"/></svg>
                 <svg class="ic" style="width:22px;height:22px" aria-hidden="true"><use href="#i-user"/></svg>
               </div>
+              <div class="city-chip">Город: Ставрополь <span aria-hidden="true">▾</span></div>
               <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Артикул, VIN или госномер</span></div>
               <div class="row" style="gap:4px">
                 <div class="grow s-title" style="font-size:1.05em">Наши магазины · Ставрополь</div>
@@ -788,7 +832,9 @@
       <div class="check done"><span class="dot">✓</span><div><b>Выбор города</b><br>Флаг <code>city_choice</code>: обязательный выбор при входе, «Сменить город» на главной; у магазинов свой график и координаты маршрута.</div></div>
       <div class="check done"><span class="dot">✓</span><div><b>Фото деталей</b><br>Общий кэш <code>PartImages</code>: камера 48dp в выдаче, корзине и заказе сама меняется на миниатюру, когда фото есть.</div></div>
       <div class="check done"><span class="dot">✓</span><div><b>Перекрёстный самовывоз</b><br>Деталь из другого офиса того же города добавляет 24 часа и примечание в оформлении.</div></div>
-      <div class="check done"><span class="dot">✓</span><div><b>Главная: иерархия</b><br>Поиск → объявление → четыре быстрые плитки → машина и баланс → новости → магазины.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Главная: иерархия</b><br>Поиск → объявление → две полноширинные строки-действия → машина и баланс → новости → магазины. В нижнем меню четыре вкладки: Главная, Гараж, Заказы, Корзина; поле на главной и иконка поиска в шапках открывают единый поиск.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Уведомления одной лентой</b><br>Статусы заказов, ответы менеджера и акции/инфо — до 100 записей; колокольчик с бейджем непрочитанных в шапках всех вкладок, озвучка числа и переход к заказу/чату/ссылке.</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Гараж и корзина</b><br>В гараже — поля ABCP и копирование VIN/кузова/госномера с тостом и подписью TalkBack; машины без идентификаторов остаются видимыми без «Подобрать». В корзине и листе «В корзину» — единый степпер «− qty +» 48dp справа, фото и «Удалить» в шапке карточки.</div></div>
       <div class="check done"><span class="dot">✓</span><div><b>Laximo на планшете</b><br>От 840dp — две панели: схема с номерами слева, список деталей справа.</div></div>
       <div class="check done"><span class="dot">✓</span><div><b>Касания и одна рука</b><br>Ссылка на политику и номер в выдаче — 48×48dp; «Подтвердить заказ» закреплена внизу; галочки/радио с Role, у кастомных нажатий — подписи действия, «−»/«+» озвучиваются.</div></div>
       <div class="check todo"><span class="dot">→</span><div><b>Дальше</b><br>Проверка на живом устройстве: крупный шрифт 130–150%, TalkBack, «Крэши» R8 в AppMetrica, выбор города, карточка Ставрополя, заказ Хрусталёва ↔ ПОР (+24 ч) и касания одной рукой.</div></div>
