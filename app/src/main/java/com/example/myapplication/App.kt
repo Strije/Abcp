@@ -2,9 +2,14 @@ package com.example.myapplication
 
 import android.app.Application
 import android.util.Log
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import com.example.myapplication.laximo.buildAppImageLoader
 import ru.rustore.sdk.pushclient.RuStorePushClient
 
-class App : Application() {
+class App : Application(), ImageLoaderFactory {
+    override fun newImageLoader(): ImageLoader = buildAppImageLoader(this)
+
     override fun onCreate() {
         super.onCreate()
         Analytics.init(this) // вылеты и ошибки — в AppMetrica

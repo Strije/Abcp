@@ -5,7 +5,6 @@ import com.example.myapplication.ui.theme.AvtodrugTheme
 
 import com.example.myapplication.laximo.resolveLaximoImageUrl
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -14,7 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,10 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.ImageLoader
 import coil.compose.SubcomposeAsyncImage
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
 import coil.request.ImageRequest
 import com.example.myapplication.BuildConfig
 import com.example.myapplication.laximo.model.LaximoCategory
@@ -64,19 +60,6 @@ class CatalogUnitsActivity : ComponentActivity() {
         setContent {
             AvtodrugTheme {
                 val context = LocalContext.current
-
-                // ✅ ImageLoader с поддержкой GIF
-                val imageLoader = remember {
-                    ImageLoader.Builder(context)
-                        .components {
-                            if (Build.VERSION.SDK_INT >= 28) {
-                                add(ImageDecoderDecoder.Factory())
-                            } else {
-                                add(GifDecoder.Factory())
-                            }
-                        }
-                        .build()
-                }
 
                 val scope = rememberCoroutineScope()
                 var loading by remember { mutableStateOf(true) }
@@ -122,11 +105,29 @@ class CatalogUnitsActivity : ComponentActivity() {
                                     contentPadding = PaddingValues(12.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    items(units) { u ->
+                                    itemsIndexed(
+                                        units,
+                                        key = { index, u -> "${index}_${u.unitId}" }
+                                    ) { _, u ->
                                         // В списке — уменьшенная картинка; полноразмерная схема нужна только на экране узла
                                         val url = remember(u.imageUrl) { resolveLaximoImageUrl(u.imageUrl, LaximoImageSize.P250) }
                                         val fullUrl = remember(u.imageUrl, u.largeImageUrl) {
                                             resolveLaximoImageUrl(u.largeImageUrl ?: u.imageUrl, LaximoImageSize.SOURCE)
+                                        }
+                                        val thumbRequest = remember(url) {
+                                            ImageRequest.Builder(context)
+                                                .data(url)
+                                                .crossfade(true)
+                                                .listener(
+                                                    onError = { _, result ->
+                                                        Log.e(
+                                                            "LAXIMO_IMG",
+                                                            "Image load error url=$url, unitId=${u.unitId}",
+                                                            result.throwable
+                                                        )
+                                                    }
+                                                )
+                                                .build()
                                         }
 
                                         ElevatedCard(
@@ -162,20 +163,7 @@ class CatalogUnitsActivity : ComponentActivity() {
                                             ) {
                                                 // ✅ SubcomposeAsyncImage покажет лоадер/ошибку
                                                 SubcomposeAsyncImage(
-                                                    model = ImageRequest.Builder(context)
-                                                        .data(url)
-                                                        .crossfade(true)
-                                                        .listener(
-                                                            onError = { _, result ->
-                                                                Log.e(
-                                                                    "LAXIMO_IMG",
-                                                                    "Image load error url=$url, unitId=${u.unitId}",
-                                                                    result.throwable
-                                                                )
-                                                            }
-                                                        )
-                                                        .build(),
-                                                    imageLoader = imageLoader,
+                                                    model = thumbRequest,
                                                     contentDescription = u.name,
                                                     modifier = Modifier.size(72.dp),
                                                     loading = {

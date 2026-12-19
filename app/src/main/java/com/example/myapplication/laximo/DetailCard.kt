@@ -12,34 +12,34 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.AppConfig
 import com.example.myapplication.laximo.model.LaximoDetail
 
-// Названия атрибутов по-русски: каталог часть из них присылает английскими ключами («side», «usage», «Range»)
+// Названия атрибутов по-русски: каталог часть из них присылает английскими ключами («side», «usage», «Range»).
+// Прямой when вместо mapOf(...) — без создания словаря из 17 элементов на каждый атрибут каждой карточки.
 private fun attrTitle(key: String, default: String) = AppConfig.text("laximo.attr.$key", default)
 
-private val attributeTitles: Map<String, String> get() = mapOf(
-    "side" to attrTitle("side", "Сторона"),
-    "usage" to attrTitle("usage", "Применимость"),
-    "range" to attrTitle("range", "Годы выпуска"),
-    "note" to attrTitle("note", "Примечание"), "notes" to attrTitle("note", "Примечание"),
-    "amount" to attrTitle("amount", "Количество"), "quantity" to attrTitle("amount", "Количество"),
-    "qty" to attrTitle("amount", "Количество"),
-    "model" to attrTitle("model", "Модель"),
-    "engine" to attrTitle("engine", "Двигатель"),
-    "transmission" to attrTitle("transmission", "Коробка передач"),
-    "body" to attrTitle("body", "Кузов"),
-    "color" to attrTitle("color", "Цвет"),
-    "size" to attrTitle("size", "Размер"),
-    "position" to attrTitle("position", "Расположение"),
-    "date" to attrTitle("date", "Дата"),
-    "options" to attrTitle("options", "Комплектация"), "option" to attrTitle("options", "Комплектация"),
-    "description" to attrTitle("description", "Описание")
-)
+private fun lookupAttributeTitle(lower: String): String? = when (lower) {
+    "side" -> attrTitle("side", "Сторона")
+    "usage" -> attrTitle("usage", "Применимость")
+    "range" -> attrTitle("range", "Годы выпуска")
+    "note", "notes" -> attrTitle("note", "Примечание")
+    "amount", "quantity", "qty" -> attrTitle("amount", "Количество")
+    "model" -> attrTitle("model", "Модель")
+    "engine" -> attrTitle("engine", "Двигатель")
+    "transmission" -> attrTitle("transmission", "Коробка передач")
+    "body" -> attrTitle("body", "Кузов")
+    "color" -> attrTitle("color", "Цвет")
+    "size" -> attrTitle("size", "Размер")
+    "position" -> attrTitle("position", "Расположение")
+    "date" -> attrTitle("date", "Дата")
+    "options", "option" -> attrTitle("options", "Комплектация")
+    "description" -> attrTitle("description", "Описание")
+    else -> null
+}
 
-private val sideValues: Map<String, String> get() = mapOf(
-    "l" to AppConfig.text("laximo.side.left", "левая"),
-    "lh" to AppConfig.text("laximo.side.left", "левая"),
-    "r" to AppConfig.text("laximo.side.right", "правая"),
-    "rh" to AppConfig.text("laximo.side.right", "правая")
-)
+private fun lookupSideValue(lower: String): String? = when (lower) {
+    "l", "lh" -> AppConfig.text("laximo.side.left", "левая")
+    "r", "rh" -> AppConfig.text("laximo.side.right", "правая")
+    else -> null
+}
 
 private fun capitalized(s: String): String = s.replaceFirstChar { it.uppercaseChar() }
 
@@ -50,22 +50,23 @@ private fun capitalized(s: String): String = s.replaceFirstChar { it.uppercaseCh
 internal fun attributeTitle(name: String?, key: String): String {
     val n = name?.trim().orEmpty()
     val k = key.trim()
-    attributeTitles[n.lowercase()]?.let { return it }
+    lookupAttributeTitle(n.lowercase())?.let { return it }
     // Каталог прислал своё название по-русски — оно точнее словаря
     if (n.any { it in 'а'..'я' || it in 'А'..'Я' || it == 'ё' || it == 'Ё' }) return capitalized(n)
-    attributeTitles[k.lowercase()]?.let { return it }
+    lookupAttributeTitle(k.lowercase())?.let { return it }
     return capitalized(n.ifEmpty { k })
 }
 
 /** Значение атрибута: у «Стороны» L/LH и R/RH — словами. */
 internal fun attributeValue(title: String, value: String): String =
-    if (title == attrTitle("side", "Сторона")) sideValues[value.trim().lowercase()] ?: value else value
+    if (title == attrTitle("side", "Сторона")) lookupSideValue(value.trim().lowercase()) ?: value else value
 
 /**
  * Атрибуты детали строками «Название: значение» (примечание, применимость, лев/прав, количество, годы).
  * Пустые и то, что карточка уже показывает (название, номер, номер на схеме), пропускаем.
  */
 internal fun detailAttributeLines(d: LaximoDetail): List<String> {
+    if (d.attributes.isEmpty()) return emptyList()
     val shown = listOfNotNull(d.name, d.oem, d.codeOnImage).map { it.trim().lowercase() }.toSet()
     return d.attributes.mapNotNull { a ->
         val value = a.value?.trim().orEmpty()
