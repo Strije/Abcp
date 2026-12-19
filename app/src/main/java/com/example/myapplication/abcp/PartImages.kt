@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -85,7 +86,11 @@ fun PartPhotoButton(brand: String, number: String, size: Dp = 48.dp) {
     }
     var viewer by remember { mutableStateOf<List<String>?>(null) }
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(Color.White).clickable { viewer = images },
+        Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(Color.White)
+            .clickable(
+                onClickLabel = AppConfig.text("common.photo_open", "Открыть фото"),
+                role = Role.Button
+            ) { viewer = images },
         contentAlignment = Alignment.Center
     ) {
         AsyncImage(

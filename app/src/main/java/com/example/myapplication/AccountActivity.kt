@@ -12,7 +12,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -213,17 +215,25 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         modifier = Modifier.fillMaxWidth().height(52.dp),
         onClick = { submit() }
     ) { Text(if (busy) AppConfig.text("common.sending", "Отправляем…") else AppConfig.text("account.register_button", "Зарегистрироваться")) }
-    Text(
-        AppConfig.text("account.policy", "Регистрируясь, вы соглашаетесь с политикой обработки персональных данных"),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.primary,
-        textDecoration = TextDecoration.Underline,
-        modifier = Modifier.fillMaxWidth().clickable {
+    // Ссылка на политику: зона нажатия не меньше 48dp, как у кнопок
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(
+            onClickLabel = AppConfig.text("account.policy_open", "Открыть политику обработки данных"),
+            role = Role.Button
+        ) {
             com.example.myapplication.ui.openExternal(
                 ctx, android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(DATA_PROTECTION_URL))
             )
-        }.padding(vertical = 8.dp)
-    )
+        }.padding(vertical = 8.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            AppConfig.text("account.policy", "Регистрируясь, вы соглашаетесь с политикой обработки персональных данных"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            textDecoration = TextDecoration.Underline
+        )
+    }
 }
 
 @Composable

@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -91,7 +92,9 @@ fun RatingCups(rating: Double, size: androidx.compose.ui.text.TextStyle = Materi
 @Composable
 fun WarrantyBadge(w: BrandWarranty, onClick: () -> Unit) {
     Row(
-        Modifier.padding(vertical = 3.dp).heightIn(min = 48.dp).clickable(onClick = onClick),
+        Modifier.padding(vertical = 3.dp).heightIn(min = 48.dp).clickable(
+            onClickLabel = AppConfig.text("warranty.open", "Условия гарантии"), role = Role.Button, onClick = onClick
+        ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {

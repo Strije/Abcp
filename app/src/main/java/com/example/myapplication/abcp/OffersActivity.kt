@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -552,24 +553,42 @@ private fun ArticleCard(
                 if (images.isNotEmpty()) {
                     AsyncImage(
                         model = images.first(), contentDescription = AppConfig.text("common.photo", "Фото"), contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).clickable { onImage(images) }
+                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(Color.White)
+                            .clickable(
+                                onClickLabel = AppConfig.text("common.photo_open", "Открыть фото"),
+                                role = Role.Button
+                            ) { onImage(images) }
                     )
                 } else PhotoSearchButton(head.brand, head.number)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            head.number, style = MaterialTheme.typography.titleMedium,
-                            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-                            // Область нажатия — не меньше 48dp по высоте, текст остаётся по центру
-                            modifier = Modifier.clickable { onNumber(head) }.heightIn(min = 48.dp).wrapContentHeight()
-                        )
+                        // Область нажатия — не меньше 48×48dp: короткий номер тоже удобно нажать
+                        Box(
+                            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(
+                                onClickLabel = AppConfig.text("common.prices_and_analogs", "Цены и аналоги"),
+                                role = Role.Button
+                            ) { onNumber(head) },
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Text(
+                                head.number, style = MaterialTheme.typography.titleMedium,
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+                            )
+                        }
                         Text("  ${head.brand}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         // ★ — частая замена (у 2+ поставщиков); подробности по нажатию
                         val n = list.maxOf { it.confirm }
-                        if (n >= 2) Text(" ★", color = AccentColors.star, style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.clickable { onStars(n) }.sizeIn(minWidth = 48.dp, minHeight = 48.dp).wrapContentSize())
+                        if (n >= 2) Box(
+                            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(
+                                onClickLabel = AppConfig.text("offers.stars_action", "Подробнее о частых заменах"),
+                                role = Role.Button
+                            ) { onStars(n) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("★", color = AccentColors.star, style = MaterialTheme.typography.titleLarge)
+                        }
                     }
                     warranty?.let { w -> WarrantyBadge(w) { onWarranty(w) } }
                     if (head.description.isNotBlank()) {
@@ -609,7 +628,8 @@ private fun OfferRow(o: Offer, onClick: () -> Unit) {
     val ink = if (supplier != null) Color(0xFF1B1B1B) else MaterialTheme.colorScheme.onSurface
     val inkSoft = if (supplier != null) Color(0xFF5F6368) else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(bg).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(bg)
+            .clickable(onClickLabel = AppConfig.text("offers.cart_icon", "В корзину"), role = Role.Button, onClick = onClick)
             .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -626,7 +646,9 @@ private fun OfferRow(o: Offer, onClick: () -> Unit) {
         )
         // Зона нажатия 48dp (как требует Android), сам жёлтый квадрат остаётся 38dp
         Box(
-            Modifier.size(48.dp).clickable(onClick = onClick),
+            Modifier.size(48.dp).clickable(
+                onClickLabel = AppConfig.text("offers.cart_icon", "В корзину"), role = Role.Button, onClick = onClick
+            ),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -845,7 +867,10 @@ private fun AddToCartSheet(
                     AsyncImage(
                         model = offer.images.first(), contentDescription = AppConfig.text("common.photo", "Фото"), contentScale = ContentScale.Fit,
                         modifier = Modifier.size(80.dp).clip(RoundedCornerShape(12.dp)).background(Color.White)
-                            .clickable { onImage(offer.images) }
+                            .clickable(
+                                onClickLabel = AppConfig.text("common.photo_open", "Открыть фото"),
+                                role = Role.Button
+                            ) { onImage(offer.images) }
                     )
                     Spacer(Modifier.width(12.dp))
                 }
@@ -874,7 +899,9 @@ private fun AddToCartSheet(
                 FilledTonalButton(
                     onClick = { if (qty > step) qty -= step },
                     enabled = !checkingInCart && qty > step,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp).semantics {
+                        contentDescription = AppConfig.text("cart.qty_minus", "Уменьшить количество")
+                    }
                 ) { Text("−") }
                 if (checkingInCart) {
                     CircularProgressIndicator(
@@ -886,7 +913,9 @@ private fun AddToCartSheet(
                 FilledTonalButton(
                     onClick = { if (qty + step <= max) qty += step },
                     enabled = !checkingInCart && qty + step <= max,
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp).semantics {
+                        contentDescription = AppConfig.text("cart.qty_plus", "Увеличить количество")
+                    }
                 ) { Text("+") }
             }
             Button(

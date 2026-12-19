@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -507,7 +508,10 @@ private fun UpdateRequiredCard(onCheckUpdate: suspend () -> String?) {
 @Composable
 private fun NoticeCard(text: String, link: String) {
     val ctx = LocalContext.current
-    val open = Modifier.clickable {
+    val open = Modifier.clickable(
+        onClickLabel = AppConfig.text("home.notice_open", "Открыть ссылку из объявления"),
+        role = Role.Button
+    ) {
         Analytics.event("notice_tap")
         com.example.myapplication.ui.openExternal(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(link)))
     }

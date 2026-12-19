@@ -470,7 +470,11 @@ private fun OrderDetailsContent(
                             "${p.brand.orEmpty()} ${p.number.orEmpty()}".trim().ifEmpty { "-" }, style = MaterialTheme.typography.titleSmall,
                             color = if (p.number.isNullOrBlank()) androidx.compose.ui.graphics.Color.Unspecified else MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp).wrapContentHeight()
-                                .clickable(enabled = !p.number.isNullOrBlank()) { onBuyAgain(p) }
+                                .clickable(
+                                    enabled = !p.number.isNullOrBlank(),
+                                    onClickLabel = AppConfig.text("common.prices_and_analogs", "Цены и аналоги"),
+                                    role = Role.Button
+                                ) { onBuyAgain(p) }
                         )
                         // Как в выдаче и корзине: фото детали или кнопка с камерой (Яндекс/Google)
                         if (!p.number.isNullOrBlank()) PartPhotoButton(p.brand.orEmpty(), p.number.orEmpty())

@@ -225,6 +225,9 @@
   html[data-theme="dark"] .brand-link { color: var(--navy-light); }
   .two-pane { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
   .pane { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .sticky-bar { margin-top: 2px; background: var(--surface); border-top: 1px solid var(--outline); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .sticky-btn { background: var(--navy); color: #fff; border-radius: 999px; min-height: 44px; display: flex; align-items: center; justify-content: center; font-weight: 600; padding: 8px 16px; }
+  html[data-theme="dark"] .sticky-btn { color: #0E2248; }
 
   .checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
   .check { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; padding: 12px; font-size: 13px; }
@@ -334,6 +337,11 @@
         <span class="tag med">Laximo · планшет</span>
         <h3>Две панели: схема и детали</h3>
         <p>На экране от 840dp схема с номерами — слева, список деталей — справа; выбранная деталь поднимается наверх правой панели. На телефоне порядок прежний.</p>
+      </div>
+      <div class="card">
+        <span class="tag crit">Касания и одна рука</span>
+        <h3>48dp и кнопка внизу</h3>
+        <p>Ссылка на политику и номер в выдаче — не меньше 48×48dp; «Подтвердить заказ» закреплена внизу и не уезжает за длинную форму; галочки и радио — с Role для TalkBack, у кастомных нажатий есть подписи действия.</p>
       </div>
     </div>
   </section>
@@ -636,6 +644,10 @@
               </div>
               <div class="small muted">Если в корзине деталь другого офиса этого же города, срок «Можно забрать» сдвигается на 24 часа и появляется примечание. В другом городе офисы не смешиваются.</div>
             </div>
+            <div class="sticky-bar">
+              <div class="small muted">Кнопка закреплена внизу — под большим пальцем и над клавиатурой</div>
+              <div class="sticky-btn">Подтвердить заказ</div>
+            </div>
           </div>
         </div>
       </div>
@@ -778,7 +790,8 @@
       <div class="check done"><span class="dot">✓</span><div><b>Перекрёстный самовывоз</b><br>Деталь из другого офиса того же города добавляет 24 часа и примечание в оформлении.</div></div>
       <div class="check done"><span class="dot">✓</span><div><b>Главная: иерархия</b><br>Поиск → объявление → четыре быстрые плитки → машина и баланс → новости → магазины.</div></div>
       <div class="check done"><span class="dot">✓</span><div><b>Laximo на планшете</b><br>От 840dp — две панели: схема с номерами слева, список деталей справа.</div></div>
-      <div class="check todo"><span class="dot">→</span><div><b>Дальше</b><br>Проверка на живом устройстве: крупный шрифт 130–150%, TalkBack, «Крэши» R8 в AppMetrica, выбор города, карточка Ставрополя и заказ Хрусталёва ↔ ПОР (+24 ч).</div></div>
+      <div class="check done"><span class="dot">✓</span><div><b>Касания и одна рука</b><br>Ссылка на политику и номер в выдаче — 48×48dp; «Подтвердить заказ» закреплена внизу; галочки/радио с Role, у кастомных нажатий — подписи действия, «−»/«+» озвучиваются.</div></div>
+      <div class="check todo"><span class="dot">→</span><div><b>Дальше</b><br>Проверка на живом устройстве: крупный шрифт 130–150%, TalkBack, «Крэши» R8 в AppMetrica, выбор города, карточка Ставрополя, заказ Хрусталёва ↔ ПОР (+24 ч) и касания одной рукой.</div></div>
     </div>
   </section>
 

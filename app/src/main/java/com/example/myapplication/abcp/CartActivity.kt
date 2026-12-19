@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.SearchActivity
 import com.example.myapplication.SessionManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -206,7 +209,10 @@ fun CartScreen(reloadKey: Int) {
                                         "${b.brand} ${b.number}", style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).wrapContentHeight()
-                                            .clickable { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) }
+                                            .clickable(
+                                                onClickLabel = AppConfig.text("common.prices_and_analogs", "Цены и аналоги"),
+                                                role = Role.Button
+                                            ) { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) }
                                     )
                                     // Как в выдаче: фото детали, а пока его нет — камера (Яндекс/Google)
                                     PartPhotoButton(b.brand, b.number)
@@ -222,7 +228,9 @@ fun CartScreen(reloadKey: Int) {
                                         onClick = { mutate(b) { shop.changeQuantity(b, b.quantity - b.packing) } },
                                         enabled = !locked && b.quantity > b.packing,
                                         contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(48.dp)
+                                        modifier = Modifier.size(48.dp).semantics {
+                                            contentDescription = AppConfig.text("cart.qty_minus", "Уменьшить количество")
+                                        }
                                     ) { Text("−") }
                                     Box(Modifier.widthIn(min = 64.dp), contentAlignment = Alignment.Center) {
                                         if (isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -232,7 +240,9 @@ fun CartScreen(reloadKey: Int) {
                                         onClick = { mutate(b) { shop.changeQuantity(b, b.quantity + b.packing) } },
                                         enabled = !locked,
                                         contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(48.dp)
+                                        modifier = Modifier.size(48.dp).semantics {
+                                            contentDescription = AppConfig.text("cart.qty_plus", "Увеличить количество")
+                                        }
                                     ) { Text("+") }
                                 }
                                 Text(AppConfig.text("cart.term", "Когда ждать: {0}", formatDelivery(b.deadlineHours, b.deadlineHoursMax)), style = MaterialTheme.typography.bodySmall)

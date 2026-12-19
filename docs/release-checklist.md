@@ -76,6 +76,16 @@
   - тесты: `test_app_config.py` 52 passed, `test_order_history.py` + `test_app_config.py` 64 passed, `special_push` обновлён.
 - **Что проверить после деплоя:** `/config texts.push.ready_title ...`, `/config texts.order.status.ready.hint ...` меняют push и подсказку без релиза; статус «Не забрано» и «Подготовил предложение» приходят с новыми подсказками.
 
+## После 1.0.150 (копим локально, не отправлено)
+
+### 8. Касания, одна рука и TalkBack
+- **`AccountActivity`:** ссылка на политику — зона не меньше 48dp, `onClickLabel`, `Role.Button`.
+- **`OffersActivity`:** номер артикула — 48×48dp (короткие номера тоже); `onClickLabel`/`Role` у номера, ★, фото, строки предложения и кнопки корзины; «−»/«+» в листе добавления озвучиваются.
+- **`CheckoutActivity`:** «Подтвердить заказ» закреплена внизу (не уезжает за длинную форму, поднимается над клавиатурой), ошибка показывается над кнопкой; галочки — `toggleable` + `Role.Checkbox`, радиокнопки — `selectable` + `Role.RadioButton` и высота строки ≥48dp.
+- **`CartActivity`, `OrderDetailsActivity`, `PartImages`, `Warranty`, `MainShellActivity`:** кастомные нажатия получили `onClickLabel` и роль кнопки; «−»/«+» в корзине озвучиваются.
+- **Новые ключи:** `account.policy_open`, `common.prices_and_analogs`, `common.photo_open`, `offers.stars_action`, `warranty.open`, `cart.qty_minus`, `cart.qty_plus`, `home.notice_open` — в `docs/UI.md`.
+- **Проверка:** `gradlew :app:compileDirectDebugKotlin :app:compileRustoreDebugKotlin :app:testDirectDebugUnitTest` — успешно; на устройстве проверить TalkBack и одну руку.
+
 ## Ждёт данных / вне выпуска
 - Время привоза Ставрополя: стоит `15:00` как предположение — уточнить реальное (можно править `/config stores.3.schedule.arrivals …`).
 - Опция ABCP «разрешить одинаковые логины у разных франчайзи» — не подтверждена; если включена, вход по email/телефону для Ставрополя может быть неоднозначным.

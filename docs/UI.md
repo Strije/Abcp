@@ -30,6 +30,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `home.balance`, `home.debt`, `home.credit_limit`, `home.no_debt` | баланс и долг на главной |
 | `home.cart_count`, `home.cart_empty` | плитка корзины на главной |
 | `home.stores.title` | заголовок «Наши магазины» |
+| `home.notice_open` | озвучка ссылки в объявлении на главной |
 | `news.title`, `news.on_site` | блок новостей и кнопка «На сайте» |
 | `onboarding.1…4.title`, `onboarding.1…4.text` | приветствие |
 | `onboarding.skip`, `onboarding.next`, `onboarding.start`, `onboarding.start_no_push` | кнопки приветствия |
@@ -43,8 +44,8 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `checkout.address_error`, `checkout.add_address_adding` | новый адрес доставки (выключен по умолчанию) |
 | `checkout.check_manager` | галочка «разрешить проверку менеджером» |
 | `checkout.site_fields` | `on` — передавать поля сайта прямо в API (по умолчанию `off`) |
-| `cart.*` | корзина: заголовок, «Оформить», «Удалить…», диалоги, `cart.load_error`, `cart.rebuild_failed`, `cart.clear_error`, `cart.stock_limit` (сообщение при попытке превысить остаток) |
-| `offers.*` | выдача: «Показать все варианты», «Спросить менеджера», «В корзину», фильтры; `offers.in_cart`, `offers.all_in_cart`, `offers.add_none` — остаток с учётом уже лежащего в корзине |
+| `cart.*` | корзина: заголовок, «Оформить», «Удалить…», диалоги, `cart.load_error`, `cart.rebuild_failed`, `cart.clear_error`, `cart.stock_limit` (сообщение при попытке превысить остаток), `cart.qty_minus` / `cart.qty_plus` (озвучка «−»/«+») |
+| `offers.*` | выдача: «Показать все варианты», «Спросить менеджера», «В корзину», фильтры; `offers.in_cart`, `offers.all_in_cart`, `offers.add_none` — остаток с учётом уже лежащего в корзине; `offers.stars_action` — озвучка ★ |
 | `offers.sort.*`, `offers.term.*` | сортировка («Быстрее», «Дешевле») и срок («Сегодня», «До 3 дней») |
 | `offers.legend_open`, `offers.legend_title`, `offers.legend_intro` | вход и заголовок расшифровки значков (ⓘ в шапке выдачи) |
 | `offers.legend.reliable_title/_text`, `.partner_title/_text`, `.third_title/_text`, `.pay_title/_text`, `.return_title/_text`, `.no_return_text`, `.used_text` | расшифровка значков поставщиков |
@@ -52,7 +53,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `orders.*` | заказы: вкладки, «Сумма», «Долг», «Оплатить», `orders.pull_hint`, `orders.pay_error` |
 | `order.*` | карточка заказа: «Отменить позицию», «Купить ещё», «Повторить заказ», `order.status_details_action`, `order.repeat_limited` (остаток при повторе) |
 | `garage.*` | гараж: «Найти авто», «Подобрать запчасти», `garage.load_error`, `garage.stale_list`, `garage.delete` |
-| `login.*`, `account.*` | вход (`login.enter_credentials`, `login.server_error`, `login.logo`), регистрация, восстановление пароля, `account.email_bad`, `account.name_required`, `account.mobile_required`, `account.password_prefix`, `account.register_*`, `account.restore_*`, `account.pw.*`, `account.policy`, `account.new_password`, `account.save_password`, `account.get_code` |
+| `login.*`, `account.*` | вход (`login.enter_credentials`, `login.server_error`, `login.logo`), регистрация, восстановление пароля, `account.email_bad`, `account.name_required`, `account.mobile_required`, `account.password_prefix`, `account.register_*`, `account.restore_*`, `account.pw.*`, `account.policy`, `account.policy_open`, `account.new_password`, `account.save_password`, `account.get_code` |
 | `order.stage.*`, `order.status.*`, `order.warn.*`, `order.expected.*` | этапы, подсказки статусов и предупреждения заказа; `order.not_found`, `order.load_error`, `order.stage_line`, `order.ready_partial`, `order.positions_word`, `order.step_created`, `order.history_*` |
 | `error.*` | подсказки ошибок ABCP (`error.basket_changed`, `error.credit_limit`, `error.stop_list`, `error.min_sum*`, `error.multiplicity*`, `error.not_available*`, `error.empty_basket`, `error.service_down`, `error.common`, `error.abcp_*`) и сети (`error.offline`, `error.timeout`, `error.connection_lost`, `error.net_*`) |
 | `notification.*`, `push.*` | уведомления и каналы: `notification.channel.*`, `notification.order_*`, `notification.news_*`, `notification.positions`, `notification.route_point`, `push.chat_default`, `push.fallback_title` |
@@ -70,14 +71,14 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `garage.loading`, `garage.empty_title`, `garage.empty_hint`, `order.loading`, `checkout.loading`, `common.find` | гараж, заказ, оформление |
 | `screen.loading`, `screen.load_error`, `screen.not_found`, `news.loading`, `chat.loading`, `chat.error`, `search.searching` | экраны с сервера, новости, чат, поиск |
 | `vin.loading`, `vin.enter`, `vin.photo_hint`, `vin.photo_empty`, `vin.photo_error`, `vin.no_camera`, `vin.no_gallery`, `vin.searching` | поиск по VIN и распознавание фото |
-| `warranty.*` | шторка гарантии: рейтинг (`warranty.rating_short`), условия, памятка, ссылки |
+| `warranty.*` | шторка гарантии: рейтинг (`warranty.rating_short`), условия, памятка, ссылки, `warranty.open` (озвучка плашки) |
 | `vpn.*` | карточка «Включён VPN» и подсказка в ошибках связи |
 | `battery.*` | карточка про экономию батареи после заказа |
 | `access.*` | заявка на доступ к API ABCP |
 | `profile.*` | профиль: `profile.email`, `profile.version`, `profile.check_updates`, `profile.password_changed` |
 | `chat.*` | чат: поле ввода, счётчик символов, `chat.greeting`, `chat.send`, `chat.not_sent`, заголовок и подсказка MAX |
 | `update.*` | окно обновления, `update.check_failed`, `update.up_to_date`, `update.default_text` |
-| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Отправляем…» (`common.sending`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, `common.app_name`, «Скопировано», `common.no_return`, `common.used` |
+| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Отправляем…» (`common.sending`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, `common.app_name`, «Скопировано», `common.no_return`, `common.used`, `common.photo_open`, `common.prices_and_analogs` |
 | `city.*` | выбор города (под флагом `city_choice`): `city.title`, `city.hint`, `city.confirm`, `city.change` |
 | `home.quick.*`, `profile.title`, `notifications.title`, `chat.call`, `chat.share_*`, `chat.greeting`, `chat.send`, `chat.not_sent` | быстрые разделы главной, профиль, чат и передача данных в чат |
 | `screen.demo.*`, `warranty.rating_short`, `order.status_details_action` | демо-экран с сервера, озвучка рейтинга и статуса |
