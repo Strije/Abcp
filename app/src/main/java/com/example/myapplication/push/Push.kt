@@ -6,6 +6,7 @@ import com.example.myapplication.AppConfig
 import com.example.myapplication.SessionManager
 import com.example.myapplication.abcp.OrderStatusWatch
 import com.example.myapplication.abcp.PositionStatus
+import com.example.myapplication.abcp.showChatNotification
 import com.example.myapplication.abcp.showOrderNotification
 import com.example.myapplication.abcp.showPromoNotification
 import com.example.myapplication.server.AppServer
@@ -144,11 +145,18 @@ object Push {
             if (!loggedIn) return
             // Чат на экране — ответ и так появится в переписке (её опрос — раз в 5 секунд)
             if (com.example.myapplication.ChatActivity.visible) return
-            com.example.myapplication.abcp.showChatNotification(ctx, data["title"] ?: AppConfig.text("push.chat_default", "Менеджер ответил"), data["body"].orEmpty(), data["link"])
+            val title = data["title"] ?: AppConfig.text("push.chat_default", "Менеджер ответил")
+            val body = data["body"].orEmpty()
+            OrderStatusWatch.addChatToFeed(ctx, title, body, data["link"])
+            if (show) showChatNotification(ctx, title, body, data["link"])
             return
         }
         if (data["type"] == "promo") {
-            showPromoNotification(ctx, data["title"] ?: AppConfig.text("push.fallback_title", "Автодруг92"), data["body"].orEmpty(), data["link"])
+            val title = data["title"] ?: AppConfig.text("push.fallback_title", "Автодруг92")
+            val body = data["body"].orEmpty()
+            // Гостю лента не показывается — ему только уведомление, история не копится
+            if (loggedIn) OrderStatusWatch.addPromoToFeed(ctx, title, body, data["link"])
+            if (show) showPromoNotification(ctx, title, body, data["link"])
             return
         }
         if (!loggedIn) return
@@ -172,8 +180,12 @@ object Push {
                 routeAddress = data["address"]?.takeIf { data["kind"] == "ready" && it.isNotBlank() },
                 link = data["link"]
             )
-        } else if (show) {
-            showOrderNotification(ctx, order, emptyList(), data["title"] ?: AppConfig.text("push.fallback_title", "Автодруг92"), data["body"].orEmpty(), link = data["link"])
+        } else {
+            // Текст без разбора позиций (fallback/инфо/служебное): в ленту как акция-инфо, уведомление — если show
+            val title = data["title"] ?: AppConfig.text("push.fallback_title", "Автодруг92")
+            val body = data["body"].orEmpty()
+            OrderStatusWatch.addPromoToFeed(ctx, title, body, data["link"])
+            if (show) showOrderNotification(ctx, order, emptyList(), title, body, link = data["link"])
         }
     }
 }
@@ -198,9 +210,11 @@ class PushService : RuStoreMessagingService() {
         // система разбудит приложение), второе не рисуем. Когда приложение открыто, RuStore не показывает ничего и
         // отдаёт сообщение сюда — тогда рисуем сами (телефон 10.11: проверочный push при открытом экране «пропадал»)
         if (message.notification != null) {
-            val shown = !isForeground()
-            if (message.data["type"] == "order_status") Push.onMessage(applicationContext, message.data, show = !shown)
-            else if (!shown) Push.onMessage(applicationContext, message.data)
+            val shownByRuStore = !isForeground()
+            // В фоне готовое уведомление уже показал RuStore — нам остаётся записать его в ленту (show = false);
+            // в foreground RuStore ничего не показывает, поэтому показываем уведомление сами (show = true).
+            // Раньше chat/promo в фоне сюда не попадали в ленту — терялись, если уведомление смахнули.
+            Push.onMessage(applicationContext, message.data, show = !shownByRuStore)
             return
         }
         Push.onMessage(applicationContext, message.data)

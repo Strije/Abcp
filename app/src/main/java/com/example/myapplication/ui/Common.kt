@@ -5,6 +5,7 @@ import com.example.myapplication.AppConfig
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -200,6 +202,41 @@ fun SearchAction() {
     androidx.compose.material3.IconButton(onClick = {
         com.example.myapplication.SearchActivity.open(ctx, focus = true)
     }) { androidx.compose.material3.Icon(Icons.Default.Search, AppConfig.text("common.search_action", "Поиск запчастей")) }
+}
+
+/**
+ * Колокольчик уведомлений с бейджем непрочитанных — единый вход в ленту из шапок всех вкладок.
+ * Число на значке скрыто от TalkBack, а подпись кнопки озвучивает его словами: «Уведомления, N новых».
+ */
+@androidx.compose.runtime.Composable
+fun NotificationsAction(unread: Int) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val bellDesc = if (unread > 0) AppConfig.pluralText(
+        "notifications.badge", "Уведомления, {0} новое", "Уведомления, {0} новых", "Уведомления, {0} новых", unread
+    ) else AppConfig.text("notifications.title", "Уведомления")
+    androidx.compose.material3.IconButton(onClick = {
+        ctx.startActivity(android.content.Intent(ctx, com.example.myapplication.abcp.NotificationsActivity::class.java))
+    }) {
+        androidx.compose.material3.BadgedBox(badge = {
+            if (unread > 0) androidx.compose.material3.Badge {
+                androidx.compose.material3.Text(unread.toString(), Modifier.clearAndSetSemantics {})
+            }
+        }) {
+            androidx.compose.material3.Icon(Icons.Default.Notifications, bellDesc)
+        }
+    }
+}
+
+/**
+ * Непрочитанные для экранов-одиночек (открыты не из MainShellActivity): значение из ленты,
+ * перечитывается при каждом возврате на экран. В MainShellActivity бейдж приходит из общей ленты.
+ */
+@androidx.compose.runtime.Composable
+fun rememberUnreadNotifications(): Int {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var unread by remember { mutableIntStateOf(com.example.myapplication.abcp.OrderStatusWatch.unreadCount(ctx)) }
+    OnResume { unread = com.example.myapplication.abcp.OrderStatusWatch.unreadCount(ctx) }
+    return unread
 }
 
 /**

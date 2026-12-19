@@ -38,7 +38,6 @@ import androidx.core.app.NotificationManagerCompat
 import com.example.myapplication.abcp.CartScreen
 import com.example.myapplication.abcp.CartState
 import com.example.myapplication.abcp.GarageCar
-import com.example.myapplication.abcp.NotificationsActivity
 import com.example.myapplication.abcp.OrderStatusWatch
 import com.example.myapplication.abcp.OrdersScreen
 import com.example.myapplication.abcp.AbcpShop
@@ -58,6 +57,7 @@ import com.example.myapplication.server.UpdateDialog
 import com.example.myapplication.ui.CityPickerDialog
 import com.example.myapplication.ui.FaGlyph
 import com.example.myapplication.ui.FaIcons
+import com.example.myapplication.ui.NotificationsAction
 import kotlinx.coroutines.launch
 import com.example.myapplication.ui.theme.AvtodrugTheme
 import com.google.gson.Gson
@@ -77,17 +77,23 @@ private enum class HomeTab(val titleKey: String, val titleDefault: String, val i
 /** Основной экран после входа: нижнее меню (зона большого пальца) и вкладки. */
 class MainShellActivity : ComponentActivity() {
 
-    /** Непрочитанные в ленте уведомлений — перечитываем при каждом возврате на экран */
-    private var unread by mutableIntStateOf(0)
+    /**
+     * Непрочитанные в ленте уведомлений для колокольчика на всех вкладках. Пересчитываются при каждом
+     * изменении ленты или отметке «прочитано» ([OrderStatusWatch.feedRevision]) — в том числе когда push
+     * или фоновая сверка дописали запись, пока приложение открыто.
+     */
+    private val unreadState = derivedStateOf {
+        OrderStatusWatch.feedRevision.intValue // подписка на изменения ленты
+        OrderStatusWatch.unreadCount(this)
+    }
+    private val unread: Int get() = unreadState.value
 
     override fun onResume() {
         super.onResume()
-        unread = OrderStatusWatch.unreadCount(this)
         AppConfig.refresh() // настройки с сервера — не чаще раза в полчаса
-        // Push мог не дойти (Xiaomi усыпляет RuStore) — тихо сверяем статусы, не чаще раза в 5 минут
-        if (SessionManager(this).isLoggedIn()) OrderStatusWatch.catchUpOnOpen(this) { n ->
-            if (n > 0) runOnUiThread { unread = OrderStatusWatch.unreadCount(this) }
-        }
+        // Push мог не дойти (Xiaomi усыпляет RuStore) — тихо сверяем статусы, не чаще раза в 5 минут;
+        // после сверки лента пополнится, и бейдж обновится сам (feedRevision)
+        if (SessionManager(this).isLoggedIn()) OrderStatusWatch.catchUpOnOpen(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -229,9 +235,9 @@ class MainShellActivity : ComponentActivity() {
                                     }
                                 }
                             )
-                            HomeTab.Garage -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Garage.titleKey, HomeTab.Garage.titleDefault), toLogin) else GarageScreen()
-                            HomeTab.Orders -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Orders.titleKey, HomeTab.Orders.titleDefault), toLogin) else OrdersScreen()
-                            HomeTab.Cart -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Cart.titleKey, HomeTab.Cart.titleDefault), toLogin) else CartScreen(visits)
+                            HomeTab.Garage -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Garage.titleKey, HomeTab.Garage.titleDefault), toLogin) else GarageScreen(unread)
+                            HomeTab.Orders -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Orders.titleKey, HomeTab.Orders.titleDefault), toLogin) else OrdersScreen(unread)
+                            HomeTab.Cart -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Cart.titleKey, HomeTab.Cart.titleDefault), toLogin) else CartScreen(visits, unread)
                         } }
                         }
                     }
@@ -321,16 +327,13 @@ private fun HomeScreen(
                 }
             }
             if (guest) TextButton(onClick = onLogin) { Text(AppConfig.text("home.login", "Войти")) }
-            if (!guest) IconButton(onClick = { ctx.startActivity(Intent(ctx, NotificationsActivity::class.java)) }) {
-                val bellDesc = if (unread > 0) AppConfig.pluralText(
-                    "notifications.badge", "Уведомления, {0} новое", "Уведомления, {0} новых", "Уведомления, {0} новых", unread
-                ) else AppConfig.text("notifications.title", "Уведомления")
-                BadgedBox(badge = { if (unread > 0) Badge { Text(unread.toString(), Modifier.clearAndSetSemantics {}) } }) {
-                    Icon(Icons.Default.Notifications, bellDesc)
+            if (!guest) {
+                // Единый колокольчик с бейджем непрочитанных (такой же — в шапках остальных вкладок)
+                NotificationsAction(unread)
+                Spacer(Modifier.width(8.dp))
+                IconButton(onClick = { showProfile = true }) {
+                    Icon(Icons.Default.AccountCircle, AppConfig.text("profile.title", "Профиль"))
                 }
-            }
-            if (!guest) IconButton(onClick = { showProfile = true }) {
-                Icon(Icons.Default.AccountCircle, AppConfig.text("profile.title", "Профиль"))
             }
         }
 

@@ -45,8 +45,10 @@ class CartActivity : ComponentActivity() {
 /** reloadKey меняется — корзина перечитывается (возврат на экран, смена вкладки). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CartScreen(reloadKey: Int) {
+fun CartScreen(reloadKey: Int, unread: Int = -1) {
     val ctx = LocalContext.current
+    // Бейдж колокольчика: в MainShellActivity приходит из общей ленты, в отдельной CartActivity — свой
+    val bellUnread = if (unread >= 0) unread else com.example.myapplication.ui.rememberUnreadNotifications()
     val shop = remember { AbcpShop(SessionManager(ctx)) }
     val server = remember { com.example.myapplication.server.AppServer(ctx) }
     var localReload by remember { mutableIntStateOf(0) }
@@ -139,7 +141,18 @@ fun CartScreen(reloadKey: Int) {
     val total = items.sumOf { it.price * it.quantity }
 
     Scaffold(
-        topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("cart.title", "Корзина")) }, actions = { com.example.myapplication.ui.SearchAction() }) },
+        topBar = {
+            TopAppBar(
+                navigationIcon = { com.example.myapplication.ui.BackButton() },
+                title = { Text(AppConfig.text("cart.title", "Корзина")) },
+                actions = {
+                    // Колокольчик уведомлений с бейджем и поиск — в одной шапке на всех вкладках
+                    com.example.myapplication.ui.NotificationsAction(bellUnread)
+                    Spacer(Modifier.width(8.dp))
+                    com.example.myapplication.ui.SearchAction()
+                }
+            )
+        },
         bottomBar = {
             if (items.isNotEmpty()) {
                 Surface(tonalElevation = 3.dp) {

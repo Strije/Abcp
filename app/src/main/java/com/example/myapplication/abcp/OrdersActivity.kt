@@ -41,8 +41,10 @@ class OrdersActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OrdersScreen() {
+fun OrdersScreen(unread: Int = -1) {
     val ctx = LocalContext.current
+    // Бейдж колокольчика: в MainShellActivity приходит из общей ленты, в отдельной OrdersActivity — свой
+    val bellUnread = if (unread >= 0) unread else com.example.myapplication.ui.rememberUnreadNotifications()
     val scope = rememberCoroutineScope()
     val server = remember { AppServer(ctx) }
     // Прошлый список показываем сразу, свежий подгружаем тихо
@@ -95,7 +97,18 @@ fun OrdersScreen() {
     }
     val shown = if (tab == 0) active else done
 
-    Scaffold(topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("orders.title", "Заказы")) }, actions = { com.example.myapplication.ui.SearchAction() }) }) { padding ->
+    Scaffold(topBar = {
+        TopAppBar(
+            navigationIcon = { com.example.myapplication.ui.BackButton() },
+            title = { Text(AppConfig.text("orders.title", "Заказы")) },
+            actions = {
+                // Колокольчик уведомлений с бейджем и поиск — в одной шапке на всех вкладках
+                com.example.myapplication.ui.NotificationsAction(bellUnread)
+                Spacer(Modifier.width(8.dp))
+                com.example.myapplication.ui.SearchAction()
+            }
+        )
+    }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             com.example.myapplication.OneTimeHint(
                 "orders_pull", AppConfig.text("orders.pull_hint", "Потяните список вниз, чтобы обновить статусы. Когда заказ будет готов, придёт уведомление."),

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -17,6 +18,7 @@ import com.example.myapplication.R
 import com.example.myapplication.SessionManager
 import com.google.gson.Gson
 import com.google.gson.JsonElement
+import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -116,8 +118,65 @@ fun watchPeriodMinutes(hasActive: Boolean, pushWorks: Boolean): Long = when {
     else -> WATCH_NO_PUSH_MIN
 }
 
-/** Запись ленты: когда, какой заказ, какая позиция, новый статус. */
-data class FeedItem(val time: Long, val order: String, val title: String, val status: String)
+/** Тип записи ленты: статус заказа, ответ менеджера в чате, акция или информационное сообщение. */
+const val FEED_ORDER = "order"
+const val FEED_CHAT = "chat"
+const val FEED_PROMO = "promo"
+
+/** Сколько записей храним локально в ленте уведомлений. */
+internal const val FEED_MAX = 100
+
+/**
+ * Запись ленты: статус заказа, ответ менеджера или акция/инфо. Первые четыре поля — старый формат
+ * (только статусы заказов); [parseFeed] читает и его, и новый формат с [kind]/[body]/[link].
+ */
+data class FeedItem(
+    val time: Long,
+    val order: String = "",
+    val title: String = "",
+    val status: String = "",
+    val kind: String = FEED_ORDER,
+    val body: String = "",
+    val link: String = ""
+)
+
+/**
+ * Разбор ленты из SharedPreferences. Старый формат без kind/body/link читается как статусы заказов;
+ * незнакомый kind из будущих версий показываем как инфо. Битые элементы пропускаем, не теряя остальные.
+ */
+internal fun parseFeed(json: String?): List<FeedItem> {
+    if (json.isNullOrBlank()) return emptyList()
+    return runCatching {
+        val root = JsonParser.parseString(json)
+        if (!root.isJsonArray) return@runCatching emptyList()
+        root.asJsonArray.mapNotNull { el ->
+            val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            fun str(key: String): String = o.get(key)?.takeIf { it.isJsonPrimitive }
+                ?.let { runCatching { it.asString }.getOrNull() }.orEmpty()
+            val time = o.get("time")?.takeIf { it.isJsonPrimitive }
+                ?.let { runCatching { it.asLong }.getOrNull() } ?: 0L
+            val order = str("order")
+            val title = str("title")
+            val status = str("status")
+            val body = str("body")
+            val rawKind = str("kind")
+            val kind = when (rawKind) {
+                FEED_ORDER, FEED_CHAT, FEED_PROMO -> rawKind
+                "" -> FEED_ORDER // старый формат до полной ленты — только статусы заказов
+                else -> FEED_PROMO
+            }
+            if (title.isBlank() && body.isBlank() && order.isBlank()) return@mapNotNull null
+            FeedItem(time, order, title, status, kind, body, str("link"))
+        }
+    }.getOrDefault(emptyList())
+}
+
+/** Новые записи сверху, помним не больше [max]. */
+internal fun appendFeed(feed: List<FeedItem>, added: List<FeedItem>, max: Int = FEED_MAX): List<FeedItem> =
+    (added + feed).take(max)
+
+/** Непрочитанные — все записи ленты (статусы, чат, акции) новее последнего открытия экрана уведомлений. */
+internal fun countUnread(feed: List<FeedItem>, seen: Long): Int = feed.count { it.time > seen }
 
 // ---------------- Фоновая проверка ----------------
 
@@ -245,6 +304,7 @@ object OrderStatusWatch {
         // Новости прошлого клиента новому не нужны
         runCatching { NotificationManagerCompat.from(ctx).cancel(NEWS_ID) }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        feedRevision.intValue = feedRevision.intValue + 1
     }
 
     internal fun load(ctx: Context): Map<String, String>? {
@@ -259,17 +319,23 @@ object OrderStatusWatch {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply()
     }
 
-    // ---- Лента уведомлений: история изменений, чтобы смахнутое уведомление не терялось ----
+    // ---- Лента уведомлений: история статусов, ответов менеджера и акций ----
 
     private const val FEED = "feed"
     private const val SEEN = "feed_seen"
-    private const val FEED_MAX = 100
 
-    fun feed(ctx: Context): List<FeedItem> {
-        val json = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(FEED, null) ?: return emptyList()
-        return runCatching {
-            Gson().fromJson<List<FeedItem>>(json, object : TypeToken<List<FeedItem>>() {}.type)
-        }.getOrNull().orEmpty()
+    /** Меняется при любой записи в ленту и отметке «прочитано» — по нему экраны пересчитывают бейдж. */
+    internal val feedRevision = mutableIntStateOf(0)
+
+    fun feed(ctx: Context): List<FeedItem> =
+        parseFeed(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(FEED, null))
+
+    @Synchronized
+    private fun addFeed(ctx: Context, added: List<FeedItem>) {
+        if (added.isEmpty()) return
+        val all = appendFeed(feed(ctx), added)
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(FEED, Gson().toJson(all)).apply()
+        feedRevision.intValue = feedRevision.intValue + 1
     }
 
     /** «Есть новости по заказам» — одно на все изменения, нажатие открывает ленту. */
@@ -302,18 +368,35 @@ object OrderStatusWatch {
 
     internal fun addToFeed(ctx: Context, order: String, changed: List<PositionStatus>) {
         val now = System.currentTimeMillis()
-        val added = changed.map { FeedItem(now, order, it.title, it.status) }
-        val all = (added + feed(ctx)).take(FEED_MAX)
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(FEED, Gson().toJson(all)).apply()
+        addFeed(ctx, changed.map { FeedItem(now, order, it.title, it.status) })
+    }
+
+    /** Ответ менеджера (push type=chat). Текст режем — SharedPreferences не резиновые. */
+    fun addChatToFeed(ctx: Context, title: String, body: String, link: String? = null) {
+        val t = title.trim().ifBlank { AppConfig.text("push.chat_default", "Менеджер ответил") }.take(200)
+        addFeed(ctx, listOf(FeedItem(
+            time = System.currentTimeMillis(), title = t, kind = FEED_CHAT,
+            body = body.trim().take(500), link = link.orEmpty().trim()
+        )))
+    }
+
+    /** Акция или информационное сообщение (push type=promo или fallback без заказа). */
+    fun addPromoToFeed(ctx: Context, title: String, body: String, link: String? = null) {
+        val t = title.trim().ifBlank { AppConfig.text("push.fallback_title", "Автодруг92") }.take(200)
+        addFeed(ctx, listOf(FeedItem(
+            time = System.currentTimeMillis(), title = t, kind = FEED_PROMO,
+            body = body.trim().take(500), link = link.orEmpty().trim()
+        )))
     }
 
     fun unreadCount(ctx: Context): Int {
         val seen = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(SEEN, 0)
-        return feed(ctx).count { it.time > seen }
+        return countUnread(feed(ctx), seen)
     }
 
     fun markSeen(ctx: Context) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(SEEN, System.currentTimeMillis()).apply()
+        feedRevision.intValue = feedRevision.intValue + 1
     }
 
     fun ensureChannel(ctx: Context) {
@@ -432,7 +515,7 @@ fun showPromoNotification(ctx: Context, title: String, text: String, link: Strin
 private const val PROMO_CHANNEL = "promo"
 
 /** Нажатие на уведомление со ссылкой из push; ссылка не наша / битая — null (откроется экран по умолчанию). */
-private fun linkIntent(ctx: Context, link: String?): Intent? =
+internal fun linkIntent(ctx: Context, link: String?): Intent? =
     link?.takeIf { com.example.myapplication.DeepLink.parse(it) != null }?.let { com.example.myapplication.DeepLink.intent(ctx, it) }
 
 /** Каналы создаём при запуске: готовые уведомления от RuStore (рассылки, чат) приходят сразу в них. */

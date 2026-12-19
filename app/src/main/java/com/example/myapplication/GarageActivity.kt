@@ -52,8 +52,10 @@ class GarageActivity : ComponentActivity() {
 /** Гараж из ABCP; нажатие на машину — подбор запчастей по VIN/кузову/госномеру. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GarageScreen() {
+fun GarageScreen(unread: Int = -1) {
     val ctx = LocalContext.current
+    // Бейдж колокольчика: в MainShellActivity приходит из общей ленты, в отдельной GarageActivity — свой
+    val bellUnread = if (unread >= 0) unread else com.example.myapplication.ui.rememberUnreadNotifications()
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     // Прошлый список (из памяти или с диска) показываем сразу
@@ -104,7 +106,12 @@ fun GarageScreen() {
             TopAppBar(
                 navigationIcon = { com.example.myapplication.ui.BackButton() },
                 title = { Text(AppConfig.text("garage.title", "Мой гараж")) },
-                actions = { com.example.myapplication.ui.SearchAction() }
+                actions = {
+                    // Колокольчик уведомлений с бейджем и поиск — в одной шапке на всех вкладках
+                    com.example.myapplication.ui.NotificationsAction(bellUnread)
+                    Spacer(Modifier.width(8.dp))
+                    com.example.myapplication.ui.SearchAction()
+                }
             )
         },
         floatingActionButton = {
