@@ -1,6 +1,7 @@
 package com.example.myapplication.abcp
 
 import com.example.myapplication.AppConfig
+import com.example.myapplication.ui.QuantityStepper
 
 import android.os.Bundle
 import android.widget.Toast
@@ -939,28 +940,25 @@ private fun AddToCartSheet(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 ) { Text(AppConfig.text("login.enter", "Войти")) }
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalButton(
-                        onClick = { if (qty > step) qty -= step },
-                        enabled = !checkingInCart && qty > step,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics {
-                            contentDescription = AppConfig.text("cart.qty_minus", "Уменьшить количество")
-                        }
-                    ) { Text("−") }
-                    if (checkingInCart) {
-                        CircularProgressIndicator(
-                            Modifier.padding(horizontal = 20.dp).size(24.dp), strokeWidth = 2.dp
-                        )
-                    } else {
-                        Text(AppConfig.text("offers.qty", "{0} шт.", qty), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
-                    }
-                    FilledTonalButton(
-                        onClick = { if (qty + step <= max) qty += step },
-                        enabled = !checkingInCart && qty + step <= max,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics {
-                            contentDescription = AppConfig.text("cart.qty_plus", "Увеличить количество")
-                        }
-                    ) { Text("+") }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Подпись слева, единый степпер справа у края; CTA на всю ширину — ниже
+                    Text(
+                        AppConfig.text("offers.qty_label", "Количество"),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuantityStepper(
+                        quantityText = AppConfig.text("offers.qty", "{0} шт.", qty),
+                        onDecrease = { if (qty > step) qty -= step },
+                        onIncrease = { if (qty + step <= max) qty += step },
+                        decreaseEnabled = qty > step,
+                        increaseEnabled = qty + step <= max,
+                        busy = checkingInCart
+                    )
                 }
                 Button(
                     onClick = { if (qty > 0) onConfirm(qty) },

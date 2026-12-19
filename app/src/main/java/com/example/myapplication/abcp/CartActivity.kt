@@ -24,8 +24,6 @@ import com.example.myapplication.SearchActivity
 import com.example.myapplication.SessionManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -33,6 +31,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.myapplication.ui.EmptyState
+import com.example.myapplication.ui.QuantityStepper
 import com.example.myapplication.ui.RefreshableContent
 
 class CartActivity : ComponentActivity() {
@@ -201,55 +200,77 @@ fun CartScreen(reloadKey: Int) {
                 items(items.withIndex().toList(), key = { (i, b) -> "$i|${b.basketId}|${b.positionId}|${b.itemKey}" }) { (_, b) ->
                     val isBusy = busy == b.itemKey
                     ElevatedCard(Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    // Нажатие на номер — цены и аналоги этой детали
-                                    Text(
-                                        "${b.brand} ${b.number}", style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).wrapContentHeight()
-                                            .clickable(
-                                                onClickLabel = AppConfig.text("common.prices_and_analogs", "Цены и аналоги"),
-                                                role = Role.Button
-                                            ) { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) }
-                                    )
-                                    // Как в выдаче: фото детали, а пока его нет — камера (Яндекс/Google)
-                                    PartPhotoButton(b.brand, b.number)
-                                }
-                                if (b.description.isNotBlank()) Text(b.description, style = MaterialTheme.typography.bodySmall)
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    "${formatRub(b.price)} × ${b.quantity} = ${formatRub(b.price * b.quantity)}",
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    OutlinedButton(
-                                        onClick = { mutate(b) { shop.changeQuantity(b, b.quantity - b.packing) } },
-                                        enabled = !locked && b.quantity > b.packing,
-                                        contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(48.dp).semantics {
-                                            contentDescription = AppConfig.text("cart.qty_minus", "Уменьшить количество")
-                                        }
-                                    ) { Text("−") }
-                                    Box(Modifier.widthIn(min = 64.dp), contentAlignment = Alignment.Center) {
-                                        if (isBusy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                        else Text(AppConfig.text("cart.qty", "{0} шт.", b.quantity))
+                        Column(
+                            Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, end = 4.dp, bottom = 12.dp)
+                        ) {
+                            // Шапка карточки: фото слева сверху, номер и описание рядом, «Удалить» — в правом верхнем углу
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                                // Как в выдаче: фото детали, а пока его нет — камера (Яндекс/Google)
+                                PartPhotoButton(b.brand, b.number)
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    // Нажатие на номер — цены и аналоги этой детали; цель ≥ 48dp по высоте
+                                    Box(
+                                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(
+                                            onClickLabel = AppConfig.text("common.prices_and_analogs", "Цены и аналоги"),
+                                            role = Role.Button
+                                        ) { com.example.myapplication.ui.openOffers(ctx, b.brand, b.number, b.description) },
+                                        contentAlignment = Alignment.CenterStart
+                                    ) {
+                                        Text(
+                                            "${b.brand} ${b.number}", style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
                                     }
-                                    OutlinedButton(
-                                        onClick = { mutate(b) { shop.changeQuantity(b, b.quantity + b.packing) } },
-                                        enabled = !locked,
-                                        contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(48.dp).semantics {
-                                            contentDescription = AppConfig.text("cart.qty_plus", "Увеличить количество")
-                                        }
-                                    ) { Text("+") }
+                                    if (b.description.isNotBlank()) Text(b.description, style = MaterialTheme.typography.bodySmall)
                                 }
-                                Text(AppConfig.text("cart.term", "Когда ждать: {0}", formatDelivery(b.deadlineHours, b.deadlineHoursMax)), style = MaterialTheme.typography.bodySmall)
-                                b.errorMessage?.let { Text("⚠ $it", color = MaterialTheme.colorScheme.error) }
+                                Spacer(Modifier.width(8.dp))
+                                // Удаление — отдельная цель 48dp в правом верхнем углу, с зазором от номера
+                                IconButton(
+                                    enabled = !locked,
+                                    onClick = { confirmDelete = b },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(Icons.Default.Delete, AppConfig.text("common.delete", "Удалить"))
+                                }
                             }
-                            IconButton(enabled = !locked, onClick = { confirmDelete = b }) {
-                                Icon(Icons.Default.Delete, AppConfig.text("common.delete", "Удалить"))
+                            Spacer(Modifier.height(8.dp))
+                            // Цена и итог слева, степпер «− qty +» справа у края карточки (ближе к большому пальцу)
+                            Row(
+                                Modifier.fillMaxWidth().padding(end = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "${formatRub(b.price)} × ${b.quantity}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        formatRub(b.price * b.quantity),
+                                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                QuantityStepper(
+                                    quantityText = AppConfig.text("cart.qty", "{0} шт.", b.quantity),
+                                    onDecrease = { mutate(b) { shop.changeQuantity(b, b.quantity - b.packing) } },
+                                    onIncrease = { mutate(b) { shop.changeQuantity(b, b.quantity + b.packing) } },
+                                    decreaseEnabled = !locked && b.quantity > b.packing,
+                                    increaseEnabled = !locked,
+                                    busy = isBusy
+                                )
+                            }
+                            Text(
+                                AppConfig.text("cart.term", "Когда ждать: {0}", formatDelivery(b.deadlineHours, b.deadlineHoursMax)),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 6.dp, end = 8.dp)
+                            )
+                            b.errorMessage?.let {
+                                Text(
+                                    "⚠ $it", color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(top = 4.dp, end = 8.dp)
+                                )
                             }
                         }
                     }
