@@ -21,9 +21,6 @@ data class Store(
     val hours: StoreHours? = null
 )
 
-/** Город магазина: своё поле, а если его нет — общий город из настроек. */
-fun Store.cityIn(defaultCity: String): String = city.ifBlank { defaultCity }
-
 /** Город, адрес и (если заданы в настройках) координаты магазина для карты. */
 data class RoutePlace(
     val city: String,
@@ -51,11 +48,11 @@ data class RoutePlace(
 
 fun routePlace(address: String, fallbackCity: String): RoutePlace {
     val a = address.trim()
-    if (a.isEmpty()) return RoutePlace(fallbackCity.trim(), "")
+    val city = fallbackCity.trim().ifEmpty { AppConfig.city.trim() }
+    if (a.isEmpty()) return RoutePlace(city, "")
     val store = AppConfig.stores.firstOrNull {
         it.address.equals(a, ignoreCase = true) || it.name.equals(a, ignoreCase = true)
     }
-    val city = store?.cityIn(AppConfig.city)?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackCity.trim()
     // Если адрес уже начинается с города — не повторяем его в запросе
     val clean = if (city.isNotEmpty() && a.startsWith(city, ignoreCase = true)) {
         a.substring(city.length).trimStart(' ', ',', '-').ifEmpty { a }
@@ -93,33 +90,14 @@ fun storeForLabel(label: String?): Store? {
 /**
  * Контакты магазинов — как на avtodrug92.ru. Значения приходят с сервера ([AppConfig]) и меняются без выпуска
  * версии; то, что зашито в приложение, — в AppConfig.kt. Геттеры, а не const: настройки обновляются на ходу.
- * При включённом выборе города (флаг city_choice) stores и city — только выбранного города.
+ * Приложение работает с одним городом из настроек (`city`); выбор города между магазинами убран.
  */
 object StoreInfo {
-    /** Выбор города сделан (флаг включён и город есть в настройках) — тогда работаем по его магазинам. */
-    private val cityPicked: Boolean
-        get() = CityChoice.active && CityChoice.selected?.let { it in CityChoice.cities } == true
-
-    private fun visibleStores(): List<Store> {
-        val all = AppConfig.stores
-        if (!cityPicked) return all
-        val chosen = CityChoice.current
-        return all.filter { it.cityIn(AppConfig.city) == chosen }.ifEmpty { all }
-    }
-
-    val stores: List<Store> get() = visibleStores()
-    val cities: List<String> get() = CityChoice.cities
-    val city: String get() = CityChoice.current
-    /** Часы работы: у выбранного города — из его магазина (если задан свой график), иначе общие. */
-    val hours: String
-        get() = if (cityPicked) {
-            visibleStores().firstNotNullOfOrNull { it.hours?.text?.takeIf { t -> t.isNotBlank() } } ?: AppConfig.hoursText
-        } else AppConfig.hoursText
-    /** Расписание для расчёта выдачи в оформлении — по выбранному городу, иначе общее. */
-    val schedule: Schedule
-        get() = if (cityPicked) {
-            visibleStores().firstNotNullOfOrNull { it.hours?.schedule } ?: AppConfig.schedule
-        } else AppConfig.schedule
+    val stores: List<Store> get() = AppConfig.stores
+    val city: String get() = AppConfig.city
+    val hours: String get() = AppConfig.hoursText
+    /** Расписание для расчёта выдачи в оформлении — общее из настроек. */
+    val schedule: Schedule get() = AppConfig.schedule
 
     /** Онлайн-чат открытой линии Битрикс24 (тот же, что виджет на сайте) — сообщения идут в CRM */
     val managerChatUrl: String get() = AppConfig.chatUrl

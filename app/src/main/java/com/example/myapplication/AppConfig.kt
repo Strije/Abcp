@@ -53,7 +53,7 @@ internal val DEFAULT_SCHEDULE = Schedule(
 )
 
 private val DEFAULT_FLAGS = mapOf(
-    "brand_autopick" to true, "vpn_warning" to true, "guest_prices" to true, "city_choice" to false
+    "brand_autopick" to true, "vpn_warning" to true, "guest_prices" to true
 )
 
 /**
@@ -164,23 +164,14 @@ object AppConfig {
     val hoursText: String get() = data.hoursText
     val stores: List<Store> get() = data.stores
     val city: String get() = data.city
-    /** Города магазинов по порядку stores; у магазина без своего города — общий city. */
-    val cities: List<String> get() = data.stores.map { it.cityIn(data.city) }.distinct()
     val chatUrl: String get() = data.chatUrl
     val maxUrl: String get() = data.maxUrl
     /** Часы работы, закрытые дни и время привоза — для расчёта, когда можно забрать заказ ([pickupEstimate]) */
     val schedule: Schedule get() = data.schedule
 
-    /**
-     * Адрес магазина по номеру офиса ABCP; null — такого офиса в настройках нет.
-     * Если магазины в разных городах, перед адресом добавляется город — иначе адреса не различить.
-     */
-    fun officeName(officeId: String): String? {
-        val all = data.stores
-        val store = all.firstOrNull { it.abcpOfficeId.isNotBlank() && it.abcpOfficeId == officeId } ?: return null
-        val multiCity = all.map { it.cityIn(data.city) }.distinct().size > 1
-        return if (multiCity) "${store.cityIn(data.city)}, ${store.address}" else store.address
-    }
+    /** Адрес магазина по номеру офиса ABCP; null — такого офиса в настройках нет. */
+    fun officeName(officeId: String): String? =
+        data.stores.firstOrNull { it.abcpOfficeId.isNotBlank() && it.abcpOfficeId == officeId }?.address
 }
 
 // ---------- разбор ответа сервера ----------

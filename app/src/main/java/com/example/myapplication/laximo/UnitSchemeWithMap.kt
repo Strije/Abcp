@@ -3,6 +3,7 @@ package com.example.myapplication.laximo
 import com.example.myapplication.AppConfig
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,15 +16,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,19 +29,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as ComposeSize
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -53,6 +57,7 @@ import coil.request.ImageRequest
 import coil.size.Size
 import com.example.myapplication.laximo.model.LaximoImageMapItem
 import kotlinx.coroutines.launch
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -70,7 +75,7 @@ import kotlin.math.roundToInt
  *
  * Важно: Координаты Laximo (x1..y2) считаются в системе координат исходного изображения.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalTextApi::class)
 @Composable
 fun UnitSchemeWithMap(
     imageUrl: String?,
@@ -272,37 +277,76 @@ fun UnitSchemeWithMap(
                 )
             }
 
-            // 2. Номера
+            // 2. Номера — одним слоем Canvas: раньше у каждого номера был свой graphicsLayer,
+            // и при пинч-зуме перерисовывались десятки отдельных слоёв за кадр.
             if (showNumbers) {
                 // На схемах VAG номера бывают напечатаны вплотную в ряд («8 10 11 13 15 17») — значки обычного размера
                 // слипались в одно пятно (телефон 13.11). Тесным значкам уменьшаем размер; при приближении они расходятся.
                 val badgePx = with(density) { 26.dp.toPx() }
-                val centers = mapItems.filter { !it.code.isNullOrBlank() }.map {
-                    ((it.x1 + it.x2) / 2f * fitScale + offsetX) to ((it.y1 + it.y2) / 2f * fitScale + offsetY)
+                val minPx = with(density) { 24.dp.toPx() }
+                val padH = with(density) { 4.dp.toPx() }
+                val padV = with(density) { 2.dp.toPx() }
+                val shiftPx = with(density) { 2.dp.toPx() }
+                val labelStyle = MaterialTheme.typography.labelSmall
+                val measurer = rememberTextMeasurer()
+                val badges = remember(mapItems, fitScale, offsetX, offsetY, labelStyle, density) {
+                    val raw = mapItems.filter { !it.code.isNullOrBlank() }.map { item ->
+                        val code = item.code.orEmpty()
+                        Triple(
+                            code,
+                            (item.x1 + item.x2) / 2f * fitScale + offsetX - shiftPx,
+                            (item.y1 + item.y2) / 2f * fitScale + offsetY - shiftPx
+                        )
+                    }
+                    // Расстояние до ближайшего соседнего значка считаем один раз, а не O(n²) в композиции
+                    raw.map { (code, cx, cy) ->
+                        val near = raw.asSequence()
+                            .map { (_, ox, oy) -> hypot(ox - cx, oy - cy) }
+                            .filter { it > 0.5f }
+                            .minOrNull()
+                        val layout = measurer.measure(
+                            text = code,
+                            style = labelStyle,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        SchemeBadge(
+                            code = code,
+                            x = cx,
+                            y = cy,
+                            near = near,
+                            layout = layout,
+                            width = max(minPx, layout.size.width + padH * 2),
+                            height = max(minPx, layout.size.height + padV * 2)
+                        )
+                    }
                 }
-                // Значок на каждой зоне: один номер бывает на схеме в нескольких местах
-                mapItems.forEach { item ->
-                    val code = item.code.orEmpty()
-                    if (code.isBlank()) return@forEach
-                    val isSelected = !selectedCode.isNullOrBlank() && code == selectedCode
-
-                    val cx = (item.x1 + item.x2) / 2f * fitScale + offsetX
-                    val cy = (item.y1 + item.y2) / 2f * fitScale + offsetY
-                    // Расстояние до ближайшего соседнего значка (сам значок даёт 0 — его пропускаем)
-                    val near = centers.map { (x, y) -> kotlin.math.hypot(x - cx, y - cy) }.filter { it > 0.5f }.minOrNull()
-
-                    NumberBadge(
-                        text = code,
-                        selected = isSelected,
-                        // Читаем scale лениво, в фазе отрисовки — иначе весь список
-                        // номеров пересобирался бы заново на каждом кадре пинч-зума.
-                        badgeScale = {
-                            val crowd = if (near == null) 1f else (near * scale / badgePx).coerceIn(0.55f, 1f)
-                            (1f / scale).coerceIn(0.6f, 1f) * crowd
-                        },
-                        // Точка (cx, cy); по центру её ставит сам значок — ширина у него разная
-                        modifier = Modifier.offset { IntOffset(cx.roundToInt(), cy.roundToInt()) }
-                    )
+                Canvas(Modifier.fillMaxSize()) {
+                    val s = scale
+                    val inverse = (1f / s).coerceIn(0.6f, 1f)
+                    badges.forEach { b ->
+                        // Теснота считается в экранных пикселях (near * s), поэтому при приближении значки расходятся
+                        val crowd = if (b.near == null) 1f else (b.near * s / badgePx).coerceIn(0.55f, 1f)
+                        val badgeScale = inverse * crowd
+                        val selected = !selectedCode.isNullOrBlank() && b.code == selectedCode
+                        val bg = if (selected) Color(0xFFF08A24) else Color(0xFF1C3A6E)
+                        val fg = if (selected) Color(0xFF1B1F27) else Color.White
+                        val left = b.x - b.width / 2f
+                        val top = b.y - b.height / 2f
+                        withTransform({ scale(badgeScale, badgeScale, pivot = Offset(b.x, b.y)) }) {
+                            drawRoundRect(
+                                color = bg,
+                                topLeft = Offset(left, top),
+                                size = ComposeSize(b.width, b.height),
+                                cornerRadius = CornerRadius(b.height / 2f)
+                            )
+                            drawText(
+                                textLayoutResult = b.layout,
+                                color = fg,
+                                topLeft = Offset(b.x - b.layout.size.width / 2f, b.y - b.layout.size.height / 2f)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -329,41 +373,19 @@ fun UnitSchemeWithMap(
     }
 }
 
-@Composable
-private fun NumberBadge(text: String, selected: Boolean, badgeScale: () -> Float, modifier: Modifier = Modifier) {
-    // Сплошные цвета с контрастом ≥ 4.5:1: на оранжевом — тёмный текст (белый давал ~2.5), на синем — белый
-    val bg = if (selected) Color(0xFFF08A24) else Color(0xFF1C3A6E)
-    val fg = if (selected) Color(0xFF1B1F27) else Color.White
-    Box(
-        modifier = modifier
-            // Центр значка — в заданной точке, чуть левее и выше (как просили: на 2dp)
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                val shift = 2.dp.roundToPx()
-                layout(placeable.width, placeable.height) {
-                    placeable.place(-placeable.width / 2 - shift, -placeable.height / 2 - shift)
-                }
-            }
-            .graphicsLayer {
-                val s = badgeScale()
-                scaleX = s
-                scaleY = s
-            }
-            // «Пилюля»: номера из 4–6 знаков не обрезаются; высота растёт при крупном системном шрифте
-            .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
-            .background(bg, CircleShape)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = fg,
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-}
+/**
+ * Готовый к отрисовке значок номера на схеме: текст измерен заранее, позиция и теснота посчитаны
+ * при изменении схемы — в фазе отрисовки остаётся только масштаб от текущего зума.
+ */
+private data class SchemeBadge(
+    val code: String,
+    val x: Float,
+    val y: Float,
+    val near: Float?,
+    val layout: TextLayoutResult,
+    val width: Float,
+    val height: Float
+)
 
 @Composable
 private fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier = this.clickable(

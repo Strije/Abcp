@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.example.myapplication.abcp.AbcpApi
 import com.example.myapplication.abcp.ApiClient
 import com.example.myapplication.abcp.prettifyAbcpError
-import com.example.myapplication.ui.CityPickerDialog
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
 
@@ -121,8 +120,6 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
-                    // Несколько городов и включённый city_choice: пока город не выбран, не пускаем дальше
-                    if (CityChoice.needsChoice) CityPickerDialog()
                 }
             }
         }

@@ -15,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -125,6 +126,7 @@ class OffersActivity : ComponentActivity() {
                 var starsShown by remember { mutableStateOf<Int?>(null) }
                 var legendShown by remember { mutableStateOf(false) }
                 var newSearch by remember { mutableStateOf<Offer?>(null) }
+                val listState = rememberLazyListState()
                 // Идёт basket/add: повторное нажатие удвоило бы количество (ABCP складывает) — блокируем и показываем полоску
                 var adding by remember { mutableStateOf(false) }
                 // Что не так с добавлением (текст) и точно ли товара нет в корзине (false — связь оборвалась, мог лечь)
@@ -330,11 +332,13 @@ class OffersActivity : ComponentActivity() {
                                 }) { Text(AppConfig.text("offers.ask_manager", "Спросить менеджера")) }
                                 if (advices.isNotEmpty()) AdvicesBlock(advices)
                             }
-                            else -> LazyColumn(
-                                Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
+                            else -> Box(Modifier.fillMaxWidth().weight(1f)) {
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
                                 // Искомый номер — закреплён сверху
                                 if (ownGroups.isNotEmpty()) {
                                     item(key = "h_own") { SectionTitle(AppConfig.text("offers.own_section", "Вы искали")) }
@@ -378,6 +382,8 @@ class OffersActivity : ComponentActivity() {
                                 }
                                 if (advices.isNotEmpty()) item { AdvicesBlock(advices) }
                             }
+                            com.example.myapplication.ui.ScrollToTopButton(listState, Modifier.align(Alignment.BottomEnd).padding(16.dp))
+                        }
                         }
                     }
                 }

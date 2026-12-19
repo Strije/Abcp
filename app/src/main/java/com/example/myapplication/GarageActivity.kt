@@ -134,7 +134,10 @@ fun GarageScreen(unread: Int = -1) {
                 hint = AppConfig.text(
                     "garage.empty_hint",
                     "Найдите свою машину по VIN, номеру кузова или госномеру и нажмите «＋ В мой гараж» — дальше запчасти можно будет подбирать в одно касание."
-                )
+                ),
+                action = AppConfig.text("garage.find", "Найти авто"),
+                modifier = Modifier.padding(bottom = 88.dp),
+                onAction = { ctx.startActivity(Intent(ctx, VinSearchActivity::class.java)) }
             ) else LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 // Снизу место под кнопку «Найти авто», чтобы она не закрывала последнюю машину

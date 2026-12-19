@@ -25,7 +25,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | Ключ | Где |
 | --- | --- |
 | `tab.home`, `tab.garage`, `tab.orders`, `tab.cart` | подписи нижнего меню (4 вкладки; `tab.search` больше не используется — поиск в шапках и полем-триггером на главной) |
-| `home.greeting`, `home.login`, `home.search_hint`, `home.city` | главная: приветствие, вход, поле-триггер поиска, чип города (`city_choice`) |
+| `home.greeting`, `home.login`, `home.search_hint` | главная: приветствие, вход, поле-триггер поиска |
 | `home.tile.vin.*`, `home.tile.chat.*` | строки-действия главной («Подбор по авто», «Спросить менеджера»); `home.tile.orders.*`, `home.tile.cart.title`, `home.cart_count`, `home.cart_empty` — прежние плитки, убраны из главной |
 | `home.balance`, `home.debt`, `home.credit_limit`, `home.no_debt` | баланс и долг на главной |
 | `home.stores.title` | заголовок «Наши магазины» |
@@ -77,8 +77,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `profile.*` | профиль: `profile.email`, `profile.version`, `profile.check_updates`, `profile.password_changed` |
 | `chat.*` | чат: поле ввода, счётчик символов, `chat.greeting`, `chat.send`, `chat.not_sent`, заголовок и подсказка MAX |
 | `update.*` | окно обновления, `update.check_failed`, `update.up_to_date`, `update.default_text` |
-| `common.*` | «Отмена» (`common.cancel`), «Повторить», «Понятно», «Удалить» (`common.delete`), «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Отправляем…» (`common.sending`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, `common.app_name`, «Скопировано» (`common.copied`, тост после копирования VIN / кузова / госномера в гараже), `common.no_return`, `common.used`, `common.photo_open`, `common.prices_and_analogs` |
-| `city.*` | выбор города (под флагом `city_choice`): `city.title`, `city.hint`, `city.confirm`, `city.change` |
+| `common.*` | «Отмена» (`common.cancel`), «Повторить», «Понятно», «Удалить» (`common.delete`), «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Отправляем…» (`common.sending`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, `common.app_name`, «Скопировано» (`common.copied`, тост после копирования VIN / кузова / госномера в гараже), `common.no_return`, `common.used`, `common.photo_open`, `common.prices_and_analogs`, `common.to_top` (озвучка кнопки «Наверх» поверх длинных списков поиска и выдачи) |
 | `home.quick.*`, `profile.title`, `notifications.title`, `chat.call`, `chat.share_*`, `chat.greeting`, `chat.send`, `chat.not_sent` | быстрые разделы главной, профиль, чат и передача данных в чат |
 | `screen.demo.*`, `warranty.rating_short`, `order.status_details_action` | демо-экран с сервера, озвучка рейтинга и статуса |
 
@@ -259,36 +258,12 @@ HTML и скрипты не поддерживаются. Битый блок п
 
 Пакетный `advices/batch` (`AbcpShop.advicesBatch`) тоже заложен в коде, но в интерфейсе пока не используется.
 
-## 3.1. Несколько городов и франчайзи (под флагом)
+## 3.1. Магазины и город
 
-По умолчанию выключено: `flags.city_choice` = `off`. Пока флаг выключен **или** у всех магазинов один город,
-экран выбора города не появляется и всё работает как раньше.
-
-Как включить второй город (без релиза приложения, после обновления сервера с поддержкой `city` у магазина):
-
-1. Указать город у магазинов и добавить новый магазин с его `office_id` из ABCP:
-   `/config stores.1.city Севастополь`
-   `/config stores.2.city Севастополь`
-   `/config stores.3 '{"name":"…","address":"…","phone":"+7…","phone_display":"+7 (…) …","office_id":"…","city":"Ялта"}'`
-   Координаты магазина для карты (необязательно; без них маршрут ищется по адресу):
-   `/config stores.1.lat 44.561812` · `/config stores.1.lon 33.521239`
-   По умолчанию у «Хрусталёва, 111» — `44.561812, 33.521239`, у «Октябрьской Революции, 20» — `44.593816, 33.453569`.
-   Свой график магазина (необязательно; без него — общий `hours`/`arrivals`): объект `schedule` в магазине
-   (`text`, `week` — 7 дней как в `hours.week`, `closed`, `arrivals`). У «Автодруг26» (Ставрополь): Пн–Пт 9:00–18:00,
-   Сб 9:00–16:00, Вс выходной, привоз 15:00. Привозов может быть несколько в день:
-   `/config stores.3.schedule.arrivals 10:00,15:00` — в день доставки берётся ближайший привоз после расчётного времени,
-   на будущую дату — последний привоз дня. Менять: `/config stores.3.schedule.text …`,
-   `/config stores.3.schedule.week.7 выходной`.
-   На странице `/api` свой график магазина задаётся строками:
-   `stores.3.hours_text=…`, `stores.3.week.1=09:00-18:00` … `stores.3.week.7=выходной`,
-   `stores.3.closed=2027-01-01`, `stores.3.arrivals=10:00,15:00`.
-2. Включить флаг: `/config flags.city_choice on`
-3. В приложении при первом входе появится обязательный диалог «Выберите город»; выбор хранится на устройстве.
-   На главной в блоке «Наши магазины · Город» появляется кнопка «Сменить город».
-   Магазины, чат, регистрация и офисы в оформлении фильтруются по выбранному городу; `officeName` добавляет
-   город к адресу, если городов несколько.
-4. В ABCP уточнить опцию «разрешить одинаковые логины у разных франчайзи»: если она включена, вход по email/телефону
-   может быть неоднозначным и потребуется код клиента (`id`) как логин — до выяснения флаг не включать.
+Приложение работает с магазинами из настроек (`stores`) одного города (`city`). Выбора города между
+магазинами нет: раньше он включался флагом `flags.city_choice` и поддержкой `city` у магазина, теперь
+удалён из приложения. Магазины, чат, регистрация и офисы в оформлении показывают все магазины из настроек;
+`officeName` показывает адрес магазина без города.
 
 ## 4. Что по-прежнему требует релиза
 

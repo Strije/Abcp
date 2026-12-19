@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -299,11 +300,11 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null, foc
                     val ordered = brands!!.withIndex().sortedWith(
                         compareByDescending<IndexedValue<BrandHit>> { suppliers[it.value.brand] ?: -1 }.thenBy { it.index }
                     ).map { it.value }
-                    HitList(ordered, suppliers) { stopPicking(); openOffers(ctx, it) }
+                    HitList(ordered, suppliers, Modifier.fillMaxWidth().weight(1f)) { stopPicking(); openOffers(ctx, it) }
                 }
                 query.isBlank() && history.isNotEmpty() -> {
                     Text(AppConfig.text("search.you_searched", "Вы искали"), style = MaterialTheme.typography.titleSmall)
-                    HitList(history) { openOffers(ctx, it) }
+                    HitList(history, modifier = Modifier.fillMaxWidth().weight(1f)) { openOffers(ctx, it) }
                 }
             }
         }
@@ -322,9 +323,21 @@ private fun openOffers(ctx: Context, hit: BrandHit, picked: Boolean = false) {
 }
 
 @Composable
-private fun HitList(hits: List<BrandHit>, suppliers: Map<String, Int> = emptyMap(), onClick: (BrandHit) -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(hits) { h ->
+private fun HitList(
+    hits: List<BrandHit>,
+    suppliers: Map<String, Int> = emptyMap(),
+    modifier: Modifier = Modifier,
+    onClick: (BrandHit) -> Unit
+) {
+    val state = rememberLazyListState()
+    Box(modifier) {
+        LazyColumn(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(hits) { h ->
             ElevatedCard(Modifier.fillMaxWidth().clickable { onClick(h) }) {
                 Column(Modifier.padding(12.dp)) {
                     // «в наличии» ABCP ставит почти всем брендам номера — не подпись, а шум (10.11). Вместо неё — у скольких
@@ -344,5 +357,7 @@ private fun HitList(hits: List<BrandHit>, suppliers: Map<String, Int> = emptyMap
                 }
             }
         }
+        }
+        com.example.myapplication.ui.ScrollToTopButton(state, Modifier.align(Alignment.BottomEnd).padding(16.dp))
     }
 }

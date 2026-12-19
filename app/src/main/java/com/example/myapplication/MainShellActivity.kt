@@ -54,7 +54,6 @@ import com.example.myapplication.server.Finance
 import com.example.myapplication.server.AppUpdate
 import com.example.myapplication.server.Release
 import com.example.myapplication.server.UpdateDialog
-import com.example.myapplication.ui.CityPickerDialog
 import com.example.myapplication.ui.FaGlyph
 import com.example.myapplication.ui.FaIcons
 import com.example.myapplication.ui.NotificationsAction
@@ -242,7 +241,6 @@ class MainShellActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (CityChoice.needsChoice) CityPickerDialog()
             }
         }
     }
@@ -303,7 +301,6 @@ private fun HomeScreen(
     val server = remember { AppServer(ctx) }
     var finance by remember { mutableStateOf<Finance?>(null) }
     var showTopup by remember { mutableStateOf(false) }
-    var cityPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { if (server.enabled && !guest) finance = runCatching { server.finance() }.getOrNull() }
 
@@ -341,24 +338,6 @@ private fun HomeScreen(
         if (BuildConfig.VERSION_CODE < AppConfig.minVersion) UpdateRequiredCard(onCheckUpdate)
         if (AppConfig.flag("vpn_warning")) VpnWarningCard()
         if (!guest) ApiAccessCard()
-
-        // Выбор города включён (city_choice) — текущий город виден сразу под приветствием: от него зависят
-        // магазины, график и офисы самовывоза. Блок магазинов с «Сменить город» остаётся внизу
-        if (CityChoice.active) {
-            OutlinedButton(
-                onClick = { cityPicker = true },
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) {
-                Icon(Icons.Default.Place, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    AppConfig.text("home.city", "Город: {0}", StoreInfo.city),
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-                Icon(Icons.Default.ArrowDropDown, null)
-            }
-        }
 
         // Поле-триггер единого поиска: нажатие открывает экран поиска (артикул, VIN, кузов, госномер,
         // «Вы искали» и фото упаковки) с клавиатурой — вся логика поиска в одном месте
@@ -439,16 +418,10 @@ private fun HomeScreen(
         // Новости и акции — ниже личного: страницы сайта news1…news4 (что положено на сайт, то и видно)
         NewsCarousel()
 
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                "${AppConfig.text("home.stores.title", "Наши магазины")} · ${StoreInfo.city}",
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-            if (CityChoice.active) TextButton(onClick = { cityPicker = true }) {
-                Text(AppConfig.text("city.change", "Сменить город"))
-            }
-        }
+        Text(
+            "${AppConfig.text("home.stores.title", "Наши магазины")} · ${StoreInfo.city}",
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
+        )
         Text(StoreInfo.hours, style = MaterialTheme.typography.bodySmall)
         StoreInfo.stores.forEach { s -> StoreCard(s) }
         Spacer(Modifier.height(8.dp))
@@ -508,7 +481,6 @@ private fun HomeScreen(
             dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text(AppConfig.text("common.cancel", "Отмена")) } }
         )
     }
-    if (cityPicker) CityPickerDialog(allowDismiss = true) { cityPicker = false }
 }
 
 /** Версия ниже минимальной из настроек сервера: часть функций в ней может уже не работать. */
@@ -677,7 +649,7 @@ private fun StoreCard(s: Store) {
                     com.example.myapplication.ui.dial(ctx, s.phone)
                 }) { Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp)); Text(AppConfig.text("store.call", "Позвонить")) }
                 OutlinedButton(onClick = {
-                    val place = routePlace(s.address, s.cityIn(AppConfig.city))
+                    val place = routePlace(s.address, StoreInfo.city)
                     val uri = place.geoUri(s.name.ifBlank { s.address })
                     com.example.myapplication.ui.openExternal(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
                 }) { Icon(Icons.Default.Place, null); Spacer(Modifier.width(6.dp)); Text(AppConfig.text("store.route", "Маршрут")) }

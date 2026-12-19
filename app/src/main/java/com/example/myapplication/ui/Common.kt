@@ -5,8 +5,10 @@ import com.example.myapplication.AppConfig
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.launch
 
 /**
  * Ошибка загрузки с кнопкой «Повторить» — вместо голого красного текста.
@@ -146,6 +149,27 @@ fun EmptyState(
             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
         )
         if (action != null && onAction != null) Button(onClick = onAction) { Text(action) }
+    }
+}
+
+/**
+ * Кнопка «Наверх» поверх длинного списка: появляется, когда список прокручен вниз,
+ * плавно возвращает к первому элементу. 56 dp, TalkBack слышит «Наверх».
+ */
+@Composable
+fun ScrollToTopButton(listState: LazyListState, modifier: Modifier = Modifier) {
+    val show by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
+    }
+    if (!show) return
+    val scope = rememberCoroutineScope()
+    FloatingActionButton(
+        onClick = { scope.launch { listState.animateScrollToItem(0) } },
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    ) {
+        Icon(Icons.Default.KeyboardArrowUp, AppConfig.text("common.to_top", "Наверх"))
     }
 }
 

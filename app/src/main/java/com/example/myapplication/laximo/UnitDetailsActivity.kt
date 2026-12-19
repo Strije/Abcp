@@ -78,7 +78,9 @@ private fun UnitDetailsScreen(
     var mapItems by remember { mutableStateOf<List<LaximoImageMapItem>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     var selectedCode by remember { mutableStateOf<String?>(null) }
-    var isInteractingWithScheme by remember { mutableStateOf(false) }
+    // Состояние «схему сейчас двигают» читают только тонкие обёртки списков (ниже), а не весь экран:
+    // иначе каждое начало/конец жеста перекомпоновывало весь экран с карточками деталей.
+    val interactingWithScheme = remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var reload by remember { mutableIntStateOf(0) }
 
@@ -180,10 +182,9 @@ private fun UnitDetailsScreen(
                     detailState.animateScrollToItem(0)
                 }
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp)
-                            .verticalScroll(rememberScrollState(), enabled = !isInteractingWithScheme),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    LockableScrollColumn(
+                        interacting = interactingWithScheme,
+                        modifier = Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp)
                     ) {
                         Card(Modifier.fillMaxWidth()) {
                             UnitSchemeWithMap(
@@ -192,7 +193,7 @@ private fun UnitDetailsScreen(
                                 selectedCode = selectedCode,
                                 showNumbers = true,
                                 onSelectCode = { code -> selectedCode = code },
-                                onInteractingChange = { isInteractingWithScheme = it },
+                                onInteractingChange = { interactingWithScheme.value = it },
                                 heightCap = 560.dp,
                                 heightFraction = 0.55f
                             )
@@ -276,9 +277,9 @@ private fun UnitDetailsScreen(
                     }
                 }
             } else {
-                LazyColumn(
+                LockableLazyColumn(
+                    interacting = interactingWithScheme,
                     modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = !isInteractingWithScheme,
                     state = listState
                 ) {
 
@@ -293,7 +294,7 @@ private fun UnitDetailsScreen(
                             onSelectCode = { code ->
                                 selectedCode = code
                             },
-                            onInteractingChange = { isInteractingWithScheme = it }
+                            onInteractingChange = { interactingWithScheme.value = it }
                         )
                     }
                 }
@@ -371,4 +372,29 @@ private fun UnitDetailsScreen(
             }
         }
     }
+}
+
+/** Список под схемой: блокирует прокрутку, пока двигают схему, — перекомпоновывается только он, не весь экран. */
+@Composable
+private fun LockableLazyColumn(
+    interacting: State<Boolean>,
+    state: androidx.compose.foundation.lazy.LazyListState,
+    modifier: Modifier = Modifier,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit
+) {
+    LazyColumn(modifier = modifier, userScrollEnabled = !interacting.value, state = state, content = content)
+}
+
+/** Левая колонка планшета со схемой и чипами: та же блокировка прокрутки без перекомпоновки всего экрана. */
+@Composable
+private fun LockableScrollColumn(
+    interacting: State<Boolean>,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState(), enabled = !interacting.value),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
 }
