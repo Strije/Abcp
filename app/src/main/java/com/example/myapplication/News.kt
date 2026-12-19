@@ -19,6 +19,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -45,6 +48,18 @@ object News {
     private val http = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
 
     data class Item(val url: String, val html: String)
+
+    /** Заголовок новости из HTML-фрагмента (первый h1–h3) — для озвучки карточки в TalkBack. */
+    fun titleOf(html: String): String {
+        val raw = Regex("<h[1-3][^>]*>(.*?)</h[1-3]>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+            .find(html)?.groupValues?.getOrNull(1)
+            ?: return ""
+        return raw.replace(Regex("<[^>]+>"), " ")
+            .replace("&nbsp;", " ").replace("&laquo;", "«").replace("&raquo;", "»")
+            .replace("&mdash;", "—").replace("&ndash;", "–").replace("&amp;", "&")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
 
     /** Сколько живёт загруженный список: при каждом возврате на главную заново не запрашиваем */
     private const val CACHE_MS = 15L * 60 * 1000
@@ -137,14 +152,25 @@ fun NewsCarousel() {
                             factory = { newsWebView(it, item.html, dark, interactive = false) },
                             modifier = Modifier.fillMaxSize()
                         )
-                        // Прозрачный слой сверху: нажатие открывает новость целиком
-                        Box(Modifier.matchParentSize().clickable {
-                            ctx.startActivity(
-                                Intent(ctx, NewsActivity::class.java)
-                                    .putExtra(NewsActivity.EXTRA_URL, item.url)
-                                    .putExtra(NewsActivity.EXTRA_HTML, item.html)
-                            )
-                        })
+                        // Прозрачный слой сверху: нажатие открывает новость целиком.
+                        // Для TalkBack — роль кнопки и подпись (заголовок новости или «Новость или акция»)
+                        val newsTitle = remember(item.html) {
+                            News.titleOf(item.html).ifBlank { AppConfig.text("news.item_default", "Новость или акция") }
+                        }
+                        Box(
+                            Modifier.matchParentSize()
+                                .clickable(
+                                    onClickLabel = AppConfig.text("news.open", "Открыть новость"),
+                                    role = Role.Button
+                                ) {
+                                    ctx.startActivity(
+                                        Intent(ctx, NewsActivity::class.java)
+                                            .putExtra(NewsActivity.EXTRA_URL, item.url)
+                                            .putExtra(NewsActivity.EXTRA_HTML, item.html)
+                                    )
+                                }
+                                .semantics { contentDescription = newsTitle }
+                        )
                     }
                 }
             }

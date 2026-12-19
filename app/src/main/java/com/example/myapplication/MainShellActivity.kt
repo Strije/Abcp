@@ -710,7 +710,7 @@ private val QUICK_PARTS: List<Pair<String, String>> get() = listOf(
 private fun MyCarCard(onOpenGarage: () -> Unit) {
     val ctx = LocalContext.current
     fun pick(list: List<com.example.myapplication.abcp.GarageCar>?) =
-        list?.let { com.example.myapplication.abcp.GarageFavorite.sorted(ctx, it) }?.firstOrNull()
+        list?.let { com.example.myapplication.abcp.GarageFavorite.sorted(ctx, it) }?.firstOrNull { it.canPick }
     // Сразу — из памяти или с диска; в ABCP loadGarage идёт не чаще раза в 10 минут (и после изменения гаража)
     var car by remember { mutableStateOf(pick(com.example.myapplication.abcp.GarageCache.peek(ctx))) }
     LaunchedEffect(Unit) {
@@ -718,8 +718,10 @@ private fun MyCarCard(onOpenGarage: () -> Unit) {
     }
     val c = car ?: return
     fun open(query: String?) {
+        val q = c.query
+        if (q.isBlank()) return
         ctx.startActivity(
-            Intent(ctx, VinSearchActivity::class.java).putExtra("prefillVin", c.vin)
+            Intent(ctx, VinSearchActivity::class.java).putExtra("prefillVin", q)
                 .apply { if (query != null) putExtra("quickQuery", query) }
         )
     }

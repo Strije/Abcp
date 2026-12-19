@@ -1,5 +1,7 @@
 package com.example.myapplication
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -9,23 +11,36 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.myapplication.abcp.GarageCache
 import com.example.myapplication.abcp.GarageCar
+import com.example.myapplication.abcp.GarageFavorite
 import com.example.myapplication.ui.EmptyState
+import com.example.myapplication.ui.FaGlyph
+import com.example.myapplication.ui.FaIcons
 import com.example.myapplication.ui.OnResume
 import com.example.myapplication.ui.RefreshableContent
 import com.example.myapplication.ui.theme.AccentColors
 import com.example.myapplication.ui.theme.AvtodrugTheme
+import com.example.myapplication.ui.userMessage
+import kotlinx.coroutines.launch
 
 class GarageActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +60,7 @@ fun GarageScreen() {
     var cars by remember { mutableStateOf(GarageCache.peek(ctx)) }
     var reload by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    var favorite by remember { mutableStateOf(com.example.myapplication.abcp.GarageFavorite.get(ctx)) }
+    var favorite by remember { mutableStateOf(GarageFavorite.get(ctx)) }
     var toDelete by remember { mutableStateOf<GarageCar?>(null) }
 
     LaunchedEffect(reload) {
@@ -69,12 +84,16 @@ fun GarageScreen() {
             scope.launch {
                 try {
                     com.example.myapplication.abcp.AbcpShop(SessionManager(ctx)).deleteFromGarage(car.id)
-                    if (favorite == car.vin) { favorite = null; com.example.myapplication.abcp.GarageFavorite.set(ctx, null) }
+                    if (favorite == car.key) { favorite = null; GarageFavorite.set(ctx, null) }
                     GarageCache.invalidate(ctx)
                     reload++
                 } catch (e: Exception) {
                     com.example.myapplication.Analytics.error("Гараж → удалить", e)
-                    android.widget.Toast.makeText(ctx, e.message ?: AppConfig.text("garage.delete_error", "Не удалось удалить"), android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(
+                        ctx,
+                        userMessage(e, AppConfig.text("garage.delete_error", "Не удалось удалить")),
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
                 }
             }
         }
@@ -126,43 +145,144 @@ fun GarageScreen() {
                     }
                 }
                 item { com.example.myapplication.OneTimeHint("garage_star", AppConfig.text("garage.star_hint", "Нажмите ☆ у машины — она появится на главной как «Моя машина». Запчасти для неё — в одно касание.")) }
-                items(list.sortedByDescending { it.vin == favorite }) { car ->
-                    val isFav = car.vin == favorite
-                    ElevatedCard(Modifier.fillMaxWidth().clickable { openCar(ctx, car) }) {
-                        Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                                Text(car.title, style = MaterialTheme.typography.titleMedium)
-                                Spacer(Modifier.height(4.dp))
-                                Text(car.vin, style = MaterialTheme.typography.bodySmall)
-                                if (isFav) Text(AppConfig.text("garage.favorite_hint", "На главной — «Моя машина»"), style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(AppConfig.text("garage.pick", "Подобрать запчасти →"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            }
-                            // ★ — избранная: её показывает главная
-                            IconButton(onClick = {
-                                favorite = if (isFav) null else car.vin
-                                com.example.myapplication.abcp.GarageFavorite.set(ctx, favorite)
-                            }) {
-                                Text(if (isFav) "★" else "☆", style = MaterialTheme.typography.headlineSmall,
-                                    color = if (isFav) AccentColors.star else MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (car.id.isNotBlank()) IconButton(onClick = { toDelete = car }) {
-                                Icon(Icons.Default.Delete, AppConfig.text("garage.delete", "Удалить из гаража"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
+                items(list.sortedByDescending { it.key == favorite }) { car ->
+                    GarageCarCard(
+                        car = car,
+                        favorite = car.key == favorite,
+                        onToggleFavorite = {
+                            favorite = if (favorite == car.key) null else car.key
+                            GarageFavorite.set(ctx, favorite)
+                        },
+                        onDelete = { toDelete = car }
+                    )
                 }
             }
         }
     }
 }
 
+/** Карточка машины в гараже: все поля ABCP, копирование VIN/кузова/госномера, ★ и удаление в правом верхнем углу. */
+@Composable
+private fun GarageCarCard(
+    car: GarageCar,
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val title = car.title.ifBlank { AppConfig.text("garage.untitled", "Машина из гаража") }
+    // Доп. данные из карточки ABCP: не дублируем то, что уже есть в названии (год, марка, модель)
+    val extra = buildList {
+        if (car.brand.isNotBlank() && !title.contains(car.brand, ignoreCase = true)) add(car.brand)
+        if (car.model.isNotBlank() && !title.contains(car.model, ignoreCase = true)) add(car.model)
+        if (car.modification.isNotBlank() && !title.contains(car.modification, ignoreCase = true)) add(car.modification)
+        if (car.year.isNotBlank() && !title.contains(car.year, ignoreCase = true)) add(AppConfig.text("garage.year", "{0} г.", car.year))
+        if (car.mileage.isNotBlank()) add(AppConfig.text("garage.mileage", "Пробег: {0} км", car.mileage))
+    }
+    // Вся карточка — переход к подбору, если есть VIN/кузов/госномер; машину без них показываем без ложной кнопки
+    val openModifier = if (car.canPick) Modifier.clickable(
+        onClickLabel = AppConfig.text("garage.pick_open", "Подобрать запчасти по этой машине"),
+        role = Role.Button
+    ) { openCar(ctx, car) } else Modifier
+    ElevatedCard(Modifier.fillMaxWidth().then(openModifier)) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (car.vin.isNotBlank()) IdentifierRow(AppConfig.text("garage.field.vin", "VIN"), car.vin)
+                if (car.frame.isNotBlank()) IdentifierRow(AppConfig.text("garage.field.frame", "Кузов"), car.frame)
+                if (car.plate.isNotBlank()) IdentifierRow(AppConfig.text("garage.field.plate", "Госномер"), car.plate)
+                if (extra.isNotEmpty()) Text(
+                    extra.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (car.comment.isNotBlank()) Text(
+                    car.comment,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (favorite) Text(
+                    AppConfig.text("garage.favorite_hint", "На главной — «Моя машина»"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (car.canPick) Text(
+                    AppConfig.text("garage.pick", "Подобрать запчасти →"),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                ) else Text(
+                    AppConfig.text("garage.no_id_hint", "Нет VIN, кузова или госномера — подобрать запчасти по этой машине пока нельзя."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            // ★ и «Удалить» — в правом верхнем углу, с зазором ≥ 8 dp между целями (случайное удаление мимо ★)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (car.canPick) {
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape)
+                            .toggleable(value = favorite, role = Role.Switch, onValueChange = { onToggleFavorite() })
+                            .semantics {
+                                contentDescription = AppConfig.text("garage.favorite", "Моя машина на главной")
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (favorite) "★" else "☆",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = if (favorite) AccentColors.star else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
+                    }
+                }
+                if (car.id.isNotBlank()) IconButton(onClick = onDelete) {
+                    Icon(
+                        Icons.Default.Delete,
+                        AppConfig.text("garage.delete", "Удалить из гаража"),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Номер машины с подписью и кнопкой копирования 48 dp; TalkBack слышит, что именно копирует. */
+@Composable
+private fun IdentifierRow(label: String, value: String) {
+    val ctx = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyMedium)
+        }
+        IconButton(onClick = { copyToClipboard(ctx, label, value) }) {
+            FaGlyph(
+                FaIcons.Copy,
+                AppConfig.text("garage.copy", "Скопировать {0}: {1}", label, value),
+                size = 20.sp,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+/** В буфер и короткое подтверждение «Скопировано». */
+private fun copyToClipboard(ctx: Context, label: String, value: String) {
+    ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, value))
+    android.widget.Toast.makeText(ctx, AppConfig.text("common.copied", "Скопировано"), android.widget.Toast.LENGTH_SHORT).show()
+}
+
 @Composable
 private fun DeleteCarDialog(car: GarageCar, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val lines = (listOf(car.title) + car.identifiers).filter { it.isNotBlank() }.distinct()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(AppConfig.text("garage.delete_title", "Удалить из гаража?")) },
-        text = { Text("${car.title}\n${car.vin}") },
+        text = { Text(lines.joinToString("\n")) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(AppConfig.text("common.delete", "Удалить")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(AppConfig.text("common.cancel", "Отмена")) } }
     )
@@ -172,5 +292,6 @@ private fun DeleteCarDialog(car: GarageCar, onDismiss: () -> Unit, onConfirm: ()
 suspend fun loadGarage(ctx: Context): List<GarageCar> = GarageCache.load(ctx)
 
 fun openCar(ctx: Context, car: GarageCar) {
-    ctx.startActivity(Intent(ctx, VinSearchActivity::class.java).putExtra("prefillVin", car.vin))
+    val q = car.query
+    if (q.isNotBlank()) ctx.startActivity(Intent(ctx, VinSearchActivity::class.java).putExtra("prefillVin", q))
 }

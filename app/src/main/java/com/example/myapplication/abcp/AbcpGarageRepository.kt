@@ -12,11 +12,34 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 data class GarageCar(
-    val vin: String,
+    /** VIN, если есть (17 знаков); может быть пустым — тогда машина опознаётся кузовом или госномером */
+    val vin: String = "",
     val title: String = vin,
-    /** id машины в гараже ABCP — для удаления */
-    val id: String = ""
-)
+    /** id машины в гараже ABCP — для удаления и запасной ключ */
+    val id: String = "",
+    /** Номер кузова/рамы (японские авто) */
+    val frame: String = "",
+    /** Госномер */
+    val plate: String = "",
+    val year: String = "",
+    val brand: String = "",
+    val model: String = "",
+    val modification: String = "",
+    val mileage: String = "",
+    val comment: String = ""
+) {
+    /** Чем машина опознаётся в списке, избранном и «Моей машине»: VIN → кузов → госномер → запись ABCP */
+    val key: String get() = vin.ifBlank { frame }.ifBlank { plate }.ifBlank { id }
+
+    /** Непустые VIN / кузов / госномер — для копирования и проверки «уже в гараже» */
+    val identifiers: List<String> get() = listOf(vin, frame, plate).filter { it.isNotBlank() }
+
+    /** Есть ли что отправить в подбор по машине (Laximo) */
+    val canPick: Boolean get() = identifiers.isNotEmpty()
+
+    /** Строка для подбора по машине: VIN → кузов → госномер */
+    val query: String get() = identifiers.firstOrNull().orEmpty()
+}
 
 /** Избранная машина — только на телефоне (в ABCP такого признака нет); её показывает «Моя машина» на главной. */
 object GarageFavorite {
@@ -26,7 +49,7 @@ object GarageFavorite {
     /** Избранная первой, остальные как были */
     fun sorted(ctx: android.content.Context, cars: List<GarageCar>): List<GarageCar> {
         val fav = get(ctx)
-        return cars.sortedByDescending { it.vin == fav }
+        return cars.sortedByDescending { it.key == fav }
     }
 }
 
@@ -70,27 +93,40 @@ internal fun parseGarage(body: String): List<GarageCar> {
     }
 
     return arr.mapNotNull { el ->
-        val o = el.asJsonObject
+        val o = el.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
 
-        // Пустое поле пропускаем: у машины, сохранённой по кузову или госномеру, "vin": ""
-        val vin = listOf("vin", "VIN", "frame", "body", "chassis", "vehicleRegPlate")
-            .firstNotNullOfOrNull { key ->
-                o.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }
-            }
-            ?.trim()
-            .orEmpty()
+        // Ключи ABCP бывают в разном регистре (vin/VIN, year/Year) — ищем без учёта регистра.
+        // Пустые и "null" пропускаем: у машины, сохранённой по кузову или госномеру, "vin": ""
+        val fields = o.entrySet().associate { it.key.lowercase() to it.value }
+        fun text(vararg keys: String): String = keys.firstNotNullOfOrNull { k ->
+            fields[k]?.takeIf { it.isJsonPrimitive }?.asString?.trim()
+                ?.takeIf { it.isNotEmpty() && !it.equals("null", true) }
+        }.orEmpty()
 
-        if (vin.isBlank()) return@mapNotNull null
+        val vin = text("vin")
+        val frame = text("frame", "body", "chassis")
+        val plate = text("vehicleregplate", "regplate", "plate")
+        val id = text("id")
+        val brand = text("brand", "mark", "make", "vendor", "manufacturer")
+        val model = text("model")
+        val year = text("year", "issueyear", "productionyear")
+        val modification = text("modification", "modificationname", "mod")
+        val mileage = text("mileage", "run", "odometer")
+        val comment = text("comment", "note", "description")
+        val name = text("name", "title", "car")
+        val title = name.ifBlank {
+            listOf(brand, model, modification, year).filter { it.isNotBlank() }.joinToString(" ")
+        }.ifBlank { vin.ifBlank { frame }.ifBlank { plate } }
 
-        val title = listOf("name", "title", "model", "car", "comment")
-            .firstNotNullOfOrNull { key ->
-                o.get(key)?.takeIf { it.isJsonPrimitive }?.asString
-            }
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-            ?: vin
+        // Машину без VIN/кузова/госномера (добавлена на сайте по марке/модели/году) не теряем:
+        // пропускаем только совсем пустую запись — без id, названия и идентификаторов
+        if (id.isBlank() && title.isBlank()) return@mapNotNull null
 
-        GarageCar(vin = vin, title = title, id = o.get("id")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty())
+        GarageCar(
+            vin = vin, title = title, id = id, frame = frame, plate = plate,
+            year = year, brand = brand, model = model, modification = modification,
+            mileage = mileage, comment = comment
+        )
     }
 }
 

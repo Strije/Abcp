@@ -30,7 +30,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `home.balance`, `home.debt`, `home.credit_limit`, `home.no_debt` | баланс и долг на главной |
 | `home.stores.title` | заголовок «Наши магазины» |
 | `home.notice_open` | озвучка ссылки в объявлении на главной |
-| `news.title`, `news.on_site` | блок новостей и кнопка «На сайте» |
+| `news.title`, `news.on_site`, `news.open`, `news.item_default` | блок новостей, кнопка «На сайте» и озвучка карточки в TalkBack (заголовок новости или «Новость или акция») |
 | `onboarding.1…4.title`, `onboarding.1…4.text` | приветствие |
 | `onboarding.skip`, `onboarding.next`, `onboarding.start`, `onboarding.start_no_push` | кнопки приветствия |
 | `checkout.title`, `checkout.comment`, `checkout.submit`, `checkout.sending` | оформление заказа |
@@ -51,7 +51,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `offers.loading`, `offers.load_error`, `offers.own_section`, `offers.analogs_section`, `offers.own_empty_term`, `offers.own_empty_warranty`, `offers.own_empty`, `offers.new_search_text`, `offers.frequent_warning`, `offers.added`, `offers.go_to_cart`, `offers.add_error`, `offers.not_added_title`, `offers.check_cart_title`, `offers.cart_unknown`, `offers.guest_prices` | подписи и сообщения выдачи |
 | `orders.*` | заказы: вкладки, «Сумма», «Долг», «Оплатить», `orders.pull_hint`, `orders.pay_error` |
 | `order.*` | карточка заказа: «Отменить позицию», «Купить ещё», «Повторить заказ», `order.status_details_action`, `order.repeat_limited` (остаток при повторе) |
-| `garage.*` | гараж: «Найти авто», «Подобрать запчасти», `garage.load_error`, `garage.stale_list`, `garage.delete` |
+| `garage.*` | гараж: `garage.title`, «Найти авто», «Подобрать запчасти» (`garage.pick`, `garage.pick_open`), `garage.loading`, `garage.empty_title`, `garage.empty_hint`, `garage.load_error`, `garage.delete_error`, `garage.stale_list`, `garage.delete`, `garage.delete_title`, `garage.favorite`, `garage.favorite_hint`, `garage.star_hint`, `garage.untitled`, `garage.copy`, `garage.field.vin` / `.frame` / `.plate`, `garage.year`, `garage.mileage`, `garage.no_id_hint` |
 | `login.*`, `account.*` | вход (`login.enter_credentials`, `login.server_error`, `login.logo`), регистрация, восстановление пароля, `account.email_bad`, `account.name_required`, `account.mobile_required`, `account.password_prefix`, `account.register_*`, `account.restore_*`, `account.pw.*`, `account.policy`, `account.policy_open`, `account.new_password`, `account.save_password`, `account.get_code` |
 | `order.stage.*`, `order.status.*`, `order.warn.*`, `order.expected.*` | этапы, подсказки статусов и предупреждения заказа; `order.not_found`, `order.load_error`, `order.stage_line`, `order.ready_partial`, `order.positions_word`, `order.step_created`, `order.history_*` |
 | `error.*` | подсказки ошибок ABCP (`error.basket_changed`, `error.credit_limit`, `error.stop_list`, `error.min_sum*`, `error.multiplicity*`, `error.not_available*`, `error.empty_basket`, `error.service_down`, `error.common`, `error.abcp_*`) и сети (`error.offline`, `error.timeout`, `error.connection_lost`, `error.net_*`) |

@@ -54,10 +54,10 @@ class VinSearchActivity : ComponentActivity() {
                 val guest = remember { !SessionManager(ctx).isLoggedIn() }
                 val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
                 // Что уже в гараже — чтобы не предлагать «В мой гараж» повторно
-                var garageKeys by remember { mutableStateOf(com.example.myapplication.abcp.GarageCache.peek(ctx).orEmpty().map { com.example.myapplication.abcp.garageKey(it.vin) }.toSet()) }
+                var garageKeys by remember { mutableStateOf(garageKeySet(com.example.myapplication.abcp.GarageCache.peek(ctx))) }
                 LaunchedEffect(Unit) {
                     if (!guest) runCatching { loadGarage(ctx) }.getOrNull()?.let { list ->
-                        garageKeys = list.map { com.example.myapplication.abcp.garageKey(it.vin) }.toSet()
+                        garageKeys = garageKeySet(list)
                     }
                 }
 
@@ -424,6 +424,10 @@ class VinSearchActivity : ComponentActivity() {
     }
 }
 
+
+/** Ключи машин из гаража для «уже в гараже»: все их непустые VIN / кузова / госномера. */
+private fun garageKeySet(cars: List<com.example.myapplication.abcp.GarageCar>?): Set<String> =
+    cars.orEmpty().flatMap { it.identifiers }.map { com.example.myapplication.abcp.garageKey(it) }.toSet()
 
 /** Текст с фото через ML Kit (модель встроена в приложение — работает без интернета и Google-сервисов). */
 suspend fun recognizeText(ctx: android.content.Context, uri: android.net.Uri): String {

@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -264,7 +265,10 @@ fun UnitSchemeWithMap(
                         .offset { IntOffset(l.roundToInt(), t.roundToInt()) }
                         .size(width = with(density) { wPx.toDp() }, height = with(density) { hPx.toDp() })
                         .background(if (isSelected) Color(0x33F08A24) else Color.Transparent)
+                        // Зоны на схеме — для пальца; TalkBack не должен проходить по десяткам безымянных зон:
+                        // те же номера есть в доступных чипах «Номера на схеме» под схемой
                         .clickableNoRipple { onSelectCode(code) }
+                        .clearAndSetSemantics {}
                 )
             }
 
