@@ -16,10 +16,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,8 +30,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import com.example.myapplication.abcp.CartScreen
 import com.example.myapplication.abcp.CartState
@@ -54,14 +54,19 @@ import com.example.myapplication.server.AppUpdate
 import com.example.myapplication.server.Release
 import com.example.myapplication.server.UpdateDialog
 import com.example.myapplication.ui.CityPickerDialog
+import com.example.myapplication.ui.FaGlyph
+import com.example.myapplication.ui.FaIcons
 import kotlinx.coroutines.launch
 import com.example.myapplication.ui.theme.AvtodrugTheme
 import com.google.gson.Gson
 
 /** Подписи вкладок — ключи AppConfig.text: меняются с сервера без выпуска версии. */
+/**
+ * Четыре вкладки нижнего меню: Главная, Гараж, Заказы, Корзина. Поиск живёт в шапках (🔍) и полем-триггером
+ * на главной — отдельная вкладка дублировала его. Подписи — ключи AppConfig.text: меняются с сервера без выпуска.
+ */
 private enum class HomeTab(val titleKey: String, val titleDefault: String, val icon: ImageVector) {
     Home("tab.home", "Главная", Icons.Default.Home),
-    Search("tab.search", "Поиск", Icons.Default.Search),
     Garage("tab.garage", "Гараж", Icons.Default.Build),
     Orders("tab.orders", "Заказы", Icons.Default.List),
     Cart("tab.cart", "Корзина", Icons.Default.ShoppingCart)
@@ -137,9 +142,12 @@ class MainShellActivity : ComponentActivity() {
                     // Вход прошёл — проверяем, включены ли клиенту права на поиск/корзину/заказы
                     ApiAccess.check(this@MainShellActivity)
                 }
-                var tab by rememberSaveable { mutableStateOf(HomeTab.Home) }
+                // Имя вкладки строкой: если после обновления сохранённая вкладка исчезла — откроется «Главная», а не упадёт
+                var tabName by rememberSaveable { mutableStateOf(HomeTab.Home.name) }
+                val tab = HomeTab.entries.firstOrNull { it.name == tabName } ?: HomeTab.Home
+                val selectTab: (HomeTab) -> Unit = { tabName = it.name }
                 // «Назад» с любой вкладки — сначала на Главную, а не сразу из приложения
-                BackHandler(enabled = tab != HomeTab.Home) { tab = HomeTab.Home }
+                BackHandler(enabled = tab != HomeTab.Home) { tabName = HomeTab.Home.name }
                 LaunchedEffect(tab) { Analytics.screen("Главная/" + tab.name) }
                 LaunchedEffect(user?.id) { if (!guest) Analytics.client(user?.id) }
                 // Каждая вкладка помнит своё (введённый номер, прокрутку) при переключении
@@ -164,7 +172,7 @@ class MainShellActivity : ComponentActivity() {
                                     val title = AppConfig.text(t.titleKey, t.titleDefault)
                                     NavigationBarItem(
                                         selected = tab == t,
-                                        onClick = { if (t == HomeTab.Cart) visits++; tab = t },
+                                        onClick = { if (t == HomeTab.Cart) visits++; selectTab(t) },
                                         icon = {
                                             if (t == HomeTab.Cart && CartState.count > 0) {
                                                 BadgedBox(badge = { Badge { Text(CartState.count.toString()) } }) {
@@ -193,7 +201,7 @@ class MainShellActivity : ComponentActivity() {
                                 onLogin = toLogin,
                                 userName = user?.name,
                                 unread = unread,
-                                onOpenTab = { tab = it },
+                                onOpenTab = selectTab,
                                 onLogout = { logout() },
                                 user = user,
                                 onCheckUpdate = {
@@ -206,7 +214,6 @@ class MainShellActivity : ComponentActivity() {
                                     }
                                 }
                             )
-                            HomeTab.Search -> SearchScreen()
                             HomeTab.Garage -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Garage.titleKey, HomeTab.Garage.titleDefault), toLogin) else GarageScreen()
                             HomeTab.Orders -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Orders.titleKey, HomeTab.Orders.titleDefault), toLogin) else OrdersScreen()
                             HomeTab.Cart -> if (guest) LoginPrompt(AppConfig.text(HomeTab.Cart.titleKey, HomeTab.Cart.titleDefault), toLogin) else CartScreen(visits)
@@ -270,7 +277,6 @@ private fun HomeScreen(
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var query by rememberSaveable { mutableStateOf("") }
     var showProfile by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
     val server = remember { AppServer(ctx) }
@@ -315,54 +321,71 @@ private fun HomeScreen(
         if (AppConfig.flag("vpn_warning")) VpnWarningCard()
         if (!guest) ApiAccessCard()
 
-        // Одно поле на всё: артикул, VIN, номер кузова или госномер
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text(AppConfig.text("home.search_hint", "Артикул, VIN или госномер")) },
-            leadingIcon = { Icon(Icons.Default.Search, null) },
-            singleLine = true,
+        // Выбор города включён (city_choice) — текущий город виден сразу под приветствием: от него зависят
+        // магазины, график и офисы самовывоза. Блок магазинов с «Сменить город» остаётся внизу
+        if (CityChoice.active) {
+            OutlinedButton(
+                onClick = { cityPicker = true },
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Icon(Icons.Default.Place, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    AppConfig.text("home.city", "Город: {0}", StoreInfo.city),
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Icon(Icons.Default.ArrowDropDown, null)
+            }
+        }
+
+        // Поле-триггер единого поиска: нажатие открывает экран поиска (артикул, VIN, кузов, госномер,
+        // «Вы искали» и фото упаковки) с клавиатурой — вся логика поиска в одном месте
+        Surface(
+            onClick = {
+                ctx.startActivity(
+                    Intent(ctx, SearchActivity::class.java).putExtra(SearchActivity.EXTRA_FOCUS, true)
+                )
+            },
             shape = MaterialTheme.shapes.large,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { smartSearch(ctx, query) }),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth()
-        )
+        ) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Search, null)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    AppConfig.text("home.search_hint", "Артикул, VIN или госномер"),
+                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
+        }
 
         // Объявление магазина из настроек сервера («31 декабря работаем до 15:00»)
         val noticeText = AppConfig.noticeText
         if (noticeText.isNotBlank()) NoticeCard(noticeText, AppConfig.noticeLink)
 
-        // Быстрые действия — сразу под поиском: подбор по авто, менеджер, заказы, корзина
-        // Высота ряда — по самой высокой плитке: при жёсткой высоте у «Спросить менеджера» (заголовок в две строки)
-        // обрезалась подпись, а при крупном шрифте — и заголовок (телефон 13.11)
-        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(
+        // Быстрые действия — сразу под поиском: подбор по авто и чат с менеджером. Две полноширинные строки
+        // вместо сетки 2×2: плитки «Мои заказы»/«Корзина» дублировали нижнее меню и резали текст при 130–150%
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ActionRow(
                 AppConfig.text("home.tile.vin.title", "Подбор по авто"),
                 AppConfig.text("home.tile.vin.sub", "VIN · кузов · госномер"),
-                Icons.Default.Search, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+                FaIcons.Car
             ) {
                 ctx.startActivity(Intent(ctx, VinSearchActivity::class.java))
             }
-            Tile(
+            ActionRow(
                 AppConfig.text("home.tile.chat.title", "Спросить менеджера"),
                 AppConfig.text("home.tile.chat.sub", "Подберём по VIN или фото"),
-                Icons.Default.Send, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
+                FaIcons.Comment
             ) {
                 ctx.startActivity(Intent(ctx, ChatActivity::class.java))
             }
-        }
-        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile(
-                AppConfig.text("home.tile.orders.title", "Мои заказы"),
-                AppConfig.text("home.tile.orders.sub", "Статусы и долг"),
-                Icons.Default.List, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
-            ) { onOpenTab(HomeTab.Orders) }
-            Tile(
-                AppConfig.text("home.tile.cart.title", "Корзина"),
-                if (CartState.count > 0) AppConfig.text("home.cart_count", "{0} поз.", CartState.count)
-                else AppConfig.text("home.cart_empty", "Пусто"),
-                Icons.Default.ShoppingCart, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp)
-            ) { onOpenTab(HomeTab.Cart) }
         }
 
         // Машина из гаража — подбор в одно касание, без ввода VIN
@@ -567,6 +590,30 @@ private fun TopupSheet(suggested: Double, onDismiss: () -> Unit, onPay: (Double)
     }
 }
 
+/** Строка-действие на главной: иконка, заголовок, подпись и «›» — нажимается целиком, высота ≥ 64dp. */
+@Composable
+private fun ActionRow(title: String, subtitle: String, glyph: String, onClick: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().clickable(onClick = onClick, role = Role.Button),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = MaterialTheme.shapes.large
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FaGlyph(glyph, null, size = 22.sp, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 private fun Tile(
     title: String,
@@ -617,16 +664,10 @@ private fun StoreCard(s: Store) {
     }
 }
 
-/** Что ввёл человек: госномер/VIN/кузов → подбор авто, иначе → поиск по артикулу. */
-fun smartSearch(ctx: Context, input: String) {
+/** Похоже на авто (госномер, VIN или номер кузова), а не на номер детали → подбор по машине. */
+fun looksLikeVehicle(input: String): Boolean {
     val q = input.trim()
-    if (q.isBlank()) return
-    val isVehicle = normalizeRuPlate(q) != null || looksLikeVin(q) || looksLikeFrame(q)
-    if (isVehicle) {
-        ctx.startActivity(Intent(ctx, VinSearchActivity::class.java).putExtra("prefillVin", q))
-    } else {
-        ctx.startActivity(Intent(ctx, SearchActivity::class.java).putExtra(SearchActivity.EXTRA_NUMBER, q))
-    }
+    return q.isNotBlank() && (normalizeRuPlate(q) != null || looksLikeVin(q) || looksLikeFrame(q))
 }
 
 /** VIN: 17 символов, без I/O/Q, есть и буквы, и цифры. */

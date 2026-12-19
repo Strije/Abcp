@@ -28,6 +28,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.abcp.AbcpShop
@@ -35,7 +37,6 @@ import com.example.myapplication.abcp.BrandHit
 import com.example.myapplication.abcp.CartIconButton
 import com.example.myapplication.abcp.OffersActivity
 import com.example.myapplication.abcp.autoPickBrand
-import com.example.myapplication.laximo.normalizeRuPlate
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -48,18 +49,27 @@ class SearchActivity : ComponentActivity() {
 
         val prefillNumber = intent.getStringExtra(EXTRA_NUMBER).orEmpty()
         val preferredBrand = intent.getStringExtra(EXTRA_BRAND)
-        setContent { AvtodrugTheme { SearchScreen(prefillNumber, preferredBrand) } }
+        val focusOnStart = intent.getBooleanExtra(EXTRA_FOCUS, false)
+        setContent { AvtodrugTheme { SearchScreen(prefillNumber, preferredBrand, focusOnStart) } }
     }
 
     companion object {
         const val EXTRA_BRAND = "extra_brand"
         const val EXTRA_NUMBER = "extra_number"
+        /** Открыть с клавиатурой сразу (поле-триггер на главной, «🔍» в шапке). */
+        const val EXTRA_FOCUS = "extra_focus"
+
+        fun open(ctx: Context, focus: Boolean = false) {
+            ctx.startActivity(
+                Intent(ctx, SearchActivity::class.java).apply { if (focus) putExtra(EXTRA_FOCUS, true) }
+            )
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
+fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null, focusOnStart: Boolean = false) {
     val ctx = LocalContext.current
     val shop = remember { AbcpShop(SessionManager(ctx)) }
     val scope = rememberCoroutineScope()
@@ -133,9 +143,10 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
         keyboard?.hide()
         focus.clearFocus()
         scanError = null
-        // VIN или госномер в поле артикула — не ищем как номер детали, а открываем подбор по машине.
-        // То же условие, что в smartSearch (MainShellActivity.kt), но без номера кузова: он похож на артикул с дефисом
-        if (typed && (normalizeRuPlate(n) != null || looksLikeVin(n))) {
+        // Госномер, VIN или номер кузова — не ищем как номер детали, а открываем подбор по машине.
+        // Единое правило looksLikeVehicle (MainShellActivity.kt); если номер оказался артикулом,
+        // на экране подбора есть «Искать как артикул»
+        if (typed && looksLikeVehicle(n)) {
             ctx.startActivity(Intent(ctx, VinSearchActivity::class.java).putExtra("prefillVin", n))
             return
         }
@@ -186,6 +197,16 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
     var autoSearched by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (prefillNumber.isNotBlank() && !autoSearched) { autoSearched = true; search(typed = false) } }
 
+    // Открыли с главной («поле-триггер») или по 🔍: сразу курсор в поле и клавиатура — можно печатать
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (focusOnStart && prefillNumber.isBlank()) {
+            withFrameNanos { } // поле уже в дереве композиции
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
+
     // Подсказки при вводе (search/tips) отключены: на тарифе ABCP их 100 в сутки на весь магазин —
     // сгорели бы за полчаса. Вместо них — «Вы искали» и выбор бренда (search/brands, 150 тыс. в сутки).
 
@@ -193,7 +214,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
         topBar = {
             TopAppBar(
                 navigationIcon = { com.example.myapplication.ui.BackButton() },
-                title = { Text(AppConfig.text("search.title", "Поиск по артикулу")) },
+                title = { Text(AppConfig.text("search.title", "Поиск запчастей")) },
                 actions = { if (!shop.isGuest) CartIconButton() }
             )
         }
@@ -205,7 +226,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it; brands = null; error = null; scanError = null; stopPicking(); stopSearch() },
-                label = { Text(AppConfig.text("search.hint", "Артикул или OEM-номер")) },
+                label = { Text(AppConfig.text("search.hint", "Артикул, VIN, кузов или госномер")) },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 trailingIcon = {
@@ -224,7 +245,7 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null) {
                 },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { search() }),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
             )
 
             // Клавишу «Поиск» на клавиатуре находят не все (особенно после вставки номера из буфера)

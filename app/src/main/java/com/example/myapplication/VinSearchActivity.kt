@@ -298,7 +298,20 @@ class VinSearchActivity : ComponentActivity() {
 
                         if (!loading && error == null && searched) {
                             if (results.isEmpty()) {
-                                Text(AppConfig.text("vin.not_found", "Не нашли машину. Проверьте VIN или номер. Если не получается — напишите менеджеру, подберём вручную."))
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(AppConfig.text("vin.not_found", "Не нашли машину. Проверьте VIN или номер. Если не получается — напишите менеджеру, подберём вручную."))
+                                    // Введённое похоже и на номер кузова, и на артикул («SGL5-400683», «MB-12345»):
+                                    // не нашли машину — пробуем искать как деталь, чтобы не заводить в тупик
+                                    OutlinedButton(
+                                        onClick = {
+                                            startActivity(
+                                                Intent(ctx, SearchActivity::class.java)
+                                                    .putExtra(SearchActivity.EXTRA_NUMBER, searchedFor.ifBlank { vinText.trim() })
+                                            )
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) { Text(AppConfig.text("vin.try_article", "Искать как артикул")) }
+                                }
                             } else {
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize(),

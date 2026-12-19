@@ -198,7 +198,7 @@ fun OnResume(block: () -> Unit) {
 fun SearchAction() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.material3.IconButton(onClick = {
-        ctx.startActivity(android.content.Intent(ctx, com.example.myapplication.SearchActivity::class.java))
+        com.example.myapplication.SearchActivity.open(ctx, focus = true)
     }) { androidx.compose.material3.Icon(Icons.Default.Search, AppConfig.text("common.search_action", "Поиск запчастей")) }
 }
 

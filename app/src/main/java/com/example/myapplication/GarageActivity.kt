@@ -81,7 +81,13 @@ fun GarageScreen() {
     }
 
     Scaffold(
-        topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("garage.title", "Мой гараж")) }) },
+        topBar = {
+            TopAppBar(
+                navigationIcon = { com.example.myapplication.ui.BackButton() },
+                title = { Text(AppConfig.text("garage.title", "Мой гараж")) },
+                actions = { com.example.myapplication.ui.SearchAction() }
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { ctx.startActivity(Intent(ctx, VinSearchActivity::class.java)) },

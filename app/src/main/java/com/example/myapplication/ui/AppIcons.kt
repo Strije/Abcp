@@ -24,6 +24,7 @@ object FaIcons {
     const val Search = "\uf002"
     const val Camera = "\uf030"
     const val Car = "\uf1b9"
+    const val Comment = "\uf075"
     const val Bell = "\uf0f3"
     const val Shield = "\uf132"
     const val Trophy = "\uf091"

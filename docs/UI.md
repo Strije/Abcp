@@ -24,11 +24,10 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 
 | Ключ | Где |
 | --- | --- |
-| `tab.home`, `tab.search`, `tab.garage`, `tab.orders`, `tab.cart` | подписи нижнего меню |
-| `home.greeting`, `home.login`, `home.search_hint` | главная, шапка |
-| `home.tile.vin.*`, `home.tile.chat.*`, `home.tile.orders.*`, `home.tile.cart.title` | плитки главной |
+| `tab.home`, `tab.garage`, `tab.orders`, `tab.cart` | подписи нижнего меню (4 вкладки; `tab.search` больше не используется — поиск в шапках и полем-триггером на главной) |
+| `home.greeting`, `home.login`, `home.search_hint`, `home.city` | главная: приветствие, вход, поле-триггер поиска, чип города (`city_choice`) |
+| `home.tile.vin.*`, `home.tile.chat.*` | строки-действия главной («Подбор по авто», «Спросить менеджера»); `home.tile.orders.*`, `home.tile.cart.title`, `home.cart_count`, `home.cart_empty` — прежние плитки, убраны из главной |
 | `home.balance`, `home.debt`, `home.credit_limit`, `home.no_debt` | баланс и долг на главной |
-| `home.cart_count`, `home.cart_empty` | плитка корзины на главной |
 | `home.stores.title` | заголовок «Наши магазины» |
 | `home.notice_open` | озвучка ссылки в объявлении на главной |
 | `news.title`, `news.on_site` | блок новостей и кнопка «На сайте» |
@@ -70,7 +69,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `cart.loading`, `cart.empty_hint`, `orders.loading`, `orders.empty_hint`, `orders.empty_active_hint`, `orders.empty_done_hint` | загрузка и пустые состояния корзины и заказов |
 | `garage.loading`, `garage.empty_title`, `garage.empty_hint`, `order.loading`, `checkout.loading`, `common.find` | гараж, заказ, оформление |
 | `screen.loading`, `screen.load_error`, `screen.not_found`, `news.loading`, `chat.loading`, `chat.error`, `search.searching` | экраны с сервера, новости, чат, поиск |
-| `vin.loading`, `vin.enter`, `vin.photo_hint`, `vin.photo_empty`, `vin.photo_error`, `vin.no_camera`, `vin.no_gallery`, `vin.searching` | поиск по VIN и распознавание фото |
+| `vin.loading`, `vin.enter`, `vin.photo_hint`, `vin.photo_empty`, `vin.photo_error`, `vin.no_camera`, `vin.no_gallery`, `vin.searching`, `vin.try_article` | поиск по VIN, распознавание фото и переход «Искать как артикул», если номер не нашёлся как машина |
 | `warranty.*` | шторка гарантии: рейтинг (`warranty.rating_short`), условия, памятка, ссылки, `warranty.open` (озвучка плашки) |
 | `vpn.*` | карточка «Включён VPN» и подсказка в ошибках связи |
 | `battery.*` | карточка про экономию батареи после заказа |
