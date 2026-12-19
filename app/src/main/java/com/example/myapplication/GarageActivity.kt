@@ -196,7 +196,7 @@ private fun GarageCarCard(
             Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Column(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (car.vin.isNotBlank()) IdentifierRow(AppConfig.text("garage.field.vin", "VIN"), car.vin)
                 if (car.frame.isNotBlank()) IdentifierRow(AppConfig.text("garage.field.frame", "Кузов"), car.frame)
@@ -227,6 +227,7 @@ private fun GarageCarCard(
                 )
             }
             // ★ и «Удалить» — в правом верхнем углу, с зазором ≥ 8 dp между целями (случайное удаление мимо ★)
+            Spacer(Modifier.width(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (car.canPick) {
                     Box(
@@ -279,7 +280,8 @@ private fun IdentifierRow(label: String, value: String) {
 
 /** В буфер и короткое подтверждение «Скопировано». */
 private fun copyToClipboard(ctx: Context, label: String, value: String) {
-    ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, value))
+    val clipboard = ctx.getSystemService(ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, value))
     android.widget.Toast.makeText(ctx, AppConfig.text("common.copied", "Скопировано"), android.widget.Toast.LENGTH_SHORT).show()
 }
 

@@ -77,7 +77,7 @@ Text(AppConfig.text("home.search_hint", "Артикул, VIN или госном
 | `profile.*` | профиль: `profile.email`, `profile.version`, `profile.check_updates`, `profile.password_changed` |
 | `chat.*` | чат: поле ввода, счётчик символов, `chat.greeting`, `chat.send`, `chat.not_sent`, заголовок и подсказка MAX |
 | `update.*` | окно обновления, `update.check_failed`, `update.up_to_date`, `update.default_text` |
-| `common.*` | «Отмена», «Повторить», «Понятно», «Удалить», «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Отправляем…» (`common.sending`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, `common.app_name`, «Скопировано», `common.no_return`, `common.used`, `common.photo_open`, `common.prices_and_analogs` |
+| `common.*` | «Отмена» (`common.cancel`), «Повторить», «Понятно», «Удалить» (`common.delete`), «Закрыть», «Обновить» (`common.update`), «Проверяем…» (`common.checking`), «Отправляем…» (`common.sending`), «Найти» (`common.find`), «Очистить» (`common.clear`), «Назад» (`common.back`), `common.search_action`, `common.app_name`, «Скопировано» (`common.copied`, тост после копирования VIN / кузова / госномера в гараже), `common.no_return`, `common.used`, `common.photo_open`, `common.prices_and_analogs` |
 | `city.*` | выбор города (под флагом `city_choice`): `city.title`, `city.hint`, `city.confirm`, `city.change` |
 | `home.quick.*`, `profile.title`, `notifications.title`, `chat.call`, `chat.share_*`, `chat.greeting`, `chat.send`, `chat.not_sent` | быстрые разделы главной, профиль, чат и передача данных в чат |
 | `screen.demo.*`, `warranty.rating_short`, `order.status_details_action` | демо-экран с сервера, озвучка рейтинга и статуса |
