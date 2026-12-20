@@ -35,7 +35,9 @@ data class PositionStatus(
     val title: String,
     val status: String,
     /** «Бренд номер» — так позицию называет сервер в push; по нему push и своя проверка узнают одно изменение */
-    val code: String = title
+    val code: String = title,
+    /** Цвет статуса из ABCP (#RRGGBB), если сервер прислал его в push; пусто — нейтральная точка в ленте */
+    val color: String = ""
 )
 
 /** Позиции всех заказов из ответа orders?format=p (items и positions — массив или объект). */
@@ -137,7 +139,9 @@ data class FeedItem(
     val status: String = "",
     val kind: String = FEED_ORDER,
     val body: String = "",
-    val link: String = ""
+    val link: String = "",
+    /** Цвет статуса из ABCP для точки в ленте; пусто — цвет темы */
+    val statusColor: String = ""
 )
 
 /**
@@ -166,7 +170,7 @@ internal fun parseFeed(json: String?): List<FeedItem> {
                 else -> FEED_PROMO
             }
             if (title.isBlank() && body.isBlank() && order.isBlank()) return@mapNotNull null
-            FeedItem(time, order, title, status, kind, body, str("link"))
+            FeedItem(time, order, title, status, kind, body, str("link"), str("statusColor").ifBlank { str("color") })
         }
     }.getOrDefault(emptyList())
 }
@@ -368,7 +372,9 @@ object OrderStatusWatch {
 
     internal fun addToFeed(ctx: Context, order: String, changed: List<PositionStatus>) {
         val now = System.currentTimeMillis()
-        addFeed(ctx, changed.map { FeedItem(now, order, it.title, it.status) })
+        addFeed(ctx, changed.map {
+            FeedItem(time = now, order = order, title = it.title, status = it.status, statusColor = it.color)
+        })
     }
 
     /** Ответ менеджера (push type=chat). Текст режем — SharedPreferences не резиновые. */

@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.ui.FaGlyph
 import com.example.myapplication.ui.FaIcons
@@ -205,13 +206,17 @@ class VinSearchActivity : ComponentActivity() {
                 Scaffold(
                     topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("vin.title", "Поиск автомобиля")) }) }
                 ) { padding ->
-                    Column(
+                    // Один LazyColumn: при крупном шрифте и открытой клавиатуре шапка прокручивается вместе со списком
+                    LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(padding)
-                            .padding(12.dp),
+                            .imePadding(),
+                        contentPadding = PaddingValues(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = vinText,
                             onValueChange = {
@@ -278,7 +283,7 @@ class VinSearchActivity : ComponentActivity() {
                         if (loading || results.isEmpty()) Button(
                             onClick = { onSearchClick() },
                             enabled = !loading,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Text(if (loading) AppConfig.text("vin.searching", "Поиск…") else AppConfig.text("common.find", "Найти"))
                         }
@@ -296,42 +301,44 @@ class VinSearchActivity : ComponentActivity() {
                             }
                         }
 
-                        if (!loading && error == null && searched) {
-                            if (results.isEmpty()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(AppConfig.text("vin.not_found", "Не нашли машину. Проверьте VIN или номер. Если не получается — напишите менеджеру, подберём вручную."))
-                                    // Введённое похоже и на номер кузова, и на артикул («SGL5-400683», «MB-12345»):
-                                    // не нашли машину — пробуем искать как деталь, чтобы не заводить в тупик
-                                    OutlinedButton(
-                                        onClick = {
-                                            startActivity(
-                                                Intent(ctx, SearchActivity::class.java)
-                                                    .putExtra(SearchActivity.EXTRA_NUMBER, searchedFor.ifBlank { vinText.trim() })
-                                            )
-                                        },
-                                        modifier = Modifier.heightIn(min = 48.dp)
-                                    ) { Text(AppConfig.text("vin.try_article", "Искать как артикул")) }
+                                if (!loading && error == null && searched && results.isEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(AppConfig.text("vin.not_found", "Не нашли машину. Проверьте VIN или номер. Если не получается — напишите менеджеру, подберём вручную."))
+                                        // Введённое похоже и на номер кузова, и на артикул («SGL5-400683», «MB-12345»):
+                                        // не нашли машину — пробуем искать как деталь, чтобы не заводить в тупик
+                                        OutlinedButton(
+                                            onClick = {
+                                                startActivity(
+                                                    Intent(ctx, SearchActivity::class.java)
+                                                        .putExtra(SearchActivity.EXTRA_NUMBER, searchedFor.ifBlank { vinText.trim() })
+                                                )
+                                            },
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        ) { Text(AppConfig.text("vin.try_article", "Искать как артикул")) }
+                                    }
                                 }
-                            } else {
-                                LazyColumn(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    items(results) { r ->
-                                        ElevatedCard(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    // Сразу открываем Быстрый подбор (QuickGroupsActivity)
-                                                    val i = Intent(ctx, QuickGroupsActivity::class.java)
-                                                    i.putExtra("catalog", r.catalog)
-                                                    i.putExtra("vehicleId", r.vehicleId)
-                                                    i.putExtra("ssd", r.ssd)
-                                                    i.putExtra("brand", r.brand ?: "")
-                                                    i.putExtra("name", r.name ?: "")
-                                                    startActivity(i)
-                                                }
+                            }
+                        }
+                        if (!loading && error == null && searched && results.isNotEmpty()) {
+                            // Ключ по машине: состояние карточки («Все характеристики») не переезжает на другую после нового поиска
+                            items(results, key = { "${it.catalog}|${it.vehicleId}|${it.ssd}" }) { r ->
+                                ElevatedCard(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(
+                                            onClickLabel = AppConfig.text("vin.open_pick", "Подобрать запчасти"),
+                                            role = Role.Button
                                         ) {
+                                            // Сразу открываем Быстрый подбор (QuickGroupsActivity)
+                                            val i = Intent(ctx, QuickGroupsActivity::class.java)
+                                            i.putExtra("catalog", r.catalog)
+                                            i.putExtra("vehicleId", r.vehicleId)
+                                            i.putExtra("ssd", r.ssd)
+                                            i.putExtra("brand", r.brand ?: "")
+                                            i.putExtra("name", r.name ?: "")
+                                            startActivity(i)
+                                        }
+                                ) {
                                             Column(Modifier.padding(12.dp)) {
                                                 Text(
                                                     text = "${r.brand ?: ""} ${r.name ?: ""}".trim().ifBlank { r.catalog },
@@ -409,14 +416,12 @@ class VinSearchActivity : ComponentActivity() {
                                                                 .putExtra("brand", r.brand ?: "").putExtra("name", r.name ?: "")
                                                         )
                                                     },
-                                                    modifier = Modifier.fillMaxWidth()
+                                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                                 ) { Text(AppConfig.text("vin.pick", "Подобрать запчасти →")) }
                                             }
                                         }
                                     }
-                                }
                             }
-                        }
                     }
                 }
             }

@@ -9,7 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.abcp.AbcpShop
@@ -335,10 +336,16 @@ private fun HitList(
             state = state,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(hits) { h ->
-            ElevatedCard(Modifier.fillMaxWidth().clickable { onClick(h) }) {
+            // Ключ с индексом: бренд+номер уникальны, но подстраховка от повтора в ответе не даёт LazyColumn упасть
+            itemsIndexed(hits, key = { i, h -> "${h.brand}|${h.number}|$i" }) { _, h ->
+            ElevatedCard(
+                Modifier.fillMaxWidth().clickable(
+                    onClickLabel = AppConfig.text("search.open_offers", "Открыть цены и аналоги"),
+                    role = Role.Button
+                ) { onClick(h) }
+            ) {
                 Column(Modifier.padding(12.dp)) {
                     // «в наличии» ABCP ставит почти всем брендам номера — не подпись, а шум (10.11). Вместо неё — у скольких
                     // поставщиков есть именно этот бренд и номер (известно для проверенных автовыбором)

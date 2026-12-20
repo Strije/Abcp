@@ -163,17 +163,36 @@ class OffersActivity : ComponentActivity() {
                     } finally {
                         loading = false
                     }
-                    // Картинки — потом, список уже на экране (articles/info доступен только API-админу, через сервер)
+                }
+
+                // Картинки — отдельным эффектом от загрузки списка: смена showAll/повтор не обрывают догрузку,
+                // а ошибка выдачи (offers не меняется) её не запускает. Запрошенные ключи помним, чтобы не зациклиться.
+                val photoAsked = remember { mutableSetOf<String>() }
+                LaunchedEffect(offers) {
+                    if (offers.isEmpty()) return@LaunchedEffect
+                    // Фото из предложения или /v1/images — в общий кэш для корзины и заказов
+                    PartImages.rememberOffers(offers)
+                    if (shop.isGuest) return@LaunchedEffect
+                    // articles/info доступен только API-админу, через сервер
                     val need = offers.filter { it.images.isEmpty() }.map { it.brand to it.number }.distinct()
-                    if (need.isNotEmpty() && !shop.isGuest) {
-                        val imgs = runCatching { server.images(need) }.getOrDefault(emptyMap())
+                        .filter { photoAsked.add("${it.first}|${it.second}") }
+                    if (need.isEmpty()) return@LaunchedEffect
+                    val imgs = try {
+                        server.images(need)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        // Отменили (сменили showAll, пока грузится новый список) — при повторе спросим ещё раз
+                        need.forEach { photoAsked.remove("${it.first}|${it.second}") }
+                        throw e
+                    } catch (e: Exception) {
+                        need.forEach { photoAsked.remove("${it.first}|${it.second}") }
+                        emptyMap()
+                    }
+                    if (imgs.isNotEmpty()) {
                         PartImages.putAll(imgs)
-                        if (imgs.isNotEmpty()) offers = offers.map { o ->
+                        offers = offers.map { o ->
                             if (o.images.isNotEmpty()) o else o.copy(images = imgs["${o.brand}|${o.number}"].orEmpty())
                         }
                     }
-                    // Фото из предложения или /v1/images — в общий кэш для корзины и заказов
-                    PartImages.rememberOffers(offers)
                 }
 
                 // Разбор на группы — в remember: в выдаче сотни строк, а экран перерисовывается часто
@@ -845,7 +864,10 @@ private fun AdvicesBlock(list: List<BrandHit>) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             list.forEach { h ->
                 OutlinedCard(
-                    Modifier.width(170.dp).clickable {
+                    Modifier.width(170.dp).clickable(
+                        onClickLabel = AppConfig.text("offers.advice_open", "Открыть товар"),
+                        role = Role.Button
+                    ) {
                         ctx.startActivity(
                             android.content.Intent(ctx, OffersActivity::class.java)
                                 .putExtra(OffersActivity.EXTRA_BRAND, h.brand)
@@ -994,7 +1016,9 @@ fun ImageViewer(urls: List<String>, onClose: () -> Unit) {
                     offset = if (scale == 1f) androidx.compose.ui.geometry.Offset.Zero else offset + pan
                 }
                 AsyncImage(
-                    model = urls[page], contentDescription = null, contentScale = ContentScale.Fit,
+                    model = urls[page],
+                    contentDescription = AppConfig.text("offers.photo_n", "Фото {0} из {1}", page + 1, urls.size),
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
                         .transformable(state, canPan = { scale > 1f })
                         .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y }

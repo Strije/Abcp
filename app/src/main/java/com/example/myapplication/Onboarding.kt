@@ -21,6 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -95,8 +97,13 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        // Точки — где мы
-        Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.Center) {
+        // Точки — где мы; TalkBack слышит «Слайд 2 из 4»
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics(mergeDescendants = true) {
+                contentDescription = AppConfig.text("onboarding.slide_of", "Слайд {0} из {1}", pager.currentPage + 1, slides.size)
+            },
+            horizontalArrangement = Arrangement.Center
+        ) {
             slides.indices.forEach { i ->
                 Box(
                     Modifier.padding(4.dp).size(if (i == pager.currentPage) 10.dp else 8.dp)
@@ -119,7 +126,8 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                     else -> finish()
                 }
             },
-            modifier = Modifier.fillMaxWidth().height(52.dp)
+            // heightIn, а не height: на 150% длинная подпись переносится на две строки и не обрезается
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
         ) { Text(if (last) AppConfig.text("onboarding.start", "Включить уведомления и начать") else AppConfig.text("onboarding.next", "Далее")) }
         if (last) TextButton(
             // Отказ запоминаем: главный экран не должен тут же спросить разрешение ещё раз

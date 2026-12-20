@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.AppConfig
 import com.example.myapplication.ChatActivity
+import com.example.myapplication.ui.EmptyState
 import com.example.myapplication.ui.theme.AvtodrugTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -58,18 +59,19 @@ class NotificationsActivity : ComponentActivity() {
                 }) { padding ->
                     Box(Modifier.padding(padding).fillMaxSize()) {
                         if (feed.isEmpty()) {
-                            Text(
+                            EmptyState(
                                 AppConfig.text(
                                     "notifications.empty",
                                     "Пока пусто. Здесь появятся статусы заказов, ответы менеджера и акции."
-                                ),
-                                Modifier.align(Alignment.Center).padding(24.dp)
+                                )
                             )
                         } else LazyColumn(
                             contentPadding = PaddingValues(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(feed) { f -> FeedCard(f, fmt) }
+                            items(feed, key = { "${it.time}|${it.kind}|${it.order}|${it.title}|${it.status}|${it.body}|${it.link}" }) { f ->
+                                FeedCard(f, fmt)
+                            }
                         }
                     }
                 }
@@ -130,7 +132,7 @@ private fun FeedCard(f: FeedItem, fmt: SimpleDateFormat) {
             // У статуса заказа заголовок — позиция, а тело пустое; у чата/акции тело — сам текст сообщения
             if (f.body.isNotBlank() && f.body != f.title) Text(f.body)
             if (f.kind == FEED_ORDER) {
-                if (f.status.isNotBlank()) StatusChip(f.status, null)
+                if (f.status.isNotBlank()) StatusChip(f.status, f.statusColor.ifBlank { null })
             } else if (target != null) {
                 Text(
                     "$actionLabel →",

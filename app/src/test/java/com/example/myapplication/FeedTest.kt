@@ -33,6 +33,15 @@ class FeedTest {
     }
 
     @Test
+    fun feedKeepsStatusColorFromPush() {
+        val feed = parseFeed("""[{"time":1,"order":"7","title":"В пути","status":"В пути","statusColor":"#FFFF00"}]""")
+        assertEquals("#FFFF00", feed.single().statusColor)
+        // Старый вариант поля, который может прислать сервер, тоже читаем
+        assertEquals("E0F7AE", parseFeed("""[{"time":2,"title":"x","status":"s","color":"E0F7AE"}]""").single().statusColor)
+        assertEquals("", parseFeed("""[{"time":3,"title":"x","status":"s"}]""").single().statusColor)
+    }
+
+    @Test
     fun chatAndPromoKeepKindBodyAndLink() {
         val json = """
             [

@@ -11,15 +11,16 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -141,17 +142,21 @@ fun NewsCarousel() {
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(AppConfig.text("news.title", "Новости и акции"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items.forEach { item ->
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            lazyItems(items, key = { it.url }) { item ->
                 Card(
                     Modifier.width(if (items.size == 1) 340.dp else 280.dp).height(190.dp),
                     shape = MaterialTheme.shapes.large
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        AndroidView(
-                            factory = { newsWebView(it, item.html, dark, interactive = false) },
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        // LazyRow: WebView создаётся только для видимых карточек (было 4 сразу), а не для всего ряда.
+                        // Ключ по html и теме пересоздаёт AndroidView, когда список обновился или переключилась тема.
+                        key(item.url, item.html, dark) {
+                            AndroidView(
+                                factory = { newsWebView(it, item.html, dark, interactive = false) },
+                                modifier = Modifier.fillMaxSize().clearAndSetSemantics {}
+                            )
+                        }
                         // Прозрачный слой сверху: нажатие открывает новость целиком.
                         // Для TalkBack — роль кнопки и подпись (заголовок новости или «Новость или акция»)
                         val newsTitle = remember(item.html) {

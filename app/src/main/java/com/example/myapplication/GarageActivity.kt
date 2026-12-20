@@ -77,8 +77,8 @@ fun GarageScreen(unread: Int = -1) {
             loading = false
         }
     }
-    // Вернулись из подбора, где могли добавить машину: добавление сбрасывает кэш, иначе в сеть не идём
-    OnResume { reload++ }
+    // Вернулись из подбора, где могли добавить машину: перечитываем, только если кэш сброшен или устарел
+    OnResume { if (GarageCache.isStale(ctx)) reload++ }
 
     toDelete?.let { car ->
         DeleteCarDialog(car, onDismiss = { toDelete = null }) {
@@ -129,6 +129,8 @@ fun GarageScreen(unread: Int = -1) {
             loadingLabel = AppConfig.text("garage.loading", "Загружаем гараж…")
         ) {
             val list = cars.orEmpty()
+            // Любимая машина — первой; сортировка не на каждую рекомпозицию
+            val sorted = remember(list, favorite) { list.sortedByDescending { it.key == favorite } }
             if (list.isEmpty()) EmptyState(
                 AppConfig.text("garage.empty_title", "В гараже пока нет машин"),
                 hint = AppConfig.text(
@@ -155,7 +157,7 @@ fun GarageScreen(unread: Int = -1) {
                     }
                 }
                 item { com.example.myapplication.OneTimeHint("garage_star", AppConfig.text("garage.star_hint", "Нажмите ☆ у машины — она появится на главной как «Моя машина». Запчасти для неё — в одно касание.")) }
-                items(list.sortedByDescending { it.key == favorite }) { car ->
+                items(sorted, key = { it.key }) { car ->
                     GarageCarCard(
                         car = car,
                         favorite = car.key == favorite,

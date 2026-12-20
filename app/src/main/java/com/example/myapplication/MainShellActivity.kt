@@ -577,7 +577,7 @@ private fun TopupSheet(suggested: Double, onDismiss: () -> Unit, onPay: (Double)
             Button(
                 onClick = { amount?.let(onPay) },
                 enabled = amount != null && amount >= 1,
-                modifier = Modifier.fillMaxWidth().height(52.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) { Text(AppConfig.text("topup.pay", "Перейти к оплате")) }
         }
     }

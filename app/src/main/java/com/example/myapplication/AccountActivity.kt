@@ -128,10 +128,11 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
         // Как при входе: пробелы по краям пароля не считаются (иначе аккаунт создаётся, а войти нельзя)
         val p = pass.trim()
         val pwProblem = passwordProblem(p)
+        val emailErr = emailProblem(email)
         error = when {
             name.isBlank() -> AppConfig.text("account.name_required", "Укажите имя")
             mobile == null -> AppConfig.text("account.mobile_required", "Укажите мобильный номер, например +7 978 123-45-67")
-            emailProblem(email) != null -> emailProblem(email)
+            emailErr != null -> emailErr
             pwProblem != null -> AppConfig.text("account.password_prefix", "Пароль: {0}", pwProblem)
             else -> null
         }
@@ -221,7 +222,7 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
     }
     Button(
         enabled = !busy,
-        modifier = Modifier.fillMaxWidth().height(52.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         onClick = { submit() }
     ) { Text(if (busy) AppConfig.text("common.sending", "Отправляем…") else AppConfig.text("account.register_button", "Зарегистрироваться")) }
     // Ссылка на политику: зона нажатия не меньше 48dp, как у кнопок
@@ -328,7 +329,7 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
     }
     Button(
         enabled = !busy,
-        modifier = Modifier.fillMaxWidth().height(52.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         onClick = { submit() }
     ) { Text(
         if (busy) AppConfig.text("common.sending", "Отправляем…")

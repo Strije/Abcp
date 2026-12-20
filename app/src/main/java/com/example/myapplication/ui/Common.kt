@@ -294,7 +294,7 @@ fun dial(ctx: android.content.Context, phone: String) {
         ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$phone")))
     } catch (_: android.content.ActivityNotFoundException) {
         ctx.getSystemService(android.content.ClipboardManager::class.java)
-            ?.setPrimaryClip(android.content.ClipData.newPlainText("Телефон", phone))
+            ?.setPrimaryClip(android.content.ClipData.newPlainText(AppConfig.text("common.clip_phone", "Телефон"), phone))
         android.widget.Toast.makeText(ctx, AppConfig.text("common.no_calls", "Звонки на этом устройстве недоступны. Номер {0} скопирован.", phone), android.widget.Toast.LENGTH_LONG).show()
     }
 }

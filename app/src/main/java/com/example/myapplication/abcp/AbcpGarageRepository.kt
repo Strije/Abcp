@@ -178,6 +178,13 @@ object GarageCache {
         prefs(ctx).edit().putLong(AT, 0L).apply()
     }
 
+    /** Копия устарела или сброшена — экрану пора перечитать гараж; свежую не трогаем, чтобы не мигал индикатор. */
+    fun isStale(ctx: Context): Boolean {
+        val now = System.currentTimeMillis()
+        if (MemoryCache.garage != null && now - loadedAt in 0 until TTL_MS) return false
+        return now - prefs(ctx.applicationContext).getLong(AT, 0) !in 0 until TTL_MS
+    }
+
     /** Выход из аккаунта: ни в памяти, ни на диске гаража прежнего клиента не остаётся. */
     fun clear(ctx: Context) {
         loadedAt = 0L

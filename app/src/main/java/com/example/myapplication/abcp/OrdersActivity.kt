@@ -7,18 +7,25 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.OrderDto
 import com.example.myapplication.SessionManager
@@ -114,9 +121,18 @@ fun OrdersScreen(unread: Int = -1) {
                 "orders_pull", AppConfig.text("orders.pull_hint", "Потяните список вниз, чтобы обновить статусы. Когда заказ будет готов, придёт уведомление."),
                 Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
-            TabRow(selectedTabIndex = tab) {
-                Tab(tab == 0, { tab = 0 }, text = { Text(AppConfig.text("orders.active", "Активные ({0})", active.size)) })
-                Tab(tab == 1, { tab = 1 }, text = { Text(AppConfig.text("orders.done", "Завершённые ({0})", done.size)) })
+            val activeLabel = AppConfig.text("orders.active", "Активные ({0})", active.size)
+            val doneLabel = AppConfig.text("orders.done", "Завершённые ({0})", done.size)
+            // На крупном шрифте две длинные подписи не влезают в половинные вкладки — показываем их полными строками
+            if (LocalDensity.current.fontScale >= 1.3f) Column(Modifier.fillMaxWidth()) {
+                Tab(selected = tab == 0, onClick = { tab = 0 }, modifier = Modifier.fillMaxWidth(),
+                    text = { Text(activeLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, modifier = Modifier.fillMaxWidth(),
+                    text = { Text(doneLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                HorizontalDivider()
+            } else TabRow(selectedTabIndex = tab) {
+                Tab(tab == 0, { tab = 0 }, text = { Text(activeLabel) })
+                Tab(tab == 1, { tab = 1 }, text = { Text(doneLabel) })
             }
             RefreshableContent(
                 hasData = orders != null, loading = loading, error = error, onRefresh = { reload++ },
@@ -162,7 +178,13 @@ fun OrdersScreen(unread: Int = -1) {
 
 @Composable
 private fun OrderRow(order: OrderDto, onPay: (() -> Unit)? = null, onClick: () -> Unit) {
-    ElevatedCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    ElevatedCard(
+        Modifier.fillMaxWidth().clickable(
+            onClickLabel = AppConfig.text("orders.open", "Открыть заказ"),
+            role = Role.Button,
+            onClick = onClick
+        )
+    ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(order.number?.let { "№ $it" } ?: AppConfig.text("orders.no_number", "Заказ без номера"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -233,22 +255,49 @@ fun payOrder(ctx: android.content.Context, scope: kotlinx.coroutines.CoroutineSc
 }
 
 /**
- * Плашка статуса: цвет из ABCP — только кружком. Текстом его не красим: в ABCP бывают жёлтые и
- * светло-зелёные статусы (#FFFF00, #E0F7AE), на светлом фоне такой текст не читается.
+ * Плашка статуса: цвет берём из ABCP, но точку доводим до контраста ≥3:1 с фоном плашки —
+ * жёлтые и светло-зелёные статусы на светлом фоне иначе не видны. Текст не красиво: он остаётся контрастным.
  */
 @Composable
 fun StatusChip(text: String, hex: String?) {
-    val c = parseAbcpColor(hex) ?: MaterialTheme.colorScheme.primary
+    val bg = MaterialTheme.colorScheme.surfaceVariant
+    val dot = parseAbcpColor(hex)?.let { contrastingDot(it, bg) } ?: MaterialTheme.colorScheme.primary
     Row(
         Modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+            .background(bg, RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(10.dp).background(c, androidx.compose.foundation.shape.CircleShape))
+        // Рамка оставляет точку видимой, даже если ABCP прислал почти белый цвет
+        Box(
+            Modifier.size(12.dp).clip(CircleShape)
+                .background(dot)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+        )
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
     }
+}
+
+/** Сохраняем оттенок ABCP, но сдвигаем яркость, пока точка не станет контрастной фону (≥3:1). */
+private fun contrastingDot(c: Color, bg: Color): Color {
+    fun ratio(a: Color, b: Color): Float {
+        val la = a.luminance()
+        val lb = b.luminance()
+        return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+    }
+    var out = c
+    val darken = bg.luminance() > 0.5f
+    for (i in 0 until 12) {
+        if (ratio(out, bg) >= 3f) break
+        out = if (darken) out.copy(red = out.red * 0.75f, green = out.green * 0.75f, blue = out.blue * 0.75f)
+        else out.copy(
+            red = out.red + (1f - out.red) * 0.25f,
+            green = out.green + (1f - out.green) * 0.25f,
+            blue = out.blue + (1f - out.blue) * 0.25f
+        )
+    }
+    return out
 }
 
 fun parseAbcpColor(hex: String?): Color? {

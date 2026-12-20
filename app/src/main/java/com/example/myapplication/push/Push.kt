@@ -164,7 +164,9 @@ object Push {
         val all = if (order == null) emptyList<PositionStatus>() else items.orEmpty().mapIndexedNotNull { i, row ->
             val title = row?.getOrNull(0) ?: return@mapIndexedNotNull null
             val status = row?.getOrNull(1) ?: return@mapIndexedNotNull null
-            PositionStatus("$order#$i", order, title, status)
+            // Цвет статуса: третий элемент строки items или общий statusColor в push. Без цвета — нейтральная точка
+            val color = row?.getOrNull(2)?.trim().orEmpty().ifBlank { data["statusColor"].orEmpty().trim() }
+            PositionStatus("$order#$i", order, title, status, color = color)
         }
         if (order != null && all.isNotEmpty()) {
             // Своя проверка уже показала это изменение (push опоздал) — второй раз не показываем

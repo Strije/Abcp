@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -484,9 +485,9 @@ private fun OrderDetailsContent(
         }
         item { Text(AppConfig.text("order.positions", "Позиции ({0})", positions.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
         if (positions.isEmpty()) item { Text(AppConfig.text("order.no_positions", "В заказе нет позиций")) }
-        items(positions) { p ->
+        itemsIndexed(positions, key = { i, p -> "${p.positionId}|${p.brand}|${p.number}|$i" }) { _, p ->
             ElevatedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // Нажатие на номер — цены и аналоги этой детали
                         Text(
@@ -735,8 +736,8 @@ private fun StatusButton(text: String, hex: String?, onClick: () -> Unit) {
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Длинный статус переносится внутри плашки, а «›» остаётся на экране
-        Box(Modifier.weight(1f, fill = false)) { StatusChip(text, hex) }
+        // Статус — главное в плитке: плашка на всю ширину, длинный текст переносится, «›» остаётся на экране
+        Box(Modifier.weight(1f)) { StatusChip(text, hex) }
         Text(
             "›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 10.dp)

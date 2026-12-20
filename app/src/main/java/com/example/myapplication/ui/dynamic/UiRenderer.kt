@@ -30,10 +30,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.myapplication.AppConfig
 
 /**
  * Рисует экран, пришедший с сервера. Только готовые блоки: новый вид элемента добавляется в приложение
@@ -97,21 +103,37 @@ fun UiBlock(node: UiNode, onAction: (UiAction) -> Unit, modifier: Modifier = Mod
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             shape = MaterialTheme.shapes.medium,
             modifier = modifier.fillMaxWidth().then(
-                if (node.action != null) Modifier.clickable { onAction(node.action) } else Modifier
+                if (node.action != null) Modifier.clickable(
+                    onClickLabel = AppConfig.text("ui.notice_open", "Открыть"),
+                    role = Role.Button
+                ) { onAction(node.action) } else Modifier
             )
         ) { Text(node.text, Modifier.padding(14.dp)) }
 
         is UiNode.Accordion -> {
             var open by remember(node) { mutableStateOf(node.open) }
+            val state = if (open) AppConfig.text("ui.accordion_open", "Развёрнуто")
+            else AppConfig.text("ui.accordion_closed", "Свёрнуто")
             Card(modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(14.dp)) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .semantics { stateDescription = state }
+                        .clickable(
+                            onClickLabel = if (open) AppConfig.text("ui.accordion_collapse", "Свернуть")
+                            else AppConfig.text("ui.accordion_expand", "Развернуть"),
+                            role = Role.Button
+                        ) { open = !open }
+                        .padding(14.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             node.title, Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        Text(if (open) "▾" else "▸", style = MaterialTheme.typography.titleLarge)
+                        // Стрелка — только картинка: состояние озвучивается через stateDescription
+                        Text(if (open) "▾" else "▸", style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.clearAndSetSemantics {})
                     }
                     if (open) {
                         Spacer(Modifier.height(8.dp))
@@ -142,12 +164,20 @@ fun UiBlock(node: UiNode, onAction: (UiAction) -> Unit, modifier: Modifier = Mod
             }
         }
 
-        is UiNode.Strip -> Row(
-            modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            node.blocks.forEach { child -> Box(Modifier.weight(1f)) { UiBlock(child, onAction) } }
+        is UiNode.Strip -> {
+            // До 4 колонок в ряд; на крупном шрифте (130%+) колонки становятся строками — текст не ломается по буквам
+            if (LocalDensity.current.fontScale >= 1.3f) Column(
+                modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                node.blocks.forEach { child -> Box(Modifier.fillMaxWidth()) { UiBlock(child, onAction) } }
+            } else Row(
+                modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                node.blocks.forEach { child -> Box(Modifier.weight(1f)) { UiBlock(child, onAction) } }
+            }
         }
 
         is UiNode.Bullets -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

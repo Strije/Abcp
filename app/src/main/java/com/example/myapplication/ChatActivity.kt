@@ -147,8 +147,9 @@ class ChatActivity : ComponentActivity() {
                             navigationIcon = { com.example.myapplication.ui.BackButton() },
                             title = {
                                 Column {
-                                    // Одна строка с многоточием: на узком экране кнопки справа не должны ломать шапку
-                                    Text(AppConfig.text("chat.title", "Чат с менеджером"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    // Одна строка с многоточием: на узком экране кнопки справа не должны ломать шапку.
+                                    // Две строки (название + часы) при шрифте 150% помещаются в шапку 64dp за счёт titleMedium
+                                    Text(AppConfig.text("chat.title", "Чат с менеджером"), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
                                         StoreInfo.hours, style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis

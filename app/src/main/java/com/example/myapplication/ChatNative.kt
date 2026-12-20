@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -200,7 +201,7 @@ private fun rememberSaveableText() = androidx.compose.runtime.saveable.rememberS
 @Composable
 private fun Bubble(m: ChatMessage, onRetry: () -> Unit) {
     val mine = m.dir == "in"
-    val time = SimpleDateFormat("d MMM, HH:mm", Locale("ru")).format(Date(m.ts * 1000))
+    val time = remember(m.ts) { SimpleDateFormat("d MMM, HH:mm", Locale("ru")).format(Date(m.ts * 1000)) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier.widthIn(max = 300.dp)
@@ -208,7 +209,13 @@ private fun Bubble(m: ChatMessage, onRetry: () -> Unit) {
                     if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = if (mine) 16.dp else 4.dp, bottomEnd = if (mine) 4.dp else 16.dp)
                 )
-                .then(if (m.failed) Modifier.clickable(onClick = onRetry) else Modifier)
+                .then(
+                    if (m.failed) Modifier.clickable(
+                        onClickLabel = AppConfig.text("chat.retry_send", "Повторить отправку"),
+                        role = Role.Button,
+                        onClick = onRetry
+                    ) else Modifier
+                )
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             if (!mine && m.author.isNotBlank()) {
