@@ -4,7 +4,9 @@ import com.example.myapplication.abcp.BasketItem
 import com.example.myapplication.abcp.Offer
 import com.example.myapplication.abcp.RepeatSource
 import com.example.myapplication.abcp.basketQuantity
+import com.example.myapplication.abcp.basketQuantityFields
 import com.example.myapplication.abcp.basketsToRebuild
+import com.example.myapplication.abcp.cleanSupplierCode
 import com.example.myapplication.abcp.isParseError
 import com.example.myapplication.abcp.maxOrderQuantity
 import com.example.myapplication.abcp.offerMatchesItem
@@ -21,6 +23,18 @@ class BasketRepairTest {
 
     private fun item(number: String, basket: String? = null, qty: Int = 1, key: String = "k-$number", brand: String = "MANN") =
         BasketItem(brand, number, "", 100.0, qty, 24, 48, "s-$number", key, "", null, basketId = basket)
+
+    @Test
+    fun zeroSupplierCodeIsNeverSentToBasketAdd() {
+        assertEquals("", cleanSupplierCode("0"))
+        assertEquals("77", cleanSupplierCode(" 77 "))
+        val fields = basketQuantityFields(mapOf("userlogin" to "a"), "MANN", "W712", "k", "0", 2, basketId = "9")
+        assertFalse(fields.containsKey("positions[0][supplierCode]"))
+        assertEquals("2", fields["positions[0][quantity]"])
+        assertEquals("9", fields["basketId"])
+        val valid = basketQuantityFields(emptyMap(), "MANN", "W712", "k", "77", 1)
+        assertEquals("77", valid["positions[0][supplierCode]"])
+    }
 
     @Test
     fun rebuildsOnlyBasketsWithDroppedItems() {

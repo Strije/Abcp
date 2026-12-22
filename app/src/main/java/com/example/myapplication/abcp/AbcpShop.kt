@@ -606,7 +606,7 @@ class AbcpShop(private val session: SessionManager) {
             newQty > b.quantity -> {
                 val max = maxOrderableFor(b)
                 if (max != null && newQty > max) throw QuantityLimitExceeded(max)
-                setBasketQuantity(b.brand, b.number, b.itemKey, b.supplierCode, newQty - b.quantity, b.basketId)
+                setBasketQuantity(b.brand, b.number, b.itemKey, supplierCodeOrLookup(b), newQty - b.quantity, b.basketId)
             }
             newQty <= 0 -> removeFromBasket(b)
             // Между удалением и добавлением уходить нельзя: уйдёт клиент с экрана — позиция пропадёт
@@ -655,7 +655,7 @@ class AbcpShop(private val session: SessionManager) {
     private suspend fun addChecked(b: BasketItem, qty: Int, already: Int = 0): Boolean? {
         repeat(2) {
             try {
-                setBasketQuantity(b.brand, b.number, b.itemKey, b.supplierCode, qty, b.basketId)
+                setBasketQuantity(b.brand, b.number, b.itemKey, supplierCodeOrLookup(b), qty, b.basketId)
                 return true
             } catch (e: CancellationException) {
                 throw e
@@ -679,7 +679,7 @@ class AbcpShop(private val session: SessionManager) {
      * Не вышло и так — бросаем [StaleBasketItem]: удалить её можно только очисткой корзины ([rebuildBasket]).
      */
     suspend fun removeFromBasket(b: BasketItem) {
-        val first = runCatching { setBasketQuantity(b.brand, b.number, b.itemKey, b.supplierCode, 0, b.basketId) }
+        val first = runCatching { setBasketQuantity(b.brand, b.number, b.itemKey, supplierCodeOrLookup(b), 0, b.basketId) }
         if (first.isSuccess) return
         // Нет связи и прочие сбои — не «устарела», показываем как есть
         first.exceptionOrNull()?.let { if (it !is BasketRejected) throw it }
@@ -744,17 +744,23 @@ class AbcpShop(private val session: SessionManager) {
         )
     }
 
+    /** Код поставки из корзины; если ABCP отдал 0/пусто — пробуем поднять настоящий код из выдачи по itemKey. */
+    private suspend fun supplierCodeOrLookup(b: BasketItem): String {
+        val code = cleanSupplierCode(b.supplierCode)
+        if (code.isNotEmpty()) return code
+        return runCatching {
+            offers(b.number, b.brand).firstOrNull {
+                it.itemKey == b.itemKey ||
+                    (offerBrandKey(it.brand) == offerBrandKey(b.brand) && cleanNumber(it.number) == cleanNumber(b.number))
+            }?.let { cleanSupplierCode(it.supplierCode) }
+        }.getOrNull().orEmpty()
+    }
+
     private suspend fun setBasketQuantity(
         brand: String, number: String, itemKey: String, supplierCode: String, quantity: Int,
         basketId: String? = null
     ) {
-        val fields = auth() + (basketId?.let { mapOf("basketId" to it) } ?: emptyMap()) + mapOf(
-            "positions[0][brand]" to brand,
-            "positions[0][number]" to number,
-            "positions[0][itemKey]" to itemKey,
-            "positions[0][supplierCode]" to supplierCode,
-            "positions[0][quantity]" to quantity.toString()
-        )
+        val fields = basketQuantityFields(auth(), brand, number, itemKey, supplierCode, quantity, basketId)
         val r = call(retry = false) { api.basketAdd(fields) }.asJsonObjectOrNull()
         if (r?.str("status") == "0") {
             val pos = r.get("positions")?.let { items(it) }?.firstOrNull()?.asJsonObjectOrNull()
@@ -1016,7 +1022,7 @@ private fun JsonElement.toOffer(): Offer? {
         packing = o.int("packing").coerceAtLeast(1),
         deliveryHours = o.int("deliveryPeriod"),
         deliveryHoursMax = o.int("deliveryPeriodMax"),
-        supplierCode = o.str("supplierCode").orEmpty(),
+        supplierCode = cleanSupplierCode(o.str("supplierCode")),
         itemKey = o.str("itemKey").orEmpty(),
         supplier = o.str("distributorCode").orEmpty(),
         noReturn = o.str("noReturn").let { it == "1" || it == "true" },
@@ -1068,6 +1074,24 @@ fun withConfirmations(offers: List<Offer>): List<Offer> {
     return offers.map { o -> o.copy(confirm = groups[offerBrandKey(o.brand) to offerArticleKey(o.number)]?.size ?: 0) }
 }
 
+/** ABCP иногда отдаёт supplierCode числом 0 (JsonPrimitive.asString → «0»); basket/add такой код отвергает. */
+internal fun cleanSupplierCode(raw: String?): String = raw?.trim()?.takeIf { it != "0" }.orEmpty()
+
+/** Поля basket/add для изменения количества; при отсутствии кода поставки поле не отправляем вовсе. */
+internal fun basketQuantityFields(
+    auth: Map<String, String>,
+    brand: String, number: String, itemKey: String, supplierCode: String, quantity: Int,
+    basketId: String? = null
+): Map<String, String> {
+    val code = cleanSupplierCode(supplierCode).takeIf { it.isNotEmpty() }
+    return auth + (basketId?.let { mapOf("basketId" to it) } ?: emptyMap()) + mapOf(
+        "positions[0][brand]" to brand,
+        "positions[0][number]" to number,
+        "positions[0][itemKey]" to itemKey,
+        "positions[0][quantity]" to quantity.toString()
+    ) + (code?.let { mapOf("positions[0][supplierCode]" to it) } ?: emptyMap())
+}
+
 private fun JsonElement.toBasketItem(): BasketItem? {
     val o = asJsonObjectOrNull() ?: return null
     return BasketItem(
@@ -1078,7 +1102,7 @@ private fun JsonElement.toBasketItem(): BasketItem? {
         quantity = o.int("quantity"),
         deadlineHours = o.int("deadline"),
         deadlineHoursMax = o.int("deadlineMax"),
-        supplierCode = o.str("supplierCode").orEmpty(),
+        supplierCode = cleanSupplierCode(o.str("supplierCode")),
         itemKey = o.str("itemKey").orEmpty(),
         positionId = o.str("positionId").orEmpty(),
         packing = o.int("packing").coerceAtLeast(1),
