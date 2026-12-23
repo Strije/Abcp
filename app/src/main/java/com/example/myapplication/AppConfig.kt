@@ -25,6 +25,7 @@ internal data class AppConfigData(
     val stores: List<Store> = DEFAULT_STORES,
     val city: String = DEFAULT_CITY,
     val chatUrl: String = DEFAULT_CHAT_URL,
+    val consultUrl: String = "",
     val maxUrl: String = DEFAULT_MAX_URL,
     val flags: Map<String, Boolean> = DEFAULT_FLAGS,
     /** Тексты экранов: «ключ → строка». Меняются с сервера или страницей avtodrug92.ru/api, без выпуска версии. */
@@ -165,6 +166,7 @@ object AppConfig {
     val stores: List<Store> get() = data.stores
     val city: String get() = data.city
     val chatUrl: String get() = data.chatUrl
+    val consultUrl: String get() = data.consultUrl
     val maxUrl: String get() = data.maxUrl
     /** Часы работы, закрытые дни и время привоза — для расчёта, когда можно забрать заказ ([pickupEstimate]) */
     val schedule: Schedule get() = data.schedule
@@ -312,6 +314,7 @@ internal fun parseAppConfig(json: String): AppConfigData? {
         stores = parseStores(root.cfgArr("stores")) ?: def.stores,
         city = root.get("city").cfgString()?.trim()?.takeIf { it.isNotEmpty() } ?: def.city,
         chatUrl = url("chat_url") ?: def.chatUrl,
+        consultUrl = url("consult_url") ?: def.consultUrl,
         maxUrl = url("max_url") ?: def.maxUrl,
         flags = def.flags + flags.orEmpty(),
         texts = parseTexts(root.cfgObj("texts"))

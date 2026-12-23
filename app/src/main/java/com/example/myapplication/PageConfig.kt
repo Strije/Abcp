@@ -194,6 +194,7 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
         stores = stores,
         city = page["city"]?.takeIf { it.isNotBlank() } ?: base.city,
         chatUrl = https("chat_url") ?: base.chatUrl,
+        consultUrl = https("consult_url") ?: base.consultUrl,
         maxUrl = https("max_url") ?: base.maxUrl,
         flags = flags,
         texts = texts
