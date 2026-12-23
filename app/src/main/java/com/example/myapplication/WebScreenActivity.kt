@@ -32,17 +32,25 @@ import com.example.myapplication.ui.openExternal
 import com.example.myapplication.ui.theme.AvtodrugTheme
 
 /**
- * AI-консультант Кирилл внутри приложения: страница /consultant, адрес приходит в /v1/app-config
- * полем consult_url (вместе с ключом публикации), поэтому ссылку можно менять без релиза.
- * Внутренние ссылки avtodrug92:// перехватываются и открываются в приложении, а не в браузере.
+ * Универсальная веб-оболочка: avtodrug92://web/<имя>.
+ * Карта адресов лежит в /v1/app-config (web_screens), поэтому экраны добавляются и убираются
+ * строкой конфига без релиза. avtodrug92://kirill — алиас на web/kirill (consult_url как запасной адрес).
+ * Ссылки avtodrug92:// внутри страницы открываются в приложении, внешние https — в браузере.
  */
 @OptIn(ExperimentalMaterial3Api::class)
-class KirillActivity : ComponentActivity() {
+class WebScreenActivity : ComponentActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val url = AppConfig.consultUrl
+        val name = intent.getStringExtra(EXTRA_NAME).orEmpty().trim()
+        val url = AppConfig.webScreens[name]
+            ?: if (name == "kirill") AppConfig.consultUrl else ""
+        val title = AppConfig.text(
+            "web_screen.title.$name",
+            if (name == "kirill") AppConfig.text("kirill.title", "Кирилл · подбор деталей")
+            else AppConfig.text("web_screen.title", "Автодруг92")
+        )
         var loading by mutableStateOf(url.isNotBlank())
         var failed by mutableStateOf(false)
 
@@ -56,13 +64,12 @@ class KirillActivity : ComponentActivity() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         val target = request.url.toString()
                         if (target.startsWith("${DeepLink.SCHEME}://")) {
-                            // OEM-деталь, «Менеджеру» и т.п. — сразу внутри приложения
-                            DeepLink.parse(target)?.let { DeepLink.open(this@KirillActivity, it, withHome = false) }
+                            DeepLink.parse(target)?.let { DeepLink.open(this@WebScreenActivity, it, withHome = false) }
                             return true
                         }
                         val ownHost = android.net.Uri.parse(url).host
                         if (request.url.host != ownHost) {
-                            openExternal(this@KirillActivity, android.content.Intent(android.content.Intent.ACTION_VIEW, request.url))
+                            openExternal(this@WebScreenActivity, android.content.Intent(android.content.Intent.ACTION_VIEW, request.url))
                             return true
                         }
                         return false
@@ -94,30 +101,25 @@ class KirillActivity : ComponentActivity() {
                     topBar = {
                         TopAppBar(
                             navigationIcon = { BackButton() },
-                            title = {
-                                Text(
-                                    AppConfig.text("kirill.title", "Кирилл · подбор деталей"),
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         )
                     }
                 ) { padding ->
                     if (url.isBlank()) {
                         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                            ErrorState(AppConfig.text("kirill.unavailable", "Подбор пока недоступен. Попробуйте позже."))
+                            ErrorState(AppConfig.text("web_screen.unavailable", "Этот экран пока недоступен. Попробуйте позже."))
                         }
                     } else Box(Modifier.padding(padding).fillMaxSize()) {
                         AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
                         if (loading && !failed) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                LoadingState(AppConfig.text("kirill.loading", "Загружаем подбор…"))
+                                LoadingState(AppConfig.text("web_screen.loading", "Загружаем…"))
                             }
                         }
                         if (failed) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 ErrorState(
-                                    AppConfig.text("kirill.error", "Не удалось загрузить подбор. Проверьте интернет и попробуйте ещё раз."),
+                                    AppConfig.text("web_screen.error", "Не удалось загрузить экран. Проверьте интернет и попробуйте ещё раз."),
                                     onRetry = { failed = false; web.reload() }
                                 )
                             }
@@ -130,5 +132,9 @@ class KirillActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = finish()
         })
+    }
+
+    companion object {
+        const val EXTRA_NAME = "extra_web_screen"
     }
 }

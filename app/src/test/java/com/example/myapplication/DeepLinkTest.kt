@@ -30,6 +30,8 @@ class DeepLinkTest {
         assertNull(p("avtodrug92://order/1;drop"))
         assertEquals(DeepLink.Chat, p("avtodrug92://chat"))
         assertEquals(DeepLink.Kirill, p("avtodrug92://kirill"))
+        assertEquals(DeepLink.WebScreen("promo"), p("avtodrug92://web/promo"))
+        assertEquals(DeepLink.WebScreen("parts"), p("avtodrug92://web?name=parts"))
         assertEquals(DeepLink.News(2), p("avtodrug92://news/2"))
         assertNull(p("avtodrug92://news/0"))
         assertNull(p("avtodrug92://news/abc"))

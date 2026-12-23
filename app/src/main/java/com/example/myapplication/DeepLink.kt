@@ -16,7 +16,8 @@ import java.net.URLDecoder
  *   avtodrug92://offers?brand=MAHLE&number=OC90 — сразу выдача
  *   avtodrug92://order/12345                    — заказ (нужен вход)
  *   avtodrug92://chat                           — чат с магазином
- *   avtodrug92://kirill                         — AI-консультант внутри приложения
+ *   avtodrug92://kirill                         — AI-консультант внутри приложения (алиас web/kirill)
+ *   avtodrug92://web/<имя>                      — веб-экран из карты web_screens в /v1/app-config
  *   avtodrug92://news/2                         — новость avtodrug92.ru/news2
  *   avtodrug92://vin?q=XTA21099…                — подбор по VIN / госномеру
  *   avtodrug92://ui/promo_ny                    — экран, описанный сервером (без выпуска версии)
@@ -28,6 +29,7 @@ sealed class DeepLink {
     data class Order(val number: String) : DeepLink()
     data object Chat : DeepLink()
     data object Kirill : DeepLink()
+    data class WebScreen(val name: String) : DeepLink()
     data class News(val page: Int) : DeepLink()
     data class Vin(val query: String) : DeepLink()
     data class Ui(val name: String) : DeepLink()
@@ -66,6 +68,8 @@ sealed class DeepLink {
                     ?.takeIf { it.matches(Regex("[\\w-]{1,30}")) }?.let { Order(it) }
                 "chat" -> Chat
                 "kirill" -> Kirill
+                "web" -> (parts.getOrNull(1) ?: p("name"))
+                    ?.takeIf { it.matches(Regex("[a-z0-9_-]{1,40}")) }?.let { WebScreen(it) }
                 "news" -> (parts.getOrNull(1) ?: p("n"))?.toIntOrNull()?.takeIf { it in 1..99 }?.let { News(it) }
                 "vin", "car" -> Vin(p("q") ?: p("vin") ?: "")
                 "ui" -> (parts.getOrNull(1) ?: p("name"))
@@ -120,7 +124,10 @@ sealed class DeepLink {
                 is Order -> if (loggedIn) Intent(ctx, OrderDetailsActivity::class.java)
                     .putExtra(OrderDetailsActivity.EXTRA_ORDER_NUMBER, link.number) else null
                 Chat -> Intent(ctx, ChatActivity::class.java)
-                Kirill -> Intent(ctx, KirillActivity::class.java)
+                Kirill -> Intent(ctx, WebScreenActivity::class.java)
+                    .putExtra(WebScreenActivity.EXTRA_NAME, "kirill")
+                is WebScreen -> Intent(ctx, WebScreenActivity::class.java)
+                    .putExtra(WebScreenActivity.EXTRA_NAME, link.name)
                 is News -> Intent(ctx, NewsActivity::class.java)
                     .putExtra(NewsActivity.EXTRA_URL, "${com.example.myapplication.News.BASE}news${link.page}")
                 is Vin -> Intent(ctx, VinSearchActivity::class.java).apply { if (link.query.isNotBlank()) putExtra("prefillVin", link.query) }

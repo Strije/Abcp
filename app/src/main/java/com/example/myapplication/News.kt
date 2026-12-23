@@ -19,11 +19,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.myapplication.ui.theme.AvtodrugTheme
@@ -110,10 +112,11 @@ object News {
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-private fun newsWebView(ctx: Context, html: String, dark: Boolean, interactive: Boolean): WebView =
+private fun newsWebView(ctx: Context, html: String, dark: Boolean, interactive: Boolean, textZoom: Int = 100): WebView =
     WebView(ctx).apply {
         setBackgroundColor(0)
         settings.javaScriptEnabled = false
+        settings.textZoom = textZoom   // WebView не следует за системным шрифтом сам — задаём масштаб явно
         isVerticalScrollBarEnabled = interactive
         webViewClient = object : WebViewClient() {
             // Ссылки из новости открываем в браузере, а не внутри карточки
@@ -145,7 +148,8 @@ fun NewsCarousel() {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             lazyItems(items, key = { it.url }) { item ->
                 Card(
-                    Modifier.width(if (items.size == 1) 340.dp else 280.dp).height(190.dp),
+                    Modifier.then(if (items.size == 1) Modifier.fillMaxWidth() else Modifier.width(280.dp))
+                        .height(190.dp),
                     shape = MaterialTheme.shapes.large
                 ) {
                     Box(Modifier.fillMaxSize()) {
@@ -191,6 +195,7 @@ class NewsActivity : ComponentActivity() {
         setContent {
             AvtodrugTheme {
                 val dark = androidx.compose.foundation.isSystemInDarkTheme()
+                val zoom = (LocalDensity.current.fontScale * 100f).toInt().coerceIn(100, 200)
                 // По ссылке avtodrug92://news/N приходит только адрес — страницу догружаем сами
                 var html by remember { mutableStateOf(intent.getStringExtra(EXTRA_HTML).orEmpty()) }
                 if (html.isBlank() && url.isNotBlank()) LaunchedEffect(url) {
@@ -205,9 +210,15 @@ class NewsActivity : ComponentActivity() {
                     topBar = {
                         TopAppBar(
                             navigationIcon = { com.example.myapplication.ui.BackButton() },
-                            title = { Text(AppConfig.text("news.title", "Новости и акции")) },
+                            title = {
+                                Text(
+                                    AppConfig.text("news.title", "Новости и акции"),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             actions = {
-                                if (url.isNotBlank()) TextButton(onClick = {
+                                // Кнопка «На сайте» включается/выключается на сервере: flags.news_site_button
+                                if (url.isNotBlank() && AppConfig.flag("news_site_button", true)) TextButton(onClick = {
                                     com.example.myapplication.ui.openExternal(this@NewsActivity, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 }) { Text(AppConfig.text("news.on_site", "На сайте")) }
                             }
@@ -216,10 +227,12 @@ class NewsActivity : ComponentActivity() {
                 ) { padding ->
                     if (html.isBlank()) Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
                         com.example.myapplication.ui.LoadingState(AppConfig.text("news.loading", "Загружаем новости…"))
-                    } else AndroidView(
-                        factory = { newsWebView(it, html, dark, interactive = true) },
-                        modifier = Modifier.padding(padding).fillMaxSize()
-                    )
+                    } else key(html, dark, zoom) {
+                        AndroidView(
+                            factory = { newsWebView(it, html, dark, interactive = true, textZoom = zoom) },
+                            modifier = Modifier.padding(padding).fillMaxSize()
+                        )
+                    }
                 }
             }
         }

@@ -26,6 +26,7 @@ internal data class AppConfigData(
     val city: String = DEFAULT_CITY,
     val chatUrl: String = DEFAULT_CHAT_URL,
     val consultUrl: String = "",
+    val webScreens: Map<String, String> = emptyMap(),
     val maxUrl: String = DEFAULT_MAX_URL,
     val flags: Map<String, Boolean> = DEFAULT_FLAGS,
     /** Тексты экранов: «ключ → строка». Меняются с сервера или страницей avtodrug92.ru/api, без выпуска версии. */
@@ -167,6 +168,7 @@ object AppConfig {
     val city: String get() = data.city
     val chatUrl: String get() = data.chatUrl
     val consultUrl: String get() = data.consultUrl
+    val webScreens: Map<String, String> get() = data.webScreens
     val maxUrl: String get() = data.maxUrl
     /** Часы работы, закрытые дни и время привоза — для расчёта, когда можно забрать заказ ([pickupEstimate]) */
     val schedule: Schedule get() = data.schedule
@@ -315,6 +317,10 @@ internal fun parseAppConfig(json: String): AppConfigData? {
         city = root.get("city").cfgString()?.trim()?.takeIf { it.isNotEmpty() } ?: def.city,
         chatUrl = url("chat_url") ?: def.chatUrl,
         consultUrl = url("consult_url") ?: def.consultUrl,
+        webScreens = root.cfgObj("web_screens")?.entrySet()
+            ?.associate { it.key to it.value.cfgString()?.trim().orEmpty() }
+            ?.filter { (k, v) -> Regex("^[a-z0-9_-]{1,40}$").matches(k) && v.startsWith("https://") && !v.contains(' ') }
+            ?: def.webScreens,
         maxUrl = url("max_url") ?: def.maxUrl,
         flags = def.flags + flags.orEmpty(),
         texts = parseTexts(root.cfgObj("texts"))
