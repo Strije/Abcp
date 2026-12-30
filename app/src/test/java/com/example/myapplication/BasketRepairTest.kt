@@ -75,10 +75,10 @@ class BasketRepairTest {
     @Test
     fun basketItemQuantityDoesNotMergeDifferentSuppliersWithEmptyCode() {
         val a = item("OC-90", "1", qty = 2).copy(supplierCode = "")
-        val other = a.copy(itemKey = "different", qty = 3)
+        val other = a.copy(itemKey = "different", quantity = 3)
         assertEquals(2, basketItemQuantity(listOf(a, other), a))
         // Та же строка/ключ без кода поставщика — та же позиция (нужно для проверки после удаления-добавления)
-        val sameKey = a.copy(qty = 3)
+        val sameKey = a.copy(quantity = 3)
         assertEquals(5, basketItemQuantity(listOf(a, sameKey, other), a))
     }
 
