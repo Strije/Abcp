@@ -138,7 +138,7 @@ class PageConfigTest {
         val withOffice = applyPageConfig(base, mapOf("stores.1.office_id" to "111"))
         val cfg = applyPageConfig(withOffice, mapOf("stores.1.office_id" to "", "stores.1.phone" to "+79780000002"))
         assertEquals("111", cfg.stores[0].abcpOfficeId)
-        assertEquals("+79280000002", cfg.stores[0].phone)
+        assertEquals("+79780000002", cfg.stores[0].phone)
     }
 
     @Test
