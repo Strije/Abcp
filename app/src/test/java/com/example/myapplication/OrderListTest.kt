@@ -77,4 +77,14 @@ class OrderListTest {
         // Флаг формата с позициями включён по умолчанию и может быть выключен с сервера
         assertTrue(AppConfigData().flags["orders_format_p"] == true)
     }
+
+    @Test
+    fun imagesBatchParsedClampedAndHasDefault() {
+        assertEquals(10, parseImagesBatch(null))
+        assertEquals(10, parseImagesBatch(""))
+        assertEquals(10, parseImagesBatch("много"))
+        assertEquals(1, parseImagesBatch("0"))
+        assertEquals(40, parseImagesBatch("100"))
+        assertEquals(20, parseImagesBatch(" 20 "))
+    }
 }

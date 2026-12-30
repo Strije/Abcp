@@ -150,6 +150,9 @@ object AppConfig {
     /** Сколько заказов запрашивать у ABCP (настройка `orders.limit`, 50..500, по умолчанию 200). */
     fun ordersLimit(): Int = parseOrdersLimit(data.texts["orders.limit"])
 
+    /** Сколько позиций запрашивать за раз у /v1/images (настройка `images.batch`, 1..40, по умолчанию 10). */
+    fun imagesBatch(): Int = parseImagesBatch(data.texts["images.batch"])
+
     /**
      * Текст экрана: что пришло с сервера или со страницы avtodrug92.ru/api, иначе — зашитый в код default.
      * Ключи латинские, через точку: home.search_hint, onboarding.1.title, tile.orders.sub.
@@ -203,6 +206,10 @@ private fun JsonObject.cfgArr(key: String): JsonArray? = get(key)?.takeIf { it.i
 /** Настройка `orders.limit`: число 50..500, мусор/пусто — 200. */
 internal fun parseOrdersLimit(raw: String?): Int =
     raw?.trim()?.toIntOrNull()?.coerceIn(50, 500) ?: 200
+
+/** Настройка `images.batch`: число 1..40, мусор/пусто — 10. */
+internal fun parseImagesBatch(raw: String?): Int =
+    raw?.trim()?.toIntOrNull()?.coerceIn(1, 40) ?: 10
 
 /** Ключ текста: латиница, цифры, точка и подчёркивание — чтобы на странице сайта не появилось что попало. */
 private val TEXT_KEY = Regex("^[a-z0-9_.]{1,60}$")
