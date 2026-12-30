@@ -55,7 +55,9 @@ internal val DEFAULT_SCHEDULE = Schedule(
 )
 
 private val DEFAULT_FLAGS = mapOf(
-    "brand_autopick" to true, "vpn_warning" to true, "guest_prices" to true
+    "brand_autopick" to true, "vpn_warning" to true, "guest_prices" to true,
+    // Список заказов с позициями (частичная готовность). off — старый запрос без позиций, если что-то пойдёт не так
+    "orders_format_p" to true
 )
 
 /**
@@ -68,6 +70,8 @@ object AppConfig {
     private const val KEY = "json"
     private const val KEY_PAGE = "page"
     private const val EVERY = 30 * 60_000L
+    /** Неудачный запрос настроек повторяем через минуту, а не ждём полчаса */
+    private const val FAIL_RETRY_MS = 60_000L
 
     private var app: Context? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -111,23 +115,30 @@ object AppConfig {
         refresh()
     }
 
-    /** Обновить в фоне, не чаще раза в 30 минут. Любая ошибка — молча остаёмся на прежних настройках. */
-    fun refresh() {
+    /**
+     * Обновить в фоне, не чаще раза в 30 минут. Любая ошибка — молча остаёмся на прежних настройках
+     * и пробуем снова через минуту (раньше одна сетевая ошибка блокировала обновление на полчаса).
+     * force — проверить сейчас (например, экран не нашёл свой адрес в настройках).
+     */
+    fun refresh(force: Boolean = false) {
         val ctx = app ?: return
         val now = System.currentTimeMillis()
-        if (lastTry != 0L && now - lastTry < EVERY) return
+        if (!force && lastTry != 0L && now - lastTry < EVERY) return
         if (!running.compareAndSet(false, true)) return
         lastTry = now
         scope.launch {
+            var saved = false
             try {
                 val text = com.example.myapplication.server.AppServer(ctx).appConfig()
                 val fresh = parseAppConfig(text) ?: return@launch
                 serverData = fresh
                 rebuild()
                 ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, text).apply()
+                saved = true
             } catch (_: Exception) {
                 // нет сети, 404 (метода ещё нет), мусор в ответе — не страшно
             } finally {
+                if (!saved) lastTry = System.currentTimeMillis() - EVERY + FAIL_RETRY_MS
                 running.set(false)
             }
         }
@@ -135,6 +146,9 @@ object AppConfig {
 
     /** Переключатель функции; о незнакомом имени сервер не знает — берём default. */
     fun flag(name: String, default: Boolean = true): Boolean = data.flags[name] ?: default
+
+    /** Сколько заказов запрашивать у ABCP (настройка `orders.limit`, 50..500, по умолчанию 200). */
+    fun ordersLimit(): Int = parseOrdersLimit(data.texts["orders.limit"])
 
     /**
      * Текст экрана: что пришло с сервера или со страницы avtodrug92.ru/api, иначе — зашитый в код default.
@@ -185,6 +199,10 @@ private fun JsonElement?.cfgString(): String? =
 
 private fun JsonObject.cfgObj(key: String): JsonObject? = get(key)?.takeIf { it.isJsonObject }?.asJsonObject
 private fun JsonObject.cfgArr(key: String): JsonArray? = get(key)?.takeIf { it.isJsonArray }?.asJsonArray
+
+/** Настройка `orders.limit`: число 50..500, мусор/пусто — 200. */
+internal fun parseOrdersLimit(raw: String?): Int =
+    raw?.trim()?.toIntOrNull()?.coerceIn(50, 500) ?: 200
 
 /** Ключ текста: латиница, цифры, точка и подчёркивание — чтобы на странице сайта не появилось что попало. */
 private val TEXT_KEY = Regex("^[a-z0-9_.]{1,60}$")

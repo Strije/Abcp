@@ -20,6 +20,10 @@ class WatchPeriodTest {
         assertFalse(isClosedStatus("Готово к выдаче"))
         assertFalse(isClosedStatus("В пути"))
         assertFalse(isClosedStatus("Новый статус магазина"))
+        // Подстрока в отрицании/ожидании не значит «завершено»
+        assertFalse(isClosedStatus("Не выдан"))
+        assertFalse(isClosedStatus("Отмена запрошена"))
+        assertFalse(isClosedStatus("Ожидает возврата"))
     }
 
     @Test

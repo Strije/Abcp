@@ -196,7 +196,9 @@ data class BasketItem(
     /** Код детали на сайте — запасной способ удалить позицию */
     val code: String = "",
     /** Подпись склада/поставщика из ABCP: «Хрусталева 111 (самовывоз)», «ПОР20»… */
-    val originLabel: String? = null
+    val originLabel: String? = null,
+    /** ABCP: позицию нельзя вернуть или обменять (для предупреждения в корзине и оформлении) */
+    val noReturn: Boolean = false
 )
 
 /** Самовывоз из другого офиса внутри города (Хрусталёва ↔ ПОР): деталь лежит не там — добавляем сутки на перевозку. */
@@ -232,6 +234,9 @@ data class CheckoutOptions(
     /** ABCP не запрещает создавать новые адреса доставки (опция basket/options) */
     val canAddAddress: Boolean = true
 )
+
+/** Результат оформления: номера созданных заказов и корзины, которые не удалось оформить (частичный сбой). */
+data class OrderPlacement(val numbers: List<String>, val failedBasketIds: List<String?> = emptyList())
 
 data class OrderChoice(
     val paymentId: String?,
@@ -269,16 +274,57 @@ internal fun basketsToRebuild(all: List<BasketItem>, drop: Set<BasketItem>): Map
     return all.filter { it.basketId in ids }.groupBy { it.basketId }
 }
 
-/** Сколько штук этой позиции лежит в корзине (itemKey у ABCP не уникален — сверяем ещё бренд и номер). */
+/**
+ * Одно ли это предложение поставщика (без itemKey: ABCP меняет его между поисками одного и того же предложения).
+ * Пустой/нулевой supplierCode НЕ считаем признаком того же поставщика: иначе склеим два разных оффера.
+ */
+internal fun sameBasketOffer(brandA: String, numberA: String, supplierA: String,
+                              brandB: String, numberB: String, supplierB: String): Boolean {
+    val a = cleanSupplierCode(supplierA)
+    val b = cleanSupplierCode(supplierB)
+    return a.isNotEmpty() && a == b &&
+        offerBrandKey(brandA) == offerBrandKey(brandB) && cleanNumber(numberA) == cleanNumber(numberB)
+}
+
+/** Сколько штук этой позиции лежит в корзине (itemKey у ABCP меняется между поисками — сверяем бренд, номер и поставщика). */
 internal fun basketQuantity(content: List<BasketItem>, b: BasketItem): Int = content.filter {
-    it.basketId == b.basketId && it.itemKey == b.itemKey && it.supplierCode == b.supplierCode &&
-        cleanNumber(it.number) == cleanNumber(b.number) && offerBrandKey(it.brand) == offerBrandKey(b.brand)
+    it.basketId == b.basketId && sameBasketOffer(it.brand, it.number, it.supplierCode, b.brand, b.number, b.supplierCode)
 }.sumOf { it.quantity }
 
-/** То же ли это предложение поставщика, что и позиция корзины. */
-internal fun offerMatchesItem(o: Offer, b: BasketItem): Boolean =
-    o.itemKey == b.itemKey && o.supplierCode == b.supplierCode &&
-        cleanNumber(o.number) == cleanNumber(b.number) && offerBrandKey(o.brand) == offerBrandKey(b.brand)
+/** Конкретная строка корзины (для проверки результата операции над одной позицией, когда есть дубли). */
+internal fun sameBasketLine(a: BasketItem, b: BasketItem): Boolean =
+    a.basketId == b.basketId &&
+        if (a.positionId.isNotBlank() && b.positionId.isNotBlank()) a.positionId == b.positionId
+        else a.itemKey.isNotBlank() && a.itemKey == b.itemKey
+
+internal fun basketLineQuantity(content: List<BasketItem>, b: BasketItem): Int =
+    content.filter { sameBasketLine(it, b) }.sumOf { it.quantity }
+
+/**
+ * Та же позиция корзины для подсчёта остатка/проверки операции: бренд+номер и либо одинаковый
+ * непустой код поставщика, либо (код неизвестен) та же строка/itemKey. Разных поставщиков с пустым кодом не склеиваем.
+ */
+internal fun basketItemSameOffer(a: BasketItem, b: BasketItem): Boolean {
+    if (a.basketId != b.basketId) return false
+    if (offerBrandKey(a.brand) != offerBrandKey(b.brand) || cleanNumber(a.number) != cleanNumber(b.number)) return false
+    val ca = cleanSupplierCode(a.supplierCode)
+    val cb = cleanSupplierCode(b.supplierCode)
+    if (ca.isNotEmpty() && cb.isNotEmpty()) return ca == cb
+    return sameBasketLine(a, b) || (a.itemKey.isNotBlank() && a.itemKey == b.itemKey)
+}
+
+internal fun basketItemQuantity(content: List<BasketItem>, b: BasketItem): Int =
+    content.filter { basketItemSameOffer(it, b) }.sumOf { it.quantity.coerceAtLeast(0) }
+
+/** То же ли это предложение поставщика, что и позиция корзины. itemKey не сравниваем при известном коде поставщика. */
+internal fun offerMatchesItem(o: Offer, b: BasketItem): Boolean {
+    if (offerBrandKey(o.brand) != offerBrandKey(b.brand) || cleanNumber(o.number) != cleanNumber(b.number)) return false
+    val oc = cleanSupplierCode(o.supplierCode)
+    val bc = cleanSupplierCode(b.supplierCode)
+    if (oc.isNotEmpty() && bc.isNotEmpty()) return oc == bc
+    // Код хотя бы у одной стороны неизвестен: пустой с пустым не склеиваем, верим только точному itemKey.
+    return o.itemKey.isNotBlank() && o.itemKey == b.itemKey
+}
 
 /**
  * Сколько всего можно заказать у поставщика: остаток [Offer.availability] вниз до кратности [Offer.packing].
@@ -297,6 +343,12 @@ internal fun remainingStock(offer: Offer, alreadyInCart: Int): Int? {
     val max = maxOrderQuantity(offer) ?: return null
     val pack = offer.packing.coerceAtLeast(1)
     return ((max - alreadyInCart.coerceAtLeast(0)).coerceAtLeast(0) / pack) * pack
+}
+
+/** Проверка перед добавлением в корзину: уже лежащее количество + новая порция не больше остатка поставщика. */
+internal fun ensureCanAdd(offer: Offer, alreadyInCart: Int, quantity: Int) {
+    val max = maxOrderQuantity(offer) ?: return   // availability <= 0 — ABCP остаток не сообщил
+    if (alreadyInCart.coerceAtLeast(0) + quantity > max) throw QuantityLimitExceeded(max)
 }
 
 /** Остаток предложения кешируем на пару минут: «+» в корзине не должен дёргать выдачу на каждое нажатие. */
@@ -346,9 +398,40 @@ class AbcpShop(private val session: SessionManager) {
     private val server by lazy { com.example.myapplication.server.AppServer(session.context) }
     /** Максимум к заказу по свежей выдаче: ключ offer → Timed(max; 0 — остаток неизвестен) */
     private val stockCache = java.util.concurrent.ConcurrentHashMap<String, Timed<Int>>()
+    /** Позиции noReturn из выдачи: переживают перезапуск (ключи с логином), чтобы не пропустить подтверждение */
+    private val noReturnKeys: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet<String>().apply {
+        addAll(session.noReturnKeys())
+    }
 
-    private fun stockKey(brand: String, number: String, itemKey: String, supplierCode: String): String =
-        "$login|${offerBrandKey(brand)}|${cleanNumber(number)}|$itemKey|$supplierCode"
+    private fun stockKey(brand: String, number: String, itemKey: String, supplierCode: String): String {
+        val code = cleanSupplierCode(supplierCode)
+        // itemKey у ABCP меняется между поиском и корзиной; при известном коде поставщика ключуем по стабильному признаку
+        return if (code.isNotEmpty()) "$login|${offerBrandKey(brand)}|${cleanNumber(number)}|$code"
+        else "$login|${offerBrandKey(brand)}|${cleanNumber(number)}|$itemKey"
+    }
+
+    private fun noReturnKey(brand: String, number: String, supplierCode: String): String =
+        "$login|${offerBrandKey(brand)}|${cleanNumber(number)}|${cleanSupplierCode(supplierCode)}"
+
+    private fun noReturnAnySupplierKey(brand: String, number: String): String =
+        "$login|${offerBrandKey(brand)}|${cleanNumber(number)}|*"
+
+    /** Запомнить noReturn из выдачи (включая скрытые строки): basket/content не всегда присылает это поле. */
+    private fun rememberNoReturn(offers: List<Offer>) {
+        val added = offers.filter { it.noReturn }.flatMap {
+            listOf(noReturnKey(it.brand, it.number, it.supplierCode), noReturnAnySupplierKey(it.brand, it.number))
+        }
+        if (added.isEmpty()) return
+        val before = noReturnKeys.size
+        noReturnKeys.addAll(added)
+        if (noReturnKeys.size > 5000) {
+            // не стираем всё: убираем только лишние старые записи
+            val iter = noReturnKeys.iterator()
+            var remove = noReturnKeys.size - 4000
+            while (remove-- > 0 && iter.hasNext()) { iter.next(); iter.remove() }
+        }
+        if (noReturnKeys.size != before) session.saveNoReturnKeys(noReturnKeys.toSet())
+    }
 
     suspend fun brands(number: String): List<BrandHit> = emptyIfNoResults {
         items(if (isGuest) server.guestBrands(number) else orGuest({ server.guestBrands(number) }) { call { api.searchBrands(login, psw, number) } })
@@ -375,8 +458,15 @@ class AbcpShop(private val session: SessionManager) {
             }
         )
             .mapNotNull { it.toOffer() }
-            // Цена 0 или меньше — ошибка прайса поставщика, заказать такое нельзя
-            .filter { it.price > 0 }
+            .also { rememberNoReturn(it) }
+            // Помним noReturn позиции из прошлых выдач: в свежем ответе поле может не прийти, а предупредить нужно
+            .map { o ->
+                if (!o.noReturn && (noReturnKey(o.brand, o.number, o.supplierCode) in noReturnKeys ||
+                        noReturnAnySupplierKey(o.brand, o.number) in noReturnKeys)) o.copy(noReturn = true) else o
+            }
+            // Цена 0 или меньше — ошибка прайса, отрицательный остаток — аномалия ABCP (резерв/пересорт):
+            // клиенту такие строки не показываем. Ноль оставляем как «остаток неизвестен».
+            .filter(::offerVisible)
             .sortedWith(compareBy<Offer> { it.price }.thenBy { it.deliveryHours })
     }
 
@@ -470,14 +560,16 @@ class AbcpShop(private val session: SessionManager) {
     /** «С этим товаром покупают» — статистика магазина меняется медленно: по бренду и номеру помним 30 минут */
     suspend fun advices(brand: String, number: String): List<BrandHit> {
         val key = offerBrandKey(brand) + "|" + cleanNumber(number)
-        MemoryCache.advices[key]?.fresh(MemoryCache.ADVICES_TTL_MS)?.let { return it }
+        val owner = login
+        MemoryCache.advices[key]?.fresh(MemoryCache.ADVICES_TTL_MS, owner)?.let { return it }
         val list = try {
             // «No results» — тоже ответ: запоминаем пустой список, а не спрашиваем заново
-            emptyIfNoResults { items(call { api.advices(login, psw, brand, number) }).mapNotNull { it.toBrandHit() } }
+            emptyIfNoResults { items(call { api.advices(owner, psw, brand, number) }).mapNotNull { it.toBrandHit() } }
         } catch (e: NoApiAccess) {
             emptyList()
         }
-        MemoryCache.putAdvices(key, list)
+        // Пока шёл запрос, могли выйти из аккаунта — чужому клиенту ответ не кладём
+        if (login == owner) MemoryCache.putAdvices(key, list, owner)
         return list
     }
 
@@ -503,7 +595,19 @@ class AbcpShop(private val session: SessionManager) {
     }
 
     suspend fun basket(): List<BasketItem> {
-        val baskets = runCatching { idNames(call { api.basketMultibasket(login, psw) }) }.getOrDefault(emptyList())
+        val baskets = try {
+            idNames(call { api.basketMultibasket(login, psw) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: AbcpNetworkError) {
+            throw e   // сеть пропала: не подменяем все корзины одной основной
+        } catch (e: AbcpException) {
+            // «мультикорзины нет»/метод не поддерживается — можно читать основную; сбой/отказ — показываем ошибку
+            val m = e.message.orEmpty().lowercase()
+            if (m.contains("no results") || m.contains("not found") || m.contains("unknown") ||
+                m.contains("not support") || m.contains("не найден") || m.contains("не поддерж")) emptyList()
+            else throw e
+        }
         if (baskets.size <= 1) return basketContent(baskets.firstOrNull())
         return baskets.flatMap { basketContent(it) }
     }
@@ -511,10 +615,26 @@ class AbcpShop(private val session: SessionManager) {
     private suspend fun basketContent(b: IdName?): List<BasketItem> =
         items(call { api.basketContent(login, psw, b?.id) })
             .mapNotNull { it.toBasketItem()?.copy(basketId = b?.id, basketName = b?.name) }
+            .map { withKnownNoReturn(it) }
 
     /** Одна корзина по её id (null — основная) — для сверки после сбоя. */
     private suspend fun basketContentById(basketId: String?): List<BasketItem> =
-        items(call { api.basketContent(login, psw, basketId) }).mapNotNull { it.toBasketItem()?.copy(basketId = basketId) }
+        items(call { api.basketContent(login, psw, basketId) })
+            .mapNotNull { it.toBasketItem()?.copy(basketId = basketId) }
+            .map { withKnownNoReturn(it) }
+
+    private fun withKnownNoReturn(b: BasketItem): BasketItem =
+        if (!b.noReturn && (noReturnKey(b.brand, b.number, b.supplierCode) in noReturnKeys ||
+                noReturnAnySupplierKey(b.brand, b.number) in noReturnKeys)) b.copy(noReturn = true) else b
+
+    private suspend fun basketItemMatchesOffer(o: Offer, b: BasketItem): Boolean {
+        if (offerBrandKey(o.brand) != offerBrandKey(b.brand) || cleanNumber(o.number) != cleanNumber(b.number)) return false
+        val oc = cleanSupplierCode(o.supplierCode)
+        val rawBc = cleanSupplierCode(b.supplierCode)
+        val bc = if (rawBc.isNotEmpty()) rawBc else supplierCodeOrLookup(b)
+        return if (oc.isNotEmpty() && bc.isNotEmpty()) oc == bc
+        else o.itemKey.isNotBlank() && o.itemKey == b.itemKey
+    }
 
     /**
      * «Повторить заказ», шаг 1 — только подбор, в корзину ничего не кладём: для каждой позиции то же
@@ -545,7 +665,14 @@ class AbcpShop(private val session: SessionManager) {
     /** Шаг 2 — отмеченные строки в корзину. Возвращает, что не добавилось. */
     suspend fun addRepeat(lines: List<RepeatLine>): List<String> =
         lines.filter { it.offer != null }.mapNotNull { l ->
-            if (runCatching { addToBasket(l.offer!!, l.qty) }.isSuccess) null else l.source.title
+            try {
+                addToBasket(l.offer!!, l.qty)
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                l.source.title
+            }
         }
 
     /** Запомнить остаток из свежей выдачи: корзина потом не спрашивает ABCP лишний раз. */
@@ -562,7 +689,7 @@ class AbcpShop(private val session: SessionManager) {
     suspend fun countInBasket(o: Offer): Int? {
         if (o.itemKey.isBlank()) return null
         return try {
-            basketContentById(null).filter { offerMatchesItem(o, it) }.sumOf { it.quantity }
+            basketContentById(null).filter { basketItemMatchesOffer(o, it) }.sumOf { it.quantity }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -585,7 +712,7 @@ class AbcpShop(private val session: SessionManager) {
         } catch (e: Exception) {
             return null
         }
-        val o = found.firstOrNull { offerMatchesItem(it, b) } ?: return null
+        val o = found.firstOrNull { basketItemMatchesOffer(it, b) } ?: return null
         val max = maxOrderQuantity(o)
         stockCache[key] = Timed(max ?: 0, login)
         return max
@@ -593,7 +720,19 @@ class AbcpShop(private val session: SessionManager) {
 
     suspend fun addToBasket(o: Offer, quantity: Int) {
         rememberAvailability(listOf(o))
-        setBasketQuantity(o.brand, o.number, o.itemKey, o.supplierCode, quantity)
+        // Ошибку чтения корзины пробрасываем: иначе создадим вторую строку с новым itemKey и обойдём остаток.
+        val content = basketContentById(null)
+        val existing = content.filter { basketItemMatchesOffer(o, it) }
+        val totalExisting = existing.sumOf { it.quantity.coerceAtLeast(0) }
+        ensureCanAdd(o, totalExisting, quantity)
+        if (existing.isEmpty()) {
+            setBasketQuantity(o.brand, o.number, o.itemKey, o.supplierCode, quantity)
+            return
+        }
+        val base = existing.firstOrNull { it.errorMessage.isNullOrBlank() && it.quantity > 0 } ?: existing.first()
+        // Только увеличиваем существующую строку (её itemKey ABCP знает); старые дубли не удаляем здесь,
+        // чтобы сбой на середине не потерял их количество — они останутся отдельными строками до ручного удаления.
+        setBasketQuantity(base.brand, base.number, base.itemKey, supplierCodeOrLookup(base), quantity, base.basketId)
     }
 
     /**
@@ -605,7 +744,13 @@ class AbcpShop(private val session: SessionManager) {
             newQty == b.quantity -> Unit
             newQty > b.quantity -> {
                 val max = maxOrderableFor(b)
-                if (max != null && newQty > max) throw QuantityLimitExceeded(max)
+                if (max != null) {
+                    val content = basketContentById(b.basketId)
+                    // Учитываем и дубли той же позиции (старые версии могли создать вторую строку с другим itemKey)
+                    val sameTotal = basketItemQuantity(content, b)
+                    val others = (sameTotal - b.quantity.coerceAtLeast(0)).coerceAtLeast(0)
+                    if (others + newQty > max) throw QuantityLimitExceeded(max)
+                }
                 setBasketQuantity(b.brand, b.number, b.itemKey, supplierCodeOrLookup(b), newQty - b.quantity, b.basketId)
             }
             newQty <= 0 -> removeFromBasket(b)
@@ -618,13 +763,15 @@ class AbcpShop(private val session: SessionManager) {
                     // пропала — удаление прошло, возвращаем её с новым количеством
                     val content = try {
                         basketContentById(b.basketId)
+                    } catch (c: CancellationException) {
+                        throw c
                     } catch (c: Exception) {
                         throw e
                     }
-                    if (basketQuantity(content, b) > 0) throw e
+                    if (basketLineQuantity(content, b) > 0) throw e
                 }
                 val title = "${b.brand} ${b.number}".trim()
-                when (addChecked(b, newQty)) {
+                when (addChecked(b, newQty, byLine = true)) {
                     true -> Unit
                     false -> throw BasketPositionLost(
                         AppConfig.text(
@@ -652,7 +799,7 @@ class AbcpShop(private val session: SessionManager) {
      * задвоил бы количество. Поэтому перечитываем корзину и повторяем (один раз), только если позиции там нет.
      * [already] — сколько таких же штук уже лежит. true — в корзине, false — нет, null — проверить не удалось.
      */
-    private suspend fun addChecked(b: BasketItem, qty: Int, already: Int = 0): Boolean? {
+    private suspend fun addChecked(b: BasketItem, qty: Int, already: Int = 0, byLine: Boolean = false): Boolean? {
         repeat(2) {
             try {
                 setBasketQuantity(b.brand, b.number, b.itemKey, supplierCodeOrLookup(b), qty, b.basketId)
@@ -667,7 +814,8 @@ class AbcpShop(private val session: SessionManager) {
                 } catch (c: Exception) {
                     return null
                 }
-                if (basketQuantity(content, b) > already) return true
+                val have = if (byLine) basketLineQuantity(content, b) else basketItemQuantity(content, b)
+                if (have > already) return true
             }
         }
         return false
@@ -711,7 +859,7 @@ class AbcpShop(private val session: SessionManager) {
                     clearBasket(basketId)
                     val restored = mutableListOf<BasketItem>()
                     items.filter { it !in drop }.forEach { b ->
-                        if (addChecked(b, b.quantity, basketQuantity(restored, b)) == true) {
+                        if (addChecked(b, b.quantity, basketItemQuantity(restored, b)) == true) {
                             restored.add(b)
                         } else {
                             failed.add("${b.brand} ${b.number}".trim())
@@ -730,30 +878,59 @@ class AbcpShop(private val session: SessionManager) {
         }
 
     private suspend fun clearBasket(basketId: String?) {
-        val r = try {
-            call(retry = false) {
-                api.basketClear(auth() + (basketId?.let { mapOf("basketId" to it) } ?: emptyMap()))
-            }.asJsonObjectOrNull()
-        } catch (e: AbcpNetworkError) {
-            // Ответ потерялся, а корзина могла очиститься: пуста — продолжаем возвращать позиции, нет — ничего не тронуто
-            if (basketContentById(basketId).isNotEmpty()) throw e
+        var lastNet: AbcpNetworkError? = null
+        // Очистка идемпотентна: если ответ потерялся, повтор безопасен и подтверждает, что корзина действительно пуста
+        repeat(3) { attempt ->
+            val r = try {
+                call(retry = false) {
+                    api.basketClear(auth() + (basketId?.let { mapOf("basketId" to it) } ?: emptyMap()))
+                }.asJsonObjectOrNull()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: AbcpNetworkError) {
+                lastNet = e
+                if (attempt < 2) {
+                    kotlinx.coroutines.delay(400L * (attempt + 1))
+                    return@repeat
+                }
+                // Все повторы не дошли: корзина могла очиститься. Проверяем; не вышло прочитать — считаем,
+                // что очистилась, и всё равно пробуем вернуть позиции (иначе клиент остался бы с пустой корзиной)
+                val left = try {
+                    basketContentById(basketId)
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (c: Exception) {
+                    return
+                }
+                if (left.isEmpty()) return
+                throw e
+            }
+            if (r?.str("status") == "0") throw AbcpException(
+                cleanAbcpMessage(r.str("errorMessage")) ?: AppConfig.text("cart.clear_error_short", "Не удалось очистить корзину")
+            )
             return
         }
-        if (r?.str("status") == "0") throw AbcpException(
-            cleanAbcpMessage(r.str("errorMessage")) ?: AppConfig.text("cart.clear_error_short", "Не удалось очистить корзину")
-        )
+        throw lastNet ?: AbcpException(AppConfig.text("cart.clear_error_short", "Не удалось очистить корзину"))
     }
 
-    /** Код поставки из корзины; если ABCP отдал 0/пусто — пробуем поднять настоящий код из выдачи по itemKey. */
+    /** Код поставки из корзины; если ABCP отдал 0/пусто — пробуем поднять настоящий код из выдачи (сначала точный itemKey). */
     private suspend fun supplierCodeOrLookup(b: BasketItem): String {
         val code = cleanSupplierCode(b.supplierCode)
         if (code.isNotEmpty()) return code
-        return runCatching {
-            offers(b.number, b.brand).firstOrNull {
-                it.itemKey == b.itemKey ||
-                    (offerBrandKey(it.brand) == offerBrandKey(b.brand) && cleanNumber(it.number) == cleanNumber(b.number))
-            }?.let { cleanSupplierCode(it.supplierCode) }
-        }.getOrNull().orEmpty()
+        return try {
+            val found = offers(b.number, b.brand)
+            val exact = if (b.itemKey.isNotBlank()) found.firstOrNull { it.itemKey == b.itemKey } else null
+            if (exact != null) return cleanSupplierCode(exact.supplierCode)
+            // По бренду+номеру подставляем код, только если поставщик один — иначе можно взять чужой оффер
+            val codes = found.filter {
+                offerBrandKey(it.brand) == offerBrandKey(b.brand) && cleanNumber(it.number) == cleanNumber(b.number)
+            }.map { cleanSupplierCode(it.supplierCode) }.filter { it.isNotEmpty() }.distinct()
+            codes.singleOrNull().orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ""
+        }
     }
 
     private suspend fun setBasketQuantity(
@@ -863,16 +1040,20 @@ class AbcpShop(private val session: SessionManager) {
         return out
     }
 
-    /** Оформляет каждую корзину, где есть позиции. Возвращает номера созданных заказов. */
-    suspend fun placeOrder(c: OrderChoice, basketIds: List<String?> = listOf(null)): List<String> {
+    /** Оформляет каждую корзину, где есть позиции. Возвращает номера созданных заказов и список неоформленных корзин. */
+    suspend fun placeOrder(c: OrderChoice, basketIds: List<String?> = listOf(null)): OrderPlacement {
         val numbers = mutableListOf<String>()
+        val failed = mutableListOf<String?>()
         var lastError: Exception? = null
         for (id in basketIds.distinct()) {
             try {
                 numbers += placeOrderOne(c, id)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 com.example.myapplication.Analytics.error("Оформление → basket/order", e)
                 lastError = e
+                failed += id
             }
         }
         if (numbers.isEmpty()) {
@@ -880,7 +1061,7 @@ class AbcpShop(private val session: SessionManager) {
             MemoryCache.checkoutLists = null
             throw lastError ?: AbcpException(AppConfig.text("checkout.not_placed", "Заказ не оформлен"))
         }
-        return numbers
+        return OrderPlacement(numbers, failed)
     }
 
     private suspend fun placeOrderOne(c: OrderChoice, basketId: String?): List<String> {
@@ -1025,7 +1206,7 @@ private fun JsonElement.toOffer(): Offer? {
         supplierCode = cleanSupplierCode(o.str("supplierCode")),
         itemKey = o.str("itemKey").orEmpty(),
         supplier = o.str("distributorCode").orEmpty(),
-        noReturn = o.str("noReturn").let { it == "1" || it == "true" },
+        noReturn = parseNoReturn(o.str("noReturn")),
         badges = parseSupplierBadges(o.str("supplierDescription")),
         deadlineLabel = o.str("deadlineReplace")?.let(::stripHtml)?.takeIf { it.isNotBlank() },
         supplierColor = o.str("supplierColor"),
@@ -1077,6 +1258,13 @@ fun withConfirmations(offers: List<Offer>): List<Offer> {
 /** ABCP иногда отдаёт supplierCode числом 0 (JsonPrimitive.asString → «0»); basket/add такой код отвергает. */
 internal fun cleanSupplierCode(raw: String?): String = raw?.trim()?.takeIf { it != "0" }.orEmpty()
 
+/** ABCP noReturn: «1»/«true»/true → true; пусто/«0»/false → false. */
+internal fun parseNoReturn(raw: String?): Boolean =
+    raw?.trim()?.let { it == "1" || it.equals("true", ignoreCase = true) } == true
+
+/** Строка выдачи, которую можно показать клиенту: цена > 0 и остаток не отрицательный (отрицательный — аномалия ABCP). */
+internal fun offerVisible(o: Offer): Boolean = o.price > 0 && o.availability >= 0
+
 /** Поля basket/add для изменения количества; при отсутствии кода поставки поле не отправляем вовсе. */
 internal fun basketQuantityFields(
     auth: Map<String, String>,
@@ -1109,7 +1297,8 @@ private fun JsonElement.toBasketItem(): BasketItem? {
         errorMessage = cleanAbcpMessage(o.str("errorMessage")),
         code = o.str("code").orEmpty(),
         originLabel = listOf("deadlineReplace", "deadlineLabel", "distributorName", "supplierName", "supplier", "distributor")
-            .firstNotNullOfOrNull { key -> o.str(key)?.let(::stripHtml)?.takeIf { it.isNotBlank() } }
+            .firstNotNullOfOrNull { key -> o.str(key)?.let(::stripHtml)?.takeIf { it.isNotBlank() } },
+        noReturn = parseNoReturn(o.str("noReturn"))
     )
 }
 

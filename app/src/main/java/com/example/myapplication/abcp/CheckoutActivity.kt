@@ -60,6 +60,8 @@ class CheckoutActivity : ComponentActivity() {
                 var done by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
                 // Сколько позиций осталось в корзине после оформления (ABCP взял в заказ не всё)
                 var leftover by rememberSaveable { mutableIntStateOf(0) }
+                // Часть корзин не оформилась — сообщение не должно зависеть от фонового обновления корзины
+                var partialBaskets by rememberSaveable { mutableStateOf<String?>(null) }
                 var emptyBasket by remember { mutableStateOf(false) }
                 val keyboard = LocalSoftwareKeyboardController.current
                 val focus = LocalFocusManager.current
@@ -83,6 +85,8 @@ class CheckoutActivity : ComponentActivity() {
                 var checkManager by rememberSaveable { mutableStateOf(false) }
                 var reload by remember { mutableIntStateOf(0) }
                 var showItems by remember { mutableStateOf(false) }
+                // Перед заказом с невозвратными позициями — таблица и подтверждение «Ок»
+                var noReturnConfirm by remember { mutableStateOf(false) }
                 // Сообщение, которое переживает перечитывание корзины (например, «изменились цены»)
                 var notice by remember { mutableStateOf<String?>(null) }
                 // Когда заказ можно забрать: самая долгая позиция корзины (0 часов — всё в магазине);
@@ -93,7 +97,9 @@ class CheckoutActivity : ComponentActivity() {
                     com.example.myapplication.StoreInfo.schedule
                 )
                 fun ecomItems() = basket.map { com.example.myapplication.Analytics.Item(it.brand, it.number, it.description, it.price, it.quantity) }
+                val loadGeneration = remember { intArrayOf(0) }
                 LaunchedEffect(reload) {
+                    val my = ++loadGeneration[0]
                     // Заказ уже оформлен (экран восстановлен системой) — корзину и варианты не грузим
                     if (done != null) {
                         loading = false
@@ -102,10 +108,13 @@ class CheckoutActivity : ComponentActivity() {
                     loading = true
                     error = null
                     try {
-                        basket = shop.basket()
+                        val loadedBasket = shop.basket()
+                        if (my != loadGeneration[0]) return@LaunchedEffect
+                        basket = loadedBasket
                         emptyBasket = basket.isEmpty()
                         if (emptyBasket) return@LaunchedEffect
                         val o = shop.checkoutOptions(basket)
+                        if (my != loadGeneration[0]) return@LaunchedEffect
                         // Перечитали после «изменились цены» — выбор клиента сохраняем, если вариант ещё есть.
                         // Иначе: вариант один — выбираем его сами
                         fun keep(cur: String?, list: List<IdName>) = cur?.takeIf { c -> list.any { it.id == c } } ?: list.singleOrNull()?.id
@@ -124,10 +133,11 @@ class CheckoutActivity : ComponentActivity() {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        if (my != loadGeneration[0]) return@LaunchedEffect
                         com.example.myapplication.Analytics.error("Оформление → варианты доставки", e)
                         error = userMessage(e, AppConfig.text("checkout.load_error", "Не удалось загрузить варианты оформления"))
                     } finally {
-                        loading = false
+                        if (my == loadGeneration[0]) loading = false
                     }
                 }
 
@@ -162,14 +172,9 @@ class CheckoutActivity : ComponentActivity() {
 
                 // Отправка заказа: вынесена из кнопки, чтобы панель подтверждения жила в Scaffold.bottomBar
                 // и не перекрывала форму (раньше — Box поверх прокрутки и ручной Spacer(120.dp))
-                val submit = submit@{
-                    // Согласие не отмечено — заказ не отправляем (галочка включается настройкой)
-                    if (showTerms && !terms) {
-                        error = AppConfig.text("checkout.terms_required", "Поставьте галочку согласия с условиями")
-                        return@submit
-                    }
+                fun sendOrder() {
                     // Второе нажатие, пока летит первое, создало бы второй заказ
-                    if (sending) return@submit
+                    if (sending) return
                     sending = true
                     error = null
                     val choice = OrderChoice(
@@ -187,7 +192,12 @@ class CheckoutActivity : ComponentActivity() {
                     val sentItems = ecomItems()
                     scope.launch {
                         try {
-                            val numbers = shop.placeOrder(choice, basketIds = sent.map { it.basketId })
+                            val placement = shop.placeOrder(choice, basketIds = sent.map { it.basketId })
+                            val numbers = placement.numbers
+                            if (placement.failedBasketIds.isNotEmpty()) partialBaskets = AppConfig.text(
+                                "checkout.partial_baskets",
+                                "Не все корзины удалось оформить. Проверьте «Мои заказы» и корзину."
+                            )
                             // Статистику отправляем сразу, до любых ожиданий: «Мои заказы» закрывает экран
                             // и отменяет эту корутину — заказ не должен из-за этого выпасть из отчётов
                             done = ArrayList(numbers)
@@ -275,6 +285,32 @@ class CheckoutActivity : ComponentActivity() {
                         }
                     }
                 }
+                val submit = submit@{
+                    // Согласие не отмечено — заказ не отправляем (галочка включается настройкой)
+                    if (showTerms && !terms) {
+                        error = AppConfig.text("checkout.terms_required", "Поставьте галочку согласия с условиями")
+                        return@submit
+                    }
+                    if (sending) return@submit
+                    // Среди позиций есть невозвратные — сначала явная таблица и подтверждение «Ок»
+                    if (basket.any { it.noReturn }) {
+                        noReturnConfirm = true
+                        return@submit
+                    }
+                    sendOrder()
+                }
+                if (noReturnConfirm) NoReturnDialog(
+                    items = basket.filter { it.noReturn }.map { NoReturnLine("${it.brand} ${it.number} × ${it.quantity}", it.description) },
+                    note = AppConfig.text(
+                        "checkout.no_return_confirm",
+                        "Некоторые товары нельзя вернуть или обменять. Нажмите «Ок», чтобы подтвердить заказ."
+                    ),
+                    onDismiss = { noReturnConfirm = false },
+                    onConfirm = {
+                        noReturnConfirm = false
+                        sendOrder()
+                    }
+                )
 
                 Scaffold(
                     topBar = { TopAppBar(navigationIcon = { com.example.myapplication.ui.BackButton() }, title = { Text(AppConfig.text("checkout.title", "Оформление заказа")) }) },
@@ -306,6 +342,10 @@ class CheckoutActivity : ComponentActivity() {
                                         AppConfig.text("checkout.leftover", "В заказ не попали {0} поз. — они остались в корзине", leftover),
                                         color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center
                                     )
+                                }
+                                partialBaskets?.let {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                                 }
                                 Spacer(Modifier.height(16.dp))
                                 com.example.myapplication.push.BatteryHintCard(Modifier.padding(bottom = 16.dp))

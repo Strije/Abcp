@@ -17,6 +17,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import retrofit2.Response
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -97,8 +99,9 @@ object ApiAccess {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val requestMutex = Mutex()
 
-    suspend fun request(ctx: Context) {
+    suspend fun request(ctx: Context) = requestMutex.withLock {
         com.example.myapplication.Analytics.event("access_request", mapOf("missing" to missing.orEmpty().joinToString(",")))
         AppServer(ctx).accessRequest(missing.orEmpty())
         val now = System.currentTimeMillis()

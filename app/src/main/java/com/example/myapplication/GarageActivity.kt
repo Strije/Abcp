@@ -65,16 +65,22 @@ fun GarageScreen(unread: Int = -1) {
     var favorite by remember { mutableStateOf(GarageFavorite.get(ctx)) }
     var toDelete by remember { mutableStateOf<GarageCar?>(null) }
 
+    val loadGeneration = remember { intArrayOf(0) }
     LaunchedEffect(reload) {
+        val my = ++loadGeneration[0]
         loading = true
         error = null
         try {
-            cars = loadGarage(ctx)
+            val list = loadGarage(ctx)
+            if (my == loadGeneration[0]) cars = list
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
+            if (my != loadGeneration[0]) return@LaunchedEffect
             com.example.myapplication.Analytics.error("Гараж → загрузка", e)
             error = AppConfig.text("garage.load_error", "Не удалось загрузить гараж. Проверьте интернет.")
         } finally {
-            loading = false
+            if (my == loadGeneration[0]) loading = false
         }
     }
     // Вернулись из подбора, где могли добавить машину: перечитываем, только если кэш сброшен или устарел
@@ -157,7 +163,8 @@ fun GarageScreen(unread: Int = -1) {
                     }
                 }
                 item { com.example.myapplication.OneTimeHint("garage_star", AppConfig.text("garage.star_hint", "Нажмите ☆ у машины — она появится на главной как «Моя машина». Запчасти для неё — в одно касание.")) }
-                items(sorted, key = { it.key }) { car ->
+                // Индекс в ключе: две машины с одинаковыми VIN/номером (или без них) не должны ронять список
+                items(sorted.withIndex().toList(), key = { (i, car) -> "$i|${car.key}" }) { (_, car) ->
                     GarageCarCard(
                         car = car,
                         favorite = car.key == favorite,

@@ -48,11 +48,13 @@ data class RoutePlace(
 
 fun routePlace(address: String, fallbackCity: String): RoutePlace {
     val a = address.trim()
-    val city = fallbackCity.trim().ifEmpty { AppConfig.city.trim() }
-    if (a.isEmpty()) return RoutePlace(city, "")
     val store = AppConfig.stores.firstOrNull {
         it.address.equals(a, ignoreCase = true) || it.name.equals(a, ignoreCase = true)
     }
+    // Город магазина важнее общего города настроек: магазины могут быть в разных городах
+    val city = store?.city?.trim()?.takeIf { it.isNotEmpty() }
+        ?: fallbackCity.trim().ifEmpty { AppConfig.city.trim() }
+    if (a.isEmpty()) return RoutePlace(city, "")
     // Если адрес уже начинается с города — не повторяем его в запросе
     val clean = if (city.isNotEmpty() && a.startsWith(city, ignoreCase = true)) {
         a.substring(city.length).trimStart(' ', ',', '-').ifEmpty { a }

@@ -14,6 +14,11 @@ class SessionManager(val context: Context) {
     private val hints = context.getSharedPreferences("login_hint", Context.MODE_PRIVATE)
     fun lastLogin(): String = hints.getString("last_login", "") ?: ""
 
+    /** Признаки noReturn из выдачи: переживают перезапуск, ключи уже содержат логин. */
+    private val noReturnPrefs = context.getSharedPreferences("abcp_no_return", Context.MODE_PRIVATE)
+    fun noReturnKeys(): Set<String> = noReturnPrefs.getStringSet("keys", emptySet())?.toSet() ?: emptySet()
+    fun saveNoReturnKeys(keys: Set<String>) { noReturnPrefs.edit().putStringSet("keys", keys).apply() }
+
     fun login(): String = prefs.getString("login", "") ?: ""
     fun passMd5(): String = prefs.getString("pass_md5", "") ?: ""
     fun isLoggedIn(): Boolean = login().isNotBlank() && passMd5().isNotBlank()

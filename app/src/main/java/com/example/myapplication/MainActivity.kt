@@ -36,9 +36,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Нажатие на уведомление RuStore открывает главный экран, ссылка из рассылки — в extras «link»
-        if (savedInstanceState == null && Tips.onboardingDone(this)) {
-            DeepLink.from(intent)?.let { DeepLink.open(this, DeepLink.parse(it), withHome = true); finish(); return }
+        // Нажатие на уведомление RuStore открывает главный экран, ссылка из рассылки — в extras «link».
+        // Если обучение ещё не пройдено — ссылку запоминаем и откроем сразу после него, а не потеряем.
+        val pendingDeepLink = if (savedInstanceState == null) DeepLink.from(intent) else null
+        if (pendingDeepLink != null && Tips.onboardingDone(this)) {
+            DeepLink.open(this, DeepLink.parse(pendingDeepLink), withHome = true); finish(); return
         }
 
         val session = SessionManager(this)
@@ -49,7 +51,15 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     var showOnboarding by remember { mutableStateOf(!Tips.onboardingDone(this@MainActivity)) }
                     if (showOnboarding) {
-                        Surface { OnboardingScreen(onFinish = { showOnboarding = false }) }
+                        Surface {
+                            OnboardingScreen(onFinish = {
+                                showOnboarding = false
+                                if (pendingDeepLink != null) {
+                                    DeepLink.open(this@MainActivity, DeepLink.parse(pendingDeepLink), withHome = true)
+                                    finish()
+                                }
+                            })
+                        }
                         return@Surface
                     }
                     var checkingAutoLogin by remember { mutableStateOf(true) }

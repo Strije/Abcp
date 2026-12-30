@@ -82,10 +82,12 @@ private fun UnitDetailsScreen(
     var loading by remember { mutableStateOf(true) }
     var reload by remember { mutableIntStateOf(0) }
 
+    val loadGeneration = remember { intArrayOf(0) }
     LaunchedEffect(ctx.catalog, unit.unitId, unit.ssd, reload) {
+        val my = ++loadGeneration[0]
         loading = true
         error = null
-        runCatching {
+        try {
             // Детали узла и разметку схемы грузим параллельно — номера поверх схемы появляются сразу
             coroutineScope {
                 val detailsJob = async { repo.listDetailByUnit(ctx, unit) }
@@ -93,13 +95,20 @@ private fun UnitDetailsScreen(
                     // Разметка схемы не критична: без неё список деталей всё равно работает
                     runCatching { repo.listImageMapByUnit(ctx, unit) }.getOrDefault(emptyList())
                 }
-                details = detailsJob.await()
-                mapItems = mapJob.await()
+                val loadedDetails = detailsJob.await()
+                val loadedMap = mapJob.await()
+                if (my == loadGeneration[0]) {
+                    details = loadedDetails
+                    mapItems = loadedMap
+                }
             }
-        }.onFailure { e ->
-            error = laximoUserMessage(e)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (my == loadGeneration[0]) error = laximoUserMessage(e)
+        } finally {
+            if (my == loadGeneration[0]) loading = false
         }
-        loading = false
     }
 
     val codes = remember(details) {
@@ -116,20 +125,18 @@ private fun UnitDetailsScreen(
         if (selectedCode.isNullOrBlank()) {
             emptyList<IndexedDetail>() to indexedDetails
         } else {
-            indexedDetails.partition { it.detail.codeOnImage == selectedCode }
+            indexedDetails.partition { it.detail.codeOnImage?.trim() == selectedCode }
         }
     }
     var showOthers by remember(selectedCode) { mutableStateOf(false) }
 
     val onSelectSchemeCode: (String) -> Unit = remember {
-        { code -> selectedCode = code }
+        { code -> selectedCode = code.trim() }
     }
 
     fun onDetailClick(detail: LaximoDetail) {
-        detail.codeOnImage?.let { code ->
-            if (code.isNotBlank()) {
-                selectedCode = code
-            }
+        detail.codeOnImage?.trim()?.takeIf { it.isNotBlank() }?.let { code ->
+            selectedCode = code
         }
     }
 

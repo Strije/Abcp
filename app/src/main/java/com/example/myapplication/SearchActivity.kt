@@ -166,7 +166,8 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null, foc
                 // Что ищут, а у нас нет — список для закупки
                 if (found.isEmpty()) com.example.myapplication.Analytics.event("search_empty", mapOf("number" to n))
                 val auto = autoPickBrand(found, preferredBrand)
-                if (auto != null) { if (onScreen()) openOffers(ctx, auto) }
+                // Автовыбор можно выключить с сервера (flags.brand_autopick=off): тогда всегда показываем список брендов
+                if (auto != null && AppConfig.flag("brand_autopick")) { if (onScreen()) openOffers(ctx, auto) }
                 else if (found.size > 1) picking = scope.launch {
                     try {
                         val votes = shop.dominantBrand(found)
@@ -240,8 +241,21 @@ fun SearchScreen(prefillNumber: String = "", preferredBrand: String? = null, foc
                             else FaGlyph(FaIcons.Camera, AppConfig.text("search.photo", "Сфотографировать упаковку"))
                         }
                         DropdownMenu(expanded = scanMenu, onDismissRequest = { scanMenu = false }) {
-                            DropdownMenuItem(text = { Text(AppConfig.text("search.photo", "Сфотографировать упаковку")) }, onClick = { scanMenu = false; takePhoto.launch(photoUri) })
-                            DropdownMenuItem(text = { Text(AppConfig.text("search.gallery", "Выбрать фото из галереи")) }, onClick = { scanMenu = false; pickPhoto.launch("image/*") })
+                            DropdownMenuItem(text = { Text(AppConfig.text("search.photo", "Сфотографировать упаковку")) }, onClick = {
+                                scanMenu = false
+                                // На устройстве без камеры/обработчика снимка запуск бросает ActivityNotFoundException
+                                runCatching { takePhoto.launch(photoUri) }.onFailure { e ->
+                                    com.example.myapplication.Analytics.error("Поиск → камера недоступна", e)
+                                    scanError = AppConfig.text("search.photo_open_error", "Не удалось открыть камеру или галерею на этом устройстве.")
+                                }
+                            })
+                            DropdownMenuItem(text = { Text(AppConfig.text("search.gallery", "Выбрать фото из галереи")) }, onClick = {
+                                scanMenu = false
+                                runCatching { pickPhoto.launch("image/*") }.onFailure { e ->
+                                    com.example.myapplication.Analytics.error("Поиск → галерея недоступна", e)
+                                    scanError = AppConfig.text("search.photo_open_error", "Не удалось открыть камеру или галерею на этом устройстве.")
+                                }
+                            })
                         }
                     }
                 },

@@ -16,14 +16,31 @@ object CartState {
     private val shown = mutableIntStateOf(0)
     /** Когда счётчик последний раз стал известен (0 — ещё ни разу) */
     @Volatile private var knownAt = 0L
+    /** Поколение обновлений: устаревший ответ не должен перезаписать более свежий счётчик */
+    @Volatile private var generation = 0L
 
     var count: Int
         get() = shown.intValue
         set(value) { shown.intValue = value; knownAt = System.currentTimeMillis() }
 
+    /** Сбросить счётчик, например при выходе из аккаунта: старые запросы больше не применятся. */
+    fun reset() {
+        generation++
+        shown.intValue = 0
+        knownAt = 0L
+    }
+
     /** Перечитать корзину сейчас — после того, как её изменили. */
     suspend fun refresh(shop: AbcpShop) {
-        runCatching { shop.basket() }.onSuccess { count = it.size }
+        val token = ++generation
+        val basket = try {
+            shop.basket()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return
+        }
+        if (token == generation) count = basket.size
     }
 
     /** Для значка в шапке: счётчик свежий (моложе 20 секунд) — корзину на каждом экране заново не читаем. */

@@ -97,7 +97,9 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
     fun https(key: String) = page[key]?.trim()?.takeIf { it.startsWith("https://") }
 
     fun parseClosed(v: String): Set<String>? =
-        if (v.trim().lowercase() in NO_WORDS || v.isBlank()) emptySet()
+        // Пустое значение поле не задаёт — наследуем прежние закрытые даты; «нет» явно очищает список
+        if (v.trim().lowercase() in NO_WORDS) emptySet()
+        else if (v.isBlank()) null
         else v.split(',', ';', ' ').map { it.trim() }.filter { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) }.toSet()
             .takeIf { it.isNotEmpty() }
 
@@ -117,7 +119,8 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
         val address = page["stores.$i.address"]?.takeIf { it.isNotBlank() }
         val phone = page["stores.$i.phone"]?.let { normalizePagePhone(it) }
         val name = page["stores.$i.name"]?.takeIf { it.isNotBlank() }
-        val office = page["stores.$i.office_id"]?.trim()?.takeIf { it.all { c -> c.isDigit() } && it.length <= 10 }
+        // Пустой office_id не должен затирать офис из серверных настроек ("" проходит проверку all { isDigit })
+        val office = page["stores.$i.office_id"]?.trim()?.takeIf { it.isNotEmpty() && it.all { c -> c.isDigit() } && it.length <= 10 }
         val city = page["stores.$i.city"]?.trim()?.takeIf { it.isNotEmpty() }
         fun coord(key: String, limit: Double): Double? {
             val raw = page["stores.$i.$key"]?.trim()?.replace(',', '.') ?: return null
@@ -127,8 +130,9 @@ internal fun applyPageConfig(base: AppConfigData, page: Map<String, String>): Ap
         val lon = coord("lon", 180.0)
         // Свой график магазина на странице: текст, неделя (7 дней), закрытые даты, привозы
         val hoursText = page["stores.$i.hours_text"]?.takeIf { it.isNotBlank() }
-        val hasSchedule = hoursText != null || page["stores.$i.arrivals"] != null || page["stores.$i.closed"] != null ||
-            (1..7).any { page["stores.$i.week.$it"] != null }
+        val hasSchedule = hoursText != null || page["stores.$i.arrivals"]?.isNotBlank() == true ||
+            page["stores.$i.closed"]?.isNotBlank() == true ||
+            (1..7).any { page["stores.$i.week.$it"]?.isNotBlank() == true }
         if (address == null && phone == null && name == null && office == null && city == null &&
             lat == null && lon == null && !hasSchedule) continue
         val old = stores.getOrNull(i - 1)

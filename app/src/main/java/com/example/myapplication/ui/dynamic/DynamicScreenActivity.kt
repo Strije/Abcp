@@ -63,17 +63,28 @@ class DynamicScreenActivity : ComponentActivity() {
                 var error by remember { mutableStateOf<String?>(null) }
                 var reload by remember { mutableIntStateOf(0) }
 
+                val generation = remember { intArrayOf(0) }
                 LaunchedEffect(name, reload) {
+                    val my = ++generation[0]
                     loading = true
                     error = null
-                    val fresh = UiScreens.load(this@DynamicScreenActivity, name)
-                    if (fresh != null) screen = fresh
-                    else if (screen == null) error = if (UiScreens.validName(name)) {
-                        AppConfig.text("screen.load_error", "Не удалось загрузить экран. Проверьте интернет и попробуйте ещё раз.")
-                    } else {
-                        AppConfig.text("screen.not_found", "Экран не найден.")
+                    try {
+                        val fresh = UiScreens.load(this@DynamicScreenActivity, name)
+                        if (my != generation[0]) return@LaunchedEffect
+                        if (fresh != null) screen = fresh
+                        else if (screen == null) error = if (UiScreens.validName(name)) {
+                            AppConfig.text("screen.load_error", "Не удалось загрузить экран. Проверьте интернет и попробуйте ещё раз.")
+                        } else {
+                            AppConfig.text("screen.not_found", "Экран не найден.")
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (my != generation[0]) return@LaunchedEffect
+                        if (screen == null) error = AppConfig.text("screen.load_error", "Не удалось загрузить экран. Проверьте интернет и попробуйте ещё раз.")
+                    } finally {
+                        if (my == generation[0]) loading = false
                     }
-                    loading = false
                 }
 
                 val title = screen?.title?.takeIf { it.isNotBlank() } ?: AppConfig.text("common.app_name", "Автодруг")

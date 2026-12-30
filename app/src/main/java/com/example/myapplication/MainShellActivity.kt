@@ -134,19 +134,24 @@ class MainShellActivity : ComponentActivity() {
                 // Экран открылся по сохранённому профилю — проверяем пароль и обновляем профиль в фоне
                 LaunchedEffect(Unit) {
                     if (guest) return@LaunchedEffect
+                    // Нет сети для userInfo — работаем с сохранённым профилем, но права всё равно проверяем:
+                    // иначе карточка заявки на доступ не появится после запуска
                     val resp = runCatching {
                         performRequestWithRetry { ApiClient.create().userInfo(session.login(), session.passMd5()) }
-                    }.getOrNull() ?: return@LaunchedEffect // нет сети — работаем с сохранённым
-                    val fresh = resp.body()
-                    when {
-                        resp.isSuccessful && fresh != null -> { user = fresh; session.saveUser(Gson().toJson(fresh)) }
-                        // 102 — неверный логин/пароль (103 «нет прав» сюда не относится — это заявка на доступ)
-                        com.example.myapplication.abcp.abcpErrorCode(resp.errorBody()?.string()) == 102 -> {
-                            logout(AppConfig.text("profile.password_changed", "Пароль изменился — войдите заново."))
-                            return@LaunchedEffect // сессии уже нет — права не проверяем
+                    }.getOrNull()
+                    if (resp != null) {
+                        val fresh = resp.body()
+                        when {
+                            resp.isSuccessful && fresh != null -> { user = fresh; session.saveUser(Gson().toJson(fresh)) }
+                            // 102 — неверный логин/пароль (103 «нет прав» сюда не относится — это заявка на доступ)
+                            com.example.myapplication.abcp.abcpErrorCode(resp.errorBody()?.string()) == 102 -> {
+                                logout(AppConfig.text("profile.password_changed", "Пароль изменился — войдите заново."))
+                                return@LaunchedEffect // сессии уже нет — права не проверяем
+                            }
                         }
                     }
-                    // Вход прошёл — проверяем, включены ли клиенту права на поиск/корзину/заказы
+                    if (!SessionManager(this@MainShellActivity).isLoggedIn()) return@LaunchedEffect
+                    // Вход прошёл (или профиль сохранён) — проверяем, включены ли клиенту права на поиск/корзину/заказы
                     ApiAccess.check(this@MainShellActivity)
                 }
                 // Имя вкладки строкой: если после обновления сохранённая вкладка исчезла — откроется «Главная», а не упадёт
@@ -265,7 +270,7 @@ fun clearClientData(ctx: Context) {
     // Гараж: список в памяти и его копия на диске (избранная машина — отдельное хранилище, чистится ниже)
     com.example.myapplication.abcp.GarageCache.clear(app)
     ApiAccess.reset()
-    CartState.count = 0
+    CartState.reset()
     AbcpShop.guestPrices = false
     // Уведомления о заказах и чате прежнего клиента
     runCatching { NotificationManagerCompat.from(app).cancelAll() }
@@ -301,8 +306,13 @@ private fun HomeScreen(
     val server = remember { AppServer(ctx) }
     var finance by remember { mutableStateOf<Finance?>(null) }
     var showTopup by remember { mutableStateOf(false) }
+    // Возврат на главную из заказа/пополнения/смены вкладки — баланс и машина могли измениться
+    var resumeTick by remember { mutableIntStateOf(0) }
+    com.example.myapplication.ui.OnResume { resumeTick++ }
 
-    LaunchedEffect(Unit) { if (server.enabled && !guest) finance = runCatching { server.finance() }.getOrNull() }
+    LaunchedEffect(resumeTick) {
+        if (server.enabled && !guest) runCatching { server.finance() }.getOrNull()?.let { finance = it }
+    }
 
 
     Column(
@@ -707,8 +717,14 @@ private fun MyCarCard(onOpenGarage: () -> Unit) {
         list?.let { com.example.myapplication.abcp.GarageFavorite.sorted(ctx, it) }?.firstOrNull { it.canPick }
     // Сразу — из памяти или с диска; в ABCP loadGarage идёт не чаще раза в 10 минут (и после изменения гаража)
     var car by remember { mutableStateOf(pick(com.example.myapplication.abcp.GarageCache.peek(ctx))) }
-    LaunchedEffect(Unit) {
-        runCatching { loadGarage(ctx) }.getOrNull()?.let { car = pick(it) }
+    var tick by remember { mutableIntStateOf(0) }
+    com.example.myapplication.ui.OnResume { tick++ }
+    LaunchedEffect(tick) {
+        val fresh = runCatching { loadGarage(ctx) }.getOrNull()
+        if (fresh != null) {
+            // Если гараж стал пуст или любимую машину убрали — карточка исчезает (не остаётся от прошлой загрузки)
+            car = pick(fresh)
+        }
     }
     val c = car ?: return
     fun open(query: String?) {

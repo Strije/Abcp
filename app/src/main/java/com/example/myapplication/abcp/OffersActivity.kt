@@ -108,6 +108,8 @@ class OffersActivity : ComponentActivity() {
                 var sort by remember { mutableStateOf(Sort.Fast) }
                 var term by remember { mutableStateOf<Term?>(null) }
                 var picked by remember { mutableStateOf<Offer?>(null) }
+                // Невозвратный товар: перед добавлением показываем таблицу и ждём «Ок»
+                var noReturnOffer by remember { mutableStateOf<Pair<Offer, Int>?>(null) }
                 // Сколько этого предложения уже в корзине — чтобы не дать добавить сверх остатка
                 var pickedInCart by remember { mutableStateOf<Int?>(null) }
                 var checkingPicked by remember { mutableStateOf(false) }
@@ -129,6 +131,7 @@ class OffersActivity : ComponentActivity() {
                 val listState = rememberLazyListState()
                 // Идёт basket/add: повторное нажатие удвоило бы количество (ABCP складывает) — блокируем и показываем полоску
                 var adding by remember { mutableStateOf(false) }
+                var addGeneration by remember { mutableIntStateOf(0) }
                 // Что не так с добавлением (текст) и точно ли товара нет в корзине (false — связь оборвалась, мог лечь)
                 var cartProblem by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
                 LaunchedEffect(Unit) { warranties = Warranties.load() }
@@ -143,11 +146,15 @@ class OffersActivity : ComponentActivity() {
                 LaunchedEffect(Unit) { if (!shop.isGuest) advices = runCatching { shop.advices(brand, number) }.getOrDefault(emptyList()) }
 
                 LaunchedEffect(Unit) { com.example.myapplication.Analytics.event("offers_open", mapOf("brand" to brand, "number" to number, "guest" to shop.isGuest)) }
+                val loadGeneration = remember { intArrayOf(0) }
                 LaunchedEffect(showAll, reload) {
+                    val my = ++loadGeneration[0]
                     loading = true
                     error = null
                     try {
-                        offers = withConfirmations(shop.offers(number, brand, all = showAll))
+                        val found = withConfirmations(shop.offers(number, brand, all = showAll))
+                        if (my != loadGeneration[0]) return@LaunchedEffect
+                        offers = found
                         shop.rememberAvailability(offers)
                         // «Вы искали» на экране поиска — дописываем сами, без запроса истории у ABCP
                         if (!shop.isGuest) shop.noteSearched(brand, number, description)
@@ -155,13 +162,16 @@ class OffersActivity : ComponentActivity() {
                         if (offers.isEmpty()) com.example.myapplication.Analytics.event(
                             "offers_empty", mapOf("brand" to brand, "number" to number, "all" to showAll)
                         )
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (e: Exception) {
+                        if (my != loadGeneration[0]) return@LaunchedEffect
                         com.example.myapplication.Analytics.error("Выдача → загрузка предложений", e)
                         error = com.example.myapplication.ui.userMessage(
                             e, AppConfig.text("offers.load_error", "Не удалось загрузить предложения. Проверьте интернет и попробуйте ещё раз.")
                         )
                     } finally {
-                        loading = false
+                        if (my == loadGeneration[0]) loading = false
                     }
                 }
 
@@ -218,6 +228,38 @@ class OffersActivity : ComponentActivity() {
                 }
 
                 val snackbar = remember { SnackbarHostState() }
+                fun startAdd(o: Offer, qty: Int) {
+                    if (adding) return
+                    adding = true
+                    val myGeneration = ++addGeneration
+                    scope.launch {
+                        try {
+                            shop.addToBasket(o, qty)
+                            if (myGeneration == addGeneration) adding = false
+                            com.example.myapplication.Analytics.event("add_to_cart", mapOf("brand" to o.brand, "number" to o.number, "qty" to qty, "in_store" to o.inStore))
+                            com.example.myapplication.Analytics.ecomAddToCart(
+                                com.example.myapplication.Analytics.Item(o.brand, o.number, o.description, o.price, qty)
+                            )
+                            // Счётчик корзины — отдельно: «Добавлено» показываем сразу, не дожидаясь ещё двух запросов
+                            scope.launch { runCatching { CartState.refresh(shop) } }
+                            val r = snackbar.showSnackbar(
+                                AppConfig.text("offers.added", "Добавлено в корзину"),
+                                actionLabel = AppConfig.text("offers.go_to_cart", "Перейти"),
+                                duration = SnackbarDuration.Short
+                            )
+                            if (r == SnackbarResult.ActionPerformed) startActivity(android.content.Intent(this@OffersActivity, CartActivity::class.java))
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e // ушли с экрана, пока висела плашка «Добавлено» — товар уже в корзине, это не ошибка
+                        } catch (e: Exception) {
+                            com.example.myapplication.Analytics.error("Выдача → в корзину", e)
+                            // ABCP ответил отказом или порция сверх остатка — товара в корзине точно нет. Иначе (обрыв, таймаут) запрос мог дойти
+                            val refused = e is BasketRejected || e is NoApiAccess || e is QuantityLimitExceeded
+                            cartProblem = com.example.myapplication.ui.userMessage(e, AppConfig.text("offers.add_error", "Не удалось добавить в корзину.")) to refused
+                        } finally {
+                            if (myGeneration == addGeneration) adding = false
+                        }
+                    }
+                }
                 // Список уже на экране, а «Показать все варианты» не загрузились — иначе полоска просто пропадёт молча
                 LaunchedEffect(error) {
                     val e = error
@@ -496,34 +538,25 @@ class OffersActivity : ComponentActivity() {
                                 return@AddToCartSheet
                             }
                             if (adding) return@AddToCartSheet
-                            adding = true
-                            scope.launch {
-                                try {
-                                    shop.addToBasket(o, qty)
-                                    adding = false
-                                    com.example.myapplication.Analytics.event("add_to_cart", mapOf("brand" to o.brand, "number" to o.number, "qty" to qty, "in_store" to o.inStore))
-                                    com.example.myapplication.Analytics.ecomAddToCart(
-                                        com.example.myapplication.Analytics.Item(o.brand, o.number, o.description, o.price, qty)
-                                    )
-                                    // Счётчик корзины — отдельно: «Добавлено» показываем сразу, не дожидаясь ещё двух запросов
-                                    scope.launch { runCatching { CartState.refresh(shop) } }
-                                    val r = snackbar.showSnackbar(
-                                        AppConfig.text("offers.added", "Добавлено в корзину"),
-                                        actionLabel = AppConfig.text("offers.go_to_cart", "Перейти"),
-                                        duration = SnackbarDuration.Short
-                                    )
-                                    if (r == SnackbarResult.ActionPerformed) startActivity(android.content.Intent(this@OffersActivity, CartActivity::class.java))
-                                } catch (e: kotlinx.coroutines.CancellationException) {
-                                    throw e // ушли с экрана, пока висела плашка «Добавлено» — товар уже в корзине, это не ошибка
-                                } catch (e: Exception) {
-                                    com.example.myapplication.Analytics.error("Выдача → в корзину", e)
-                                    // ABCP ответил отказом — товара в корзине точно нет. Иначе (обрыв, таймаут) запрос мог дойти
-                                    val refused = e is BasketRejected || e is NoApiAccess
-                                    cartProblem = com.example.myapplication.ui.userMessage(e, AppConfig.text("offers.add_error", "Не удалось добавить в корзину.")) to refused
-                                } finally {
-                                    adding = false
-                                }
+                            if (o.noReturn) {
+                                noReturnOffer = o to qty
+                            } else {
+                                startAdd(o, qty)
                             }
+                        }
+                    )
+                }
+                noReturnOffer?.let { (o, qty) ->
+                    NoReturnDialog(
+                        items = listOf(NoReturnLine("${o.brand} ${o.number}", o.description)),
+                        note = AppConfig.text(
+                            "offers.no_return_confirm",
+                            "Этот товар нельзя вернуть или обменять. Проверьте, что он подходит вашей машине, и нажмите «Ок», чтобы добавить его в корзину."
+                        ),
+                        onDismiss = { noReturnOffer = null },
+                        onConfirm = {
+                            noReturnOffer = null
+                            startAdd(o, qty)
                         }
                     )
                 }
@@ -740,7 +773,7 @@ private fun SupplierIcons(o: Offer, ink: Color, darkBg: Boolean = false) {
     val usedText = AppConfig.text("common.used", "Б/у")
     val list = buildList {
         addAll(o.badges)
-        if (o.noReturn && o.badges.none { it.icon == "reply" }) add(SupplierBadge(noReturnText, BadgeKind.Bad, "reply", "red"))
+        if (o.noReturn && o.badges.none { it.icon == "reply" && it.kind == BadgeKind.Bad }) add(SupplierBadge(noReturnText, BadgeKind.Bad, "reply", "red"))
         if (o.isUsed) add(SupplierBadge(usedText, BadgeKind.Bad))
     }
     if (list.isEmpty()) return
@@ -829,7 +862,9 @@ private fun Badges(o: Offer) {
     val list = buildList {
         if (o.isUsed) add(SupplierBadge(AppConfig.text("common.used", "Б/у"), BadgeKind.Bad))
         addAll(o.badges)
-        if (o.badges.isEmpty() && o.noReturn) add(SupplierBadge(AppConfig.text("common.no_return", "Возврат невозможен"), BadgeKind.Bad))
+        if (o.noReturn && o.badges.none { it.icon == "reply" && it.kind == BadgeKind.Bad }) {
+            add(SupplierBadge(AppConfig.text("common.no_return", "Возврат невозможен"), BadgeKind.Bad, "reply", "red"))
+        }
     }
     val darkBg = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {

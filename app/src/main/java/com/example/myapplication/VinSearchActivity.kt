@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,7 +48,7 @@ class VinSearchActivity : ComponentActivity() {
                 val ctx = LocalContext.current
                 val scope = rememberCoroutineScope()
 
-                var vinText by remember { mutableStateOf(prefillVin) }
+                var vinText by rememberSaveable { mutableStateOf(prefillVin) }
                 var loading by remember { mutableStateOf(false) }
                 var error by remember { mutableStateOf<String?>(null) }
                 var results by remember { mutableStateOf<List<LaximoVehicleContext>>(emptyList()) }
@@ -198,7 +199,7 @@ class VinSearchActivity : ComponentActivity() {
                 }
 
                 LaunchedEffect(prefillVin) {
-                    if (prefillVin.isNotBlank()) {
+                    if (prefillVin.isNotBlank() && vinText.isNotBlank()) {
                         onSearchClick()
                     }
                 }
@@ -336,6 +337,7 @@ class VinSearchActivity : ComponentActivity() {
                                             i.putExtra("ssd", r.ssd)
                                             i.putExtra("brand", r.brand ?: "")
                                             i.putExtra("name", r.name ?: "")
+                                            if (quickQuery.isNotBlank()) i.putExtra("query", quickQuery)
                                             startActivity(i)
                                         }
                                 ) {
@@ -414,6 +416,7 @@ class VinSearchActivity : ComponentActivity() {
                                                             Intent(ctx, QuickGroupsActivity::class.java)
                                                                 .putExtra("catalog", r.catalog).putExtra("vehicleId", r.vehicleId).putExtra("ssd", r.ssd)
                                                                 .putExtra("brand", r.brand ?: "").putExtra("name", r.name ?: "")
+                                                                .apply { if (quickQuery.isNotBlank()) putExtra("query", quickQuery) }
                                                         )
                                                     },
                                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)

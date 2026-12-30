@@ -109,7 +109,8 @@ private fun RegisterForm(server: AppServer, prefill: String, onDone: (String?, S
     var phone by rememberSaveable { mutableStateOf(com.example.myapplication.ui.phoneDigits(prefill.takeIf { !it.contains('@') }.orEmpty())) }
     var exists by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
-    var pass by rememberSaveable { mutableStateOf("") }
+    // Пароль не кладём в saved state (он может попасть в системный Bundle) — только в память процесса
+    var pass by remember { mutableStateOf("") }
     var office by rememberSaveable { mutableStateOf(StoreInfo.stores.firstOrNull()?.abcpOfficeId.orEmpty()) }
     // Город/магазины могли обновиться с сервера — не оставляем выбранным офис не из списка
     LaunchedEffect(StoreInfo.city) {
@@ -254,7 +255,8 @@ private fun RestoreForm(server: AppServer, prefill: String, onDone: (String?) ->
     var login by rememberSaveable { mutableStateOf(prefill) }
     var notFound by rememberSaveable { mutableStateOf(false) }
     var code by rememberSaveable { mutableStateOf("") }
-    var pass by rememberSaveable { mutableStateOf("") }
+    // Новый пароль не сохраняем в Bundle (см. RegisterForm)
+    var pass by remember { mutableStateOf("") }
     var codeSent by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var info by rememberSaveable { mutableStateOf<String?>(null) }

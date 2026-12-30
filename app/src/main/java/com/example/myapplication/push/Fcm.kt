@@ -49,7 +49,9 @@ class FcmService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        // Сервер шлёт через Google только данные — уведомление рисуем сами (и не рисуем второе, если RuStore успел раньше)
+        // Сервер шлёт через Google только данные — уведомление рисуем сами (и не рисуем второе, если RuStore успел раньше).
+        // Если у устройства есть токен Google, сервер шлёт RuStore-копию без готового уведомления (notify=False),
+        // поэтому системного дубля RuStore здесь нет; два data-пуша с одним mid отсекает Push.firstTime.
         Push.measure(message.data, "fcm")
         Push.onMessage(applicationContext, message.data)
     }

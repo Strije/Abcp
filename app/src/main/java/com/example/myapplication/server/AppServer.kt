@@ -71,13 +71,18 @@ class AppServer(ctx: Context) {
     /** Картинки для списка «бренд|номер» → URL. Ошибки не критичны: без картинок выдача всё равно работает. */
     suspend fun images(items: List<Pair<String, String>>): Map<String, List<String>> {
         if (!enabled || items.isEmpty()) return emptyMap()
-        val body = JsonObject().apply {
-            add("items", com.google.gson.JsonArray().apply {
-                items.take(40).forEach { (b, n) -> add(JsonObject().apply { addProperty("brand", b); addProperty("number", n) }) }
-            })
+        // Сервер принимает не больше 40 позиций за запрос — длинный список (заказ, корзина) шлём частями
+        val out = linkedMapOf<String, List<String>>()
+        for (chunk in items.distinct().chunked(40)) {
+            val body = JsonObject().apply {
+                add("items", com.google.gson.JsonArray().apply {
+                    chunk.forEach { (b, n) -> add(JsonObject().apply { addProperty("brand", b); addProperty("number", n) }) }
+                })
+            }
+            val o = post("/v1/images", body.toString()).asJsonObject
+            o.entrySet().forEach { (k, v) -> out[k] = v.asJsonArray.map { it.asString } }
         }
-        val o = post("/v1/images", body.toString()).asJsonObject
-        return o.entrySet().associate { (k, v) -> k to v.asJsonArray.map { it.asString } }
+        return out
     }
 
     /**

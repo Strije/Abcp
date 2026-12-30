@@ -81,21 +81,26 @@ private fun QuickGroupsScreen(
     var expandedIds by remember { mutableStateOf(emptySet<Long>()) }
 
     var reload by remember { mutableIntStateOf(0) }
+    val treeGeneration = remember { intArrayOf(0) }
     LaunchedEffect(reload) {
+        val my = ++treeGeneration[0]
         loading = true
         error = null
         treeUnavailable = false
         try {
-            root = repo.listQuickGroup(ctx)
+            val loaded = repo.listQuickGroup(ctx)
+            if (my != treeGeneration[0]) return@LaunchedEffect
+            root = loaded
             treeLoaded = true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (my != treeGeneration[0]) return@LaunchedEffect
             val text = laximoUserMessage(e)
             // Каталог ответил ошибкой — повторять бесполезно, предложим все узлы; нет связи — «Повторить»
             if (e is LaximoApiException) treeUnavailable = true else error = text
         } finally {
-            loading = false
+            if (my == treeGeneration[0]) loading = false
         }
     }
 
@@ -293,9 +298,11 @@ private fun QuickGroupsScreen(
                 }
             } else {
                 if (error != null) {
-                    com.example.myapplication.ui.ErrorState(error!!)
+                    com.example.myapplication.ui.ErrorState(error!!, onRetry = {
+                        selectedGroup?.let { node -> node.quickGroupId?.let { gid -> openGroup(node, gid) } }
+                    })
                 }
-                if (categories.all { it.units.isEmpty() } && error == null) {
+                if (categories.all { it.units.isEmpty() && it.details.isEmpty() } && error == null) {
                     com.example.myapplication.ui.EmptyState(AppConfig.text("laximo.empty_group", "В этой группе для вашей машины деталей не нашлось. Попробуйте «Все узлы» или спросите менеджера в чате."))
                 }
 
@@ -303,7 +310,7 @@ private fun QuickGroupsScreen(
                     // Один и тот же узел бывает в нескольких категориях — ключ включает номер категории,
                     // иначе список падает на одинаковых ключах
                     categories.forEachIndexed { ci, cat ->
-                        item(key = "header_${ci}_${cat.name}") {
+                        if (cat.units.isNotEmpty() || cat.details.isNotEmpty()) item(key = "header_${ci}_${cat.name}") {
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier.fillMaxWidth()
@@ -322,6 +329,23 @@ private fun QuickGroupsScreen(
                                 supportingContent = { unit.code?.let { Text(AppConfig.text("laximo.code", "Код: {0}", it)) } },
                                 trailingContent = { Text(AppConfig.text("laximo.scheme", "Схема ›"), color = MaterialTheme.colorScheme.primary) },
                                 modifier = Modifier.clickable { openUnit(unit) }
+                            )
+                            HorizontalDivider()
+                        }
+                        // Быстрый подбор может вернуть готовые детали (details) без узлов — раньше они терялись
+                        itemsIndexed(cat.details, key = { di, d -> "detail_${ci}_${di}_${d.codeOnImage.orEmpty()}_${d.oem.orEmpty()}" }) { _, detail ->
+                            val title = detail.name?.takeIf { it.isNotBlank() }
+                                ?: detail.oem?.takeIf { it.isNotBlank() }
+                                ?: AppConfig.text("laximo.fallback_unit", "Узел")
+                            val note = listOfNotNull(
+                                detail.codeOnImage?.takeIf { it.isNotBlank() }?.let { AppConfig.text("laximo.code", "Код: {0}", it) },
+                                detail.oem?.takeIf { it.isNotBlank() && it != title }
+                            ).joinToString(" · ")
+                            ListItem(
+                                headlineContent = { Text(title) },
+                                supportingContent = if (note.isNotEmpty()) {
+                                    { Text(note) }
+                                } else null
                             )
                             HorizontalDivider()
                         }

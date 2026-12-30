@@ -33,6 +33,9 @@ object Push {
     /** Токен, который не удалось удалить с сервера при выходе (не было сети) — удаляем при следующем случае */
     private const val PENDING_DELETE = "pending_delete"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** Защищает prefs и поколение аккаунта от гонки register/send ↔ unregister */
+    private val lock = Any()
+    @Volatile private var accountEpoch = 0L
 
     /**
      * После входа: токены RuStore и Google — серверу. Получилось — фоновая проверка из приложения не нужна.
@@ -55,32 +58,73 @@ object Push {
     }
 
     internal suspend fun send(ctx: Context, token: String, fcm: String?) {
-        if (!SessionManager(ctx).isLoggedIn()) return
-        runCatching { AppServer(ctx).pushToken(token, fcm) }
-            .onSuccess { enabled ->
-                val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                val pending = p.getString(PENDING_DELETE, null)
-                // Этот же токен ждал удаления после выхода, а теперь зарегистрирован заново (вошёл другой клиент) —
-                // удалять его нельзя, просто снимаем пометку
-                val edit = p.edit().putString(TOKEN, token)
-                if (pending == token) edit.remove(PENDING_DELETE)
-                edit.apply()
-                // Ждал удаления другой токен (он успел смениться) — сеть есть, удаляем
-                if (pending != null && pending != token) deletePending(ctx)
-                // Сервер шлёт push — своя проверка реже, как страховка; дублей нет: общие отметки показанного
-                OrderStatusWatch.schedule(ctx, pushWorks = enabled)
+        val session = SessionManager(ctx)
+        val login = session.login()
+        if (!session.isLoggedIn() || login.isBlank()) return
+        val epoch = synchronized(lock) { accountEpoch }
+        val result = runCatching { AppServer(ctx).pushToken(token, fcm) }
+        // Пока шёл запрос, могли выйти из аккаунта: токен прошлого клиента не сохраняем и не планируем проверку
+        val stillSame = synchronized(lock) {
+            val cur = SessionManager(ctx)
+            epoch == accountEpoch && cur.isLoggedIn() && cur.login() == login
+        }
+        if (!stillSame) {
+            // Если сессии уже нет — снимаем токен с сервера, чтобы запоздалый push не пришёл на устройство.
+            // Если вошёл другой клиент, его регистрация (тот же токен) перезапишет запись — не удаляем чужое.
+            if (!SessionManager(ctx).isLoggedIn()) runCatching { AppServer(ctx).pushTokenDelete(token) }
+            return
+        }
+        val enabled = result.getOrNull()
+        if (enabled == null) {
+            OrderStatusWatch.schedule(ctx)
+            return
+        }
+        // Старый токен (устройство/аккаунт сменились) и отложенное удаление после выхода — снимаем с сервера,
+        // иначе push продолжат идти на прежнюю регистрацию
+        val obsolete = synchronized(lock) {
+            val cur = SessionManager(ctx)
+            if (!cur.isLoggedIn() || cur.login() != login || epoch != accountEpoch) return@synchronized null
+            val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val old = p.getString(TOKEN, null)
+            val pending = p.getString(PENDING_DELETE, null)
+            val list = buildList {
+                if (old != null && old != token) add(old)
+                if (pending != null && pending != token && pending != old) add(pending)
             }
-            .onFailure { OrderStatusWatch.schedule(ctx) }
+            // Этот же токен ждал удаления после выхода, а теперь зарегистрирован заново (вошёл другой клиент) —
+            // удалять его нельзя, просто снимаем пометку
+            p.edit().putString(TOKEN, token).remove(PENDING_DELETE).apply()
+            list
+        }
+        if (obsolete == null) return
+        for (t in obsolete) {
+            val ok = runCatching { AppServer(ctx).pushTokenDelete(t) }.isSuccess
+            if (!ok) synchronized(lock) {
+                val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                // Токен уже снова активен или уже есть другой отложенный — не затираем
+                if (p.getString(TOKEN, null) != t && p.getString(PENDING_DELETE, null) == null) {
+                    p.edit().putString(PENDING_DELETE, t).apply()
+                }
+            }
+        }
+        // Сервер шлёт push — своя проверка реже, как страховка; дублей нет: общие отметки показанного
+        OrderStatusWatch.schedule(ctx, pushWorks = enabled)
     }
 
     /** При выходе: сервер забывает устройство, чтобы уведомления прошлого клиента сюда не шли. */
     fun unregister(ctx: Context) {
         val app = ctx.applicationContext
-        val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val token = p.getString(TOKEN, null) ?: p.getString(PENDING_DELETE, null) ?: return
-        // Запоминаем токен до ответа сервера: нет сети — удаление повторится (retryUnregister, следующая регистрация)
-        p.edit().clear().putString(PENDING_DELETE, token).apply()
-        scope.launch { deletePending(app) }
+        val token: String = synchronized(lock) {
+            accountEpoch++
+            val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val t = p.getString(TOKEN, null) ?: p.getString(PENDING_DELETE, null)
+            if (t != null) {
+                // Запоминаем токен до ответа сервера: нет сети — удаление повторится (retryUnregister, следующая регистрация)
+                p.edit().clear().putString(PENDING_DELETE, t).apply()
+            }
+            t.orEmpty()
+        }
+        if (token.isNotEmpty()) scope.launch { deletePending(app) }
     }
 
     /**

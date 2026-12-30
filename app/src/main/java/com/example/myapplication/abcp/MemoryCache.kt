@@ -45,10 +45,10 @@ object MemoryCache {
     val advices = ConcurrentHashMap<String, Timed<List<BrandHit>>>()
     @Volatile var checkoutLists: Timed<CheckoutLists>? = null
 
-    fun putAdvices(key: String, list: List<BrandHit>) {
+    fun putAdvices(key: String, list: List<BrandHit>, owner: String = "") {
         // Долгая сессия с сотнями выдач — не копим бесконечно
         if (advices.size >= ADVICES_MAX) advices.clear()
-        advices[key] = Timed(list)
+        advices[key] = Timed(list, owner)
     }
 
     fun clear() {

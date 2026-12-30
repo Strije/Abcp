@@ -134,6 +134,25 @@ class PageConfigTest {
     }
 
     @Test
+    fun emptyOfficeIdDoesNotEraseServerOffice() {
+        val withOffice = applyPageConfig(base, mapOf("stores.1.office_id" to "111"))
+        val cfg = applyPageConfig(withOffice, mapOf("stores.1.office_id" to "", "stores.1.phone" to "+79780000002"))
+        assertEquals("111", cfg.stores[0].abcpOfficeId)
+        assertEquals("+79280000002", cfg.stores[0].phone)
+    }
+
+    @Test
+    fun emptyScheduleFieldsKeepPreviousValues() {
+        val withClosed = applyPageConfig(base, mapOf("hours.closed" to "2027-01-01"))
+        val cfg = applyPageConfig(
+            withClosed,
+            mapOf("hours.closed" to "", "stores.1.closed" to "", "stores.1.arrivals" to "", "stores.1.week.1" to "")
+        )
+        assertEquals(withClosed.schedule.closed, cfg.schedule.closed)
+        assertNull(cfg.stores[0].hours?.schedule?.closed)
+    }
+
+    @Test
     fun noArrivalsAndNoClosedDays() {
         val cfg = applyPageConfig(base, mapOf("arrivals" to "нет", "hours.closed" to "нет"))
         assertEquals(emptyList<Int>(), cfg.schedule.arrivals)

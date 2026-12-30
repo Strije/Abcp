@@ -61,24 +61,28 @@ class CatalogUnitsActivity : ComponentActivity() {
             AvtodrugTheme {
                 val context = LocalContext.current
 
-                val scope = rememberCoroutineScope()
                 var loading by remember { mutableStateOf(true) }
                 var error by remember { mutableStateOf<String?>(null) }
                 var units by remember { mutableStateOf<List<LaximoUnit>>(emptyList()) }
 
                 var reload by remember { mutableIntStateOf(0) }
+                val generation = remember { intArrayOf(0) }
                 LaunchedEffect(categoryId, ssd, reload) {
+                    val my = ++generation[0]
                     loading = true
                     error = null
-                    scope.launch {
-                        try {
-                            units = repo.listUnits(ctx, category)
-                        } catch (e: Exception) {
-                            com.example.myapplication.Analytics.error("Каталог → узлы", e)
-                            error = laximoUserMessage(e)
-                        } finally {
-                            loading = false
-                        }
+                    try {
+                        // Запрос идёт в самой LaunchedEffect: при смене категории он отменяется, а не дописывает
+                        // старый список поверх нового (раньше запускался отдельный scope.launch)
+                        val list = repo.listUnits(ctx, category)
+                        if (my == generation[0]) units = list
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        com.example.myapplication.Analytics.error("Каталог → узлы", e)
+                        if (my == generation[0]) error = laximoUserMessage(e)
+                    } finally {
+                        if (my == generation[0]) loading = false
                     }
                 }
 

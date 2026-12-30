@@ -2,6 +2,7 @@ package com.example.myapplication.push
 
 import com.example.myapplication.AppConfig
 
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -148,7 +149,14 @@ class NotificationSetupActivity : ComponentActivity() {
 fun NotificationSetupScreen() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    fun enabled() = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+    fun channelEnabled(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        // Глобально уведомления могут быть разрешены, а канал «Статусы заказов» выключен пользователем
+        val ch = ctx.getSystemService(NotificationManager::class.java)
+            ?.getNotificationChannel(com.example.myapplication.abcp.OrderStatusWatch.CHANNEL) ?: return true
+        return ch.importance != NotificationManager.IMPORTANCE_NONE
+    }
+    fun enabled() = NotificationManagerCompat.from(ctx).areNotificationsEnabled() && channelEnabled()
     var notifOn by remember { mutableStateOf(enabled()) }
     var restricted by remember { mutableStateOf(BatteryHint.isRestricted(ctx)) }
     val rustore = remember { PhoneMaker.installed(ctx, PhoneMaker.RUSTORE) }

@@ -3,13 +3,18 @@ package com.example.myapplication
 import com.example.myapplication.abcp.BasketItem
 import com.example.myapplication.abcp.Offer
 import com.example.myapplication.abcp.RepeatSource
+import com.example.myapplication.abcp.QuantityLimitExceeded
+import com.example.myapplication.abcp.basketItemQuantity
 import com.example.myapplication.abcp.basketQuantity
 import com.example.myapplication.abcp.basketQuantityFields
 import com.example.myapplication.abcp.basketsToRebuild
 import com.example.myapplication.abcp.cleanSupplierCode
+import com.example.myapplication.abcp.ensureCanAdd
 import com.example.myapplication.abcp.isParseError
 import com.example.myapplication.abcp.maxOrderQuantity
 import com.example.myapplication.abcp.offerMatchesItem
+import com.example.myapplication.abcp.offerVisible
+import com.example.myapplication.abcp.parseNoReturn
 import com.example.myapplication.abcp.remainingStock
 import com.example.myapplication.abcp.repeatLine
 import com.google.gson.Gson
@@ -58,13 +63,42 @@ class BasketRepairTest {
     @Test
     fun countsPositionInBasket() {
         val a = item("OC-90", "1", qty = 2)
-        // Тот же товар, записанный иначе, — та же позиция
-        val same = item("oc90", "1", qty = 3, key = a.itemKey, brand = "MANN-FILTER").copy(supplierCode = a.supplierCode)
+        // Тот же товар, записанный иначе (и с другим itemKey из нового поиска), — та же позиция
+        val same = item("oc90", "1", qty = 3, key = "other-search-key", brand = "MANN-FILTER").copy(supplierCode = a.supplierCode)
         val otherBasket = a.copy(basketId = "2")
         val otherSupplier = a.copy(supplierCode = "zzz")
         assertEquals(0, basketQuantity(emptyList(), a))
         assertEquals(5, basketQuantity(listOf(a, same, otherBasket, otherSupplier), a))
         assertEquals(0, basketQuantity(listOf(otherBasket, otherSupplier), a))
+    }
+
+    @Test
+    fun basketItemQuantityDoesNotMergeDifferentSuppliersWithEmptyCode() {
+        val a = item("OC-90", "1", qty = 2).copy(supplierCode = "")
+        val other = a.copy(itemKey = "different", qty = 3)
+        assertEquals(2, basketItemQuantity(listOf(a, other), a))
+        // Та же строка/ключ без кода поставщика — та же позиция (нужно для проверки после удаления-добавления)
+        val sameKey = a.copy(qty = 3)
+        assertEquals(5, basketItemQuantity(listOf(a, sameKey, other), a))
+    }
+
+    @Test
+    fun noReturnParsesStringBooleanAndNumbers() {
+        assertTrue(parseNoReturn("1"))
+        assertTrue(parseNoReturn("true"))
+        assertTrue(parseNoReturn("TRUE"))
+        assertFalse(parseNoReturn("0"))
+        assertFalse(parseNoReturn("false"))
+        assertFalse(parseNoReturn(null))
+    }
+
+    @Test
+    fun negativeAvailabilityOffersAreHidden() {
+        val ok = Offer("MANN", "OC90", "OC90", "", 400.0, 2, 1, 0, 0, "s", "k", "", false)
+        assertTrue(offerVisible(ok))
+        assertTrue(offerVisible(ok.copy(availability = 0)))    // 0 — остаток неизвестен, показываем
+        assertFalse(offerVisible(ok.copy(availability = -3)))   // отрицательный остаток — аномалия ABCP, скрываем
+        assertFalse(offerVisible(ok.copy(price = 0.0)))
     }
 
     private fun offer(brand: String, number: String, price: Double, hours: Int = 48, packing: Int = 1, availability: Int = 0) =
@@ -112,6 +146,17 @@ class BasketRepairTest {
     }
 
     @Test
+    fun addToBasketChecksStockWithExistingQuantity() {
+        val o = Offer("MANN", "OC90", "OC90", "", 400.0, 5, 2, 0, 0, "s", "k", "", false) // max 4
+        ensureCanAdd(o, alreadyInCart = 2, quantity = 2)   // 2 уже + 2 новых = 4, можно
+        val e = runCatching { ensureCanAdd(o, alreadyInCart = 2, quantity = 4) }.exceptionOrNull()
+        assertTrue(e is QuantityLimitExceeded)
+        assertTrue(e!!.message.orEmpty().contains("4"))
+        // Остаток неизвестен (availability <= 0) — лимит не применяем, проверку сделает ABCP
+        ensureCanAdd(o.copy(availability = 0), alreadyInCart = 10, quantity = 5)
+    }
+
+    @Test
     fun repeatCapsQtyByStock() {
         val src = RepeatSource("MANN", "OC90", 6, 0.0)
         val limited = offer("MANN", "OC90", 400.0, packing = 2, availability = 5)
@@ -125,12 +170,18 @@ class BasketRepairTest {
     }
 
     @Test
-    fun offerMatchesBasketItemBySupplier() {
+    fun offerMatchesBasketItemBySupplierNotItemKey() {
         val o = Offer("MANN", "OC90", "OC90", "", 400.0, 5, 1, 0, 0, "sup", "key", "", false)
         val b = item("OC90", key = "key").copy(supplierCode = "sup")
         assertTrue(offerMatchesItem(o, b))
         assertFalse(offerMatchesItem(o, b.copy(supplierCode = "other")))
-        assertFalse(offerMatchesItem(o.copy(itemKey = "other"), b))
+        // Новый поиск даёт новый itemKey того же предложения — это та же позиция корзины
+        assertTrue(offerMatchesItem(o.copy(itemKey = "other-search-key"), b))
+        assertFalse(offerMatchesItem(o.copy(number = "OC91", numberFix = "OC91"), b))
+        assertFalse(offerMatchesItem(o.copy(brand = "BOSCH"), b))
+        // Пустой/нулевой supplierCode не склеивает разных поставщиков; без кода верим только точному itemKey
+        assertFalse(offerMatchesItem(o.copy(supplierCode = "0"), b.copy(supplierCode = "", itemKey = "other")))
+        assertTrue(offerMatchesItem(o.copy(supplierCode = ""), b.copy(supplierCode = "", itemKey = o.itemKey)))
     }
 
     @Test

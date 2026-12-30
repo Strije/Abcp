@@ -66,4 +66,17 @@ class StatusShownOnceTest {
         val (_, marks) = takeUnshown(emptyMap(), checkChanges(), 1000)
         assertEquals(1, takeUnshown(marks, checkChanges(), 1000 + SHOWN_TTL_MS + 1).first.size)
     }
+
+    @Test
+    fun statusReturningToPreviousValueIsShownAgain() {
+        val a = push("1001", "VAG 04E115561H" to "В пути")
+        val b = push("1001", "VAG 04E115561H" to "Готово к выдаче")
+        val (first, marks1) = takeUnshown(emptyMap(), b, 1000)
+        assertEquals(1, first.size)
+        val (back, marks2) = takeUnshown(marks1, a, 2000)
+        assertEquals(1, back.size)
+        // A→B→A→B: повторный переход в уже виденный когда-то статус — новое изменение
+        val (again, _) = takeUnshown(marks2, b, 3000)
+        assertEquals(1, again.size)
+    }
 }

@@ -77,23 +77,28 @@ fun CartScreen(reloadKey: Int, unread: Int = -1) {
         basket?.let { list -> PartImages.ensureAll(server, list.map { it.brand to it.number }) }
     }
 
+    val loadGeneration = remember { intArrayOf(0) }
     LaunchedEffect(reloadKey, localReload) {
+        val my = ++loadGeneration[0]
         loading = true
         error = null
         try {
-            basket = shop.basket().also { MemoryCache.basket = it; CartState.count = it.size }
+            val loaded = shop.basket()
+            if (my != loadGeneration[0]) return@LaunchedEffect
+            basket = loaded.also { MemoryCache.basket = it; CartState.count = it.size }
             networkError = false
             autoRetries = 0
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (my != loadGeneration[0]) return@LaunchedEffect
             com.example.myapplication.Analytics.error("Корзина → загрузка", e)
             networkError = e is AbcpNetworkError
             error = com.example.myapplication.ui.userMessage(
                 e, AppConfig.text("cart.load_error", "Не удалось загрузить корзину. Попробуйте ещё раз.")
             )
         } finally {
-            loading = false
+            if (my == loadGeneration[0]) loading = false
         }
     }
 
@@ -236,6 +241,11 @@ fun CartScreen(reloadKey: Int, unread: Int = -1) {
                                         )
                                     }
                                     if (b.description.isNotBlank()) Text(b.description, style = MaterialTheme.typography.bodySmall)
+                                    if (b.noReturn) Text(
+                                        AppConfig.text("common.no_return", "Возврат невозможен"),
+                                        color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 // Удаление — отдельная цель 48dp в правом верхнем углу, с зазором от номера
@@ -305,7 +315,8 @@ fun CartScreen(reloadKey: Int, unread: Int = -1) {
     }
 
     confirmRebuild?.let { drop ->
-        val keep = items.size - drop.size
+        // Возвращаем только позиции из пересобираемых корзин (другие корзины не трогаем)
+        val keep = basketsToRebuild(items, drop).values.sumOf { list -> list.count { it !in drop } }
         AlertDialog(
             onDismissRequest = { confirmRebuild = null },
             title = { Text(AppConfig.text(if (drop.size == 1) "cart.stale_one" else "cart.stale_many", if (drop.size == 1) "Удалить позицию, которой больше нет у поставщика?" else "Удалить позиции, которых больше нет?")) },

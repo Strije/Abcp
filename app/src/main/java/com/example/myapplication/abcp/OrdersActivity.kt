@@ -62,25 +62,46 @@ fun OrdersScreen(unread: Int = -1) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var reload by remember { mutableIntStateOf(0) }
 
+    val generation = remember { intArrayOf(0) }
     LaunchedEffect(reload) {
+        val my = ++generation[0]
         val session = SessionManager(ctx)
         loading = true
         error = null
         try {
-            val resp = performRequestWithRetry {
-                ApiClient.create().orders(userlogin = session.login(), userpsw = session.passMd5())
-            }
-            if (resp.isSuccessful) {
-                orders = resp.body()?.itemsList().orEmpty().also { MemoryCache.orders = it }
+            val api = ApiClient.create()
+            val login = session.login()
+            val psw = session.passMd5()
+            if (AppConfig.flag("orders_format_p", true)) {
+                // format=p — вместе с позициями: по ним видно, что часть заказа уже готова, а часть ещё едет.
+                // Лимит и включение — из AppConfig: можно менять с сервера без релиза. ABCP не принял
+                // увеличенный лимит или не ответил — fetchOrdersWithPositions повторяет с проверенным 50
+                val resp = fetchOrdersWithPositions(api, login, psw, AppConfig.ordersLimit())
+                if (my != generation[0]) return@LaunchedEffect
+                if (resp.isSuccessful) {
+                    orders = parseOrdersWithPositions(resp.body(), com.google.gson.Gson())
+                        .also { MemoryCache.orders = it }
+                } else {
+                    error = prettifyAbcpError(resp.errorBody()?.string())
+                }
             } else {
-                error = prettifyAbcpError(resp.errorBody()?.string())
+                val resp = performRequestWithRetry { api.orders(userlogin = login, userpsw = psw) }
+                if (my != generation[0]) return@LaunchedEffect
+                if (resp.isSuccessful) {
+                    orders = resp.body()?.itemsList().orEmpty().also { MemoryCache.orders = it }
+                } else {
+                    error = prettifyAbcpError(resp.errorBody()?.string())
+                }
             }
             // Если справочник статусов не загрузился — все заказы окажутся в «Активных», это безопасно
-            finalIds = runCatching { AbcpShop(session).finalStatusIds() }.getOrDefault(finalIds)
+            val loadedIds = runCatching { AbcpShop(session).finalStatusIds() }.getOrDefault(finalIds)
+            if (my != generation[0]) return@LaunchedEffect
+            finalIds = loadedIds
             MemoryCache.finalStatusIds = finalIds
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            if (my != generation[0]) return@LaunchedEffect
             com.example.myapplication.Analytics.error("Заказы → список", e)
             // У клиента без заказов ABCP может прислать пустой список не тем видом ([] вместо {}) — разбор падает.
             // Это не «нет интернета»: показываем «заказов нет»
@@ -90,7 +111,8 @@ fun OrdersScreen(unread: Int = -1) {
                 error = AppConfig.text("orders.load_error", "Не удалось загрузить заказы. Проверьте интернет.")
             }
         } finally {
-            loading = false
+            // Отменённый/устаревший запрос не должен гасить индикатор нового
+            if (my == generation[0]) loading = false
         }
     }
     // Вернулись с оплаты или из заказа — статусы и долг могли измениться
@@ -178,6 +200,8 @@ fun OrdersScreen(unread: Int = -1) {
 
 @Composable
 private fun OrderRow(order: OrderDto, onPay: (() -> Unit)? = null, onClick: () -> Unit) {
+    // С учётом позиций: при частично готовом заказе статус «отстающей» позиции, а не общий «Готово к выдаче»
+    val display = orderListDisplay(order)
     ElevatedCard(
         Modifier.fillMaxWidth().clickable(
             onClickLabel = AppConfig.text("orders.open", "Открыть заказ"),
@@ -191,16 +215,23 @@ private fun OrderRow(order: OrderDto, onPay: (() -> Unit)? = null, onClick: () -
                 Text(formatAbcpDate(order.date), style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(8.dp))
-            order.status?.let { StatusChip(it, order.statusColor) }
+            display.status?.let { StatusChip(it, display.statusColor) }
             // Из списка должно быть видно, что от клиента что-то нужно или с заказом что-то не так.
             // Пометку, которая слово в слово повторяет статус, не пишем
             // Пометка не нужна, если она уже написана в самом статусе («Отказ складом (Не подтверждён поставщиком)»)
-            statusNote(order.status)?.takeIf { order.status?.contains(it, ignoreCase = true) != true }?.let { note ->
+            display.note?.let { note ->
                 Spacer(Modifier.height(4.dp))
                 Text(
                     note, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold,
-                    color = if (statusInfo(order.status).kind == KIND_ACTION) MaterialTheme.colorScheme.primary
+                    color = if (statusInfo(display.status).kind == KIND_ACTION) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.error
+                )
+            }
+            display.partlyReady?.let { text ->
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             Spacer(Modifier.height(8.dp))

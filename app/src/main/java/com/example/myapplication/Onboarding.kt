@@ -72,11 +72,15 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == slides.lastIndex
     fun finish() { Tips.setOnboardingDone(ctx); Analytics.event("onboarding_done", mapOf("page" to pager.currentPage + 1)); onFinish() }
-    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { finish() }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Отказ в системном окне запоминаем, чтобы главный экран не спрашивал разрешение сразу ещё раз
+        Tips.setNotificationsDeclined(ctx, !granted)
+        finish()
+    }
 
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            if (!last) TextButton(onClick = { finish() }) { Text(AppConfig.text("onboarding.skip", "Пропустить")) }
+            if (!last) TextButton(onClick = { Tips.setNotificationsDeclined(ctx, true); finish() }) { Text(AppConfig.text("onboarding.skip", "Пропустить")) }
         }
         HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { i ->
             val s = slides[i]

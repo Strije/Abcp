@@ -47,13 +47,18 @@ fun collectPositionStatuses(root: JsonElement): List<PositionStatus> {
         val o = oe.takeIf { it.isJsonObject }?.asJsonObject ?: return@flatMap emptyList()
         val number = o.get("number")?.takeIf { it.isJsonPrimitive }?.asString ?: return@flatMap emptyList()
         val positions = o.get("positions")?.let { items(it) }.orEmpty()
-        positions.mapIndexedNotNull { i, pe ->
-            val p = pe.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapIndexedNotNull null
+        // Ключ — по бренду+номеру и порядковому номеру среди одинаковых позиций: перестановка разных
+        // позиций в ответе ABCP не должна выглядеть сменой статусов
+        val seen = mutableMapOf<String, Int>()
+        positions.mapNotNull { pe ->
+            val p = pe.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
             fun s(k: String) = p.get(k)?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
-            val status = s("status").ifBlank { return@mapIndexedNotNull null }
+            val status = s("status").ifBlank { return@mapNotNull null }
             val brand = s("brand"); val num = s("number")
+            val base = "$number|$brand|$num"
+            val idx = seen.getOrDefault(base, 0).also { seen[base] = it + 1 }
             PositionStatus(
-                key = "$number|$brand|$num|$i",
+                key = "$base|$idx",
                 order = number,
                 title = s("description").ifBlank { "$brand $num".trim() },
                 status = status,
@@ -81,9 +86,16 @@ private const val SHOWN_MAX = 500
  */
 fun takeUnshown(shown: Map<String, Long>, changed: List<PositionStatus>, now: Long): Pair<List<PositionStatus>, Map<String, Long>> {
     val marks = shown.filterValues { now - it < SHOWN_TTL_MS }.toMutableMap()
-    val fresh = changed.filter { p ->
+    val fresh = mutableListOf<PositionStatus>()
+    for (p in changed) {
         val k = changeKey(p)
-        if (k in marks) false else { marks[k] = now; true }
+        if (k in marks) continue
+        // Помним только последний показанный статус позиции: иначе A→B→A→B в пределах 14 дней
+        // считался бы уже показанным и последнее изменение терялось
+        val base = k.substringBeforeLast('|')
+        marks.keys.removeAll { it != k && it.startsWith("$base|") }
+        marks[k] = now
+        fresh += p
     }
     val kept = if (marks.size <= SHOWN_MAX) marks
         else marks.entries.sortedByDescending { it.value }.take(SHOWN_MAX).associate { it.key to it.value }
@@ -95,8 +107,13 @@ fun takeUnshown(shown: Map<String, Long>, changed: List<PositionStatus>, now: Lo
  * По названию: в снимке хранятся только названия статусов. Незнакомый статус считаем незавершённым.
  */
 fun isClosedStatus(status: String): Boolean {
-    val s = status.trim().lowercase()
-    return listOf("выдан", "отказ", "возврат", "отмен", "аннулир").any { it in s }
+    val s = status.trim().lowercase().replace('ё', 'е')
+    if (s.isEmpty()) return false
+    // «Не выдан», «Отмена запрошена», «Ожидает возврата» — позиция ещё в работе, а не завершена
+    if (Regex("(^|[^а-яa-z])не\\s+(выдан|отмен|возврат|аннулир|отказ)").containsMatchIn(s)) return false
+    if ("запрошен" in s || "ожида" in s) return false
+    // Слово статуса с начала слова, а не кусок другого слова
+    return Regex("(^|[^а-яa-z])(выдан|отказ|возврат|отмен|аннулир)").containsMatchIn(s)
 }
 
 /** Есть ли в снимке (позиция → статус) хоть одна незавершённая позиция. Снимка ещё нет (null) — считаем, что есть. */
@@ -202,6 +219,8 @@ object OrderStatusWatch {
 
     private val mutex = Mutex()   // один запрос orders?format=p за раз
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** Поколение аккаунта: stop() увеличивает — ответы запросов, начатых до выхода, не применяются */
+    @Volatile private var accountEpoch = 0L
 
     /**
      * Своя проверка по расписанию; период — [watchPeriodMinutes]. pushWorks — сервер принял токен устройства
@@ -256,6 +275,8 @@ object OrderStatusWatch {
     /** Отмечает изменения как показанные; возвращает те, что ещё не показывали. Общий для push и проверки. */
     @Synchronized
     fun markShown(ctx: Context, changed: List<PositionStatus>): List<PositionStatus> {
+        // После выхода из аккаунта запоздавший push не должен ничего отмечать и писать
+        if (!SessionManager(ctx).isLoggedIn()) return emptyList()
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val shown = runCatching {
             Gson().fromJson<Map<String, Long>>(p.getString(SHOWN, null) ?: "{}", object : TypeToken<Map<String, Long>>() {}.type)
@@ -278,32 +299,57 @@ object OrderStatusWatch {
         if (t - p.getLong(LAST_CHECK, 0) in 0 until MIN_INTERVAL_MS) return@withLock null
         p.edit().putLong(LAST_CHECK, t).apply()  // и при ошибке: не долбить ABCP повторами
 
-        val resp = runCatching { ApiClient.create().ordersWithPositions(session.login(), session.passMd5()) }.getOrNull()
+        val login = session.login()
+        val epoch = accountEpoch
+        val resp = runCatching {
+            fetchOrdersWithPositions(
+                ApiClient.create(), login, session.passMd5(),
+                com.example.myapplication.AppConfig.ordersLimit()
+            )
+        }.getOrNull()
         val body = resp?.takeIf { it.isSuccessful }?.body() ?: return@withLock null
         val now = collectPositionStatuses(body)
-        val previous = load(app).takeIf { p.getBoolean(FRESH, false) }
-        save(app, now)
-        p.edit().putBoolean(FRESH, true).apply()
-        runCatching { reschedule(app) }
-        // Первый раз — только запоминаем, чтобы не завалить уведомлениями по старым заказам
-        if (previous == null) return@withLock emptyMap()
+        // Выход из аккаунта (или смена клиента), пока шёл запрос: результат прошлого клиента не сохраняем
+        synchronized<Map<String, List<PositionStatus>>?>(this@OrderStatusWatch) {
+            if (epoch != accountEpoch) return@synchronized null
+            val cur = SessionManager(app)
+            if (!cur.isLoggedIn() || cur.login() != login) return@synchronized null
+            val stored = load(app)
+            // Пустой ответ при уже известных заказах — сбой выдачи, а не «все заказы исчезли»:
+            // не затираем снимок, иначе следующие смены статусов посчитаются новыми и не покажутся
+            if (now.isEmpty() && !stored.isNullOrEmpty()) return@synchronized null
+            val previous = stored.takeIf { p.getBoolean(FRESH, false) }
+            save(app, now)
+            p.edit().putBoolean(FRESH, true).apply()
+            runCatching { reschedule(app) }
+            // Первый раз — только запоминаем, чтобы не завалить уведомлениями по старым заказам
+            if (previous == null) return@synchronized emptyMap<String, List<PositionStatus>>()
 
-        val fresh = markShown(app, changedStatuses(previous, now))
-        fresh.groupBy { it.order }.onEach { (order, list) -> addToFeed(app, order, list) }
+            val fresh = markShown(app, changedStatuses(previous, now))
+            fresh.groupBy { it.order }.onEach { (order, list) -> addToFeed(app, order, list) }
+        }
     }
 
     /** Открыли приложение: тихо подтянуть, что пропустили (push не дошёл), и показать одно уведомление. */
     fun catchUpOnOpen(ctx: Context, onDone: (Int) -> Unit = {}) {
         val app = ctx.applicationContext
+        val session = SessionManager(app)
+        val login = session.login()
+        val epoch = accountEpoch
         scope.launch {
             val news = runCatching { check(app) }.getOrNull()
-            if (!news.isNullOrEmpty()) showNewsNotification(app, news.values.flatten())
-            onDone(news?.values?.sumOf { it.size } ?: 0)
+            val sameAccount = synchronized(this@OrderStatusWatch) {
+                epoch == accountEpoch && SessionManager(app).let { it.isLoggedIn() && it.login() == login }
+            }
+            if (sameAccount && !news.isNullOrEmpty()) showNewsNotification(app, news.values.flatten())
+            onDone(if (sameAccount) news?.values?.sumOf { it.size } ?: 0 else 0)
         }
     }
 
     /** При выходе из аккаунта: не следить и забыть статусы прошлого клиента. */
+    @Synchronized
     fun stop(ctx: Context) {
+        accountEpoch++
         WorkManager.getInstance(ctx).cancelUniqueWork(WORK)
         // Новости прошлого клиента новому не нужны
         runCatching { NotificationManagerCompat.from(ctx).cancel(NEWS_ID) }
@@ -400,8 +446,12 @@ object OrderStatusWatch {
         return countUnread(feed(ctx), seen)
     }
 
-    fun markSeen(ctx: Context) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(SEEN, System.currentTimeMillis()).apply()
+    /** Отметить прочитанными показанные записи: до времени самой новой из них (а не «сейчас»). */
+    fun markSeen(ctx: Context, shown: List<FeedItem> = feed(ctx)) {
+        val newest = shown.maxOfOrNull { it.time } ?: return
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (newest <= p.getLong(SEEN, 0)) return
+        p.edit().putLong(SEEN, newest).apply()
         feedRevision.intValue = feedRevision.intValue + 1
     }
 

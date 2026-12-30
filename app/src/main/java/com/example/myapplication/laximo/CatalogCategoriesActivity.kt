@@ -65,11 +65,14 @@ class CatalogCategoriesActivity : ComponentActivity() {
                 var categories by remember { mutableStateOf<List<LaximoCategory>>(emptyList()) }
                 var reload by remember { mutableIntStateOf(0) }
 
+                val generation = remember { intArrayOf(0) }
                 LaunchedEffect(reload) {
+                    val my = ++generation[0]
                     loading = true
                     error = null
                     try {
                         val list = repo.listCategories(ctx, parentId)
+                        if (my != generation[0]) return@LaunchedEffect
                         if (parentId != null && list.isEmpty()) {
                             // Подразделов каталог не дал — показываем узлы самого раздела
                             startActivity(unitsIntent(parentId, parentName, ssd))
@@ -80,10 +83,11 @@ class CatalogCategoriesActivity : ComponentActivity() {
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        if (my != generation[0]) return@LaunchedEffect
                         com.example.myapplication.Analytics.error("Каталог → категории", e)
                         error = laximoUserMessage(e)
                     } finally {
-                        loading = false
+                        if (my == generation[0]) loading = false
                     }
                 }
 

@@ -33,16 +33,26 @@ class NotificationsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        OrderStatusWatch.markSeen(this)
+        val initialFeed = OrderStatusWatch.feed(this)
+        // Прочитанными считаем только реально показанные записи (до времени самой новой из них)
+        OrderStatusWatch.markSeen(this, initialFeed)
         val fmt = SimpleDateFormat("d MMM, HH:mm", Locale("ru"))
 
         setContent {
             AvtodrugTheme {
-                var feed by remember { mutableStateOf(OrderStatusWatch.feed(this@NotificationsActivity)) }
+                var feed by remember { mutableStateOf(initialFeed) }
+                // Новая запись пришла, пока экран открыт (push/фоновая сверка) — показываем сразу
+                val revision = OrderStatusWatch.feedRevision.intValue
+                LaunchedEffect(revision) {
+                    val fresh = OrderStatusWatch.feed(this@NotificationsActivity)
+                    feed = fresh
+                    OrderStatusWatch.markSeen(this@NotificationsActivity, fresh)
+                }
                 // Вернулись на экран (из заказа, чата, настройки уведомлений) — за это время могли прийти новые
                 com.example.myapplication.ui.OnResume {
-                    feed = OrderStatusWatch.feed(this@NotificationsActivity)
-                    OrderStatusWatch.markSeen(this@NotificationsActivity)
+                    val fresh = OrderStatusWatch.feed(this@NotificationsActivity)
+                    feed = fresh
+                    OrderStatusWatch.markSeen(this@NotificationsActivity, fresh)
                 }
                 Scaffold(topBar = {
                     TopAppBar(
@@ -69,7 +79,9 @@ class NotificationsActivity : ComponentActivity() {
                             contentPadding = PaddingValues(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(feed, key = { "${it.time}|${it.kind}|${it.order}|${it.title}|${it.status}|${it.body}|${it.link}" }) { f ->
+                            // Индекс в ключе: две записи с одинаковыми полями (например, два статуса в одну
+                            // миллисекунду) не должны ронять ленту «Key was already used»
+                            items(feed.withIndex().toList(), key = { (i, f) -> "$i|${f.time}|${f.kind}" }) { (_, f) ->
                                 FeedCard(f, fmt)
                             }
                         }

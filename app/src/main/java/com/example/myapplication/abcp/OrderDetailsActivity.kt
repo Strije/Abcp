@@ -73,6 +73,7 @@ class OrderDetailsActivity : ComponentActivity() {
                 var toCancel by remember { mutableStateOf<OrderPositionDto?>(null) }
                 var repeating by remember { mutableStateOf(false) }
                 var repeatLines by remember { mutableStateOf<List<RepeatLine>?>(null) }
+                var noReturnRepeat by remember { mutableStateOf<List<RepeatLine>?>(null) }
                 // Выбранные позиции кладутся в корзину — второй раз «Повторить заказ» нажать нельзя (задвоит)
                 var adding by remember { mutableStateOf(false) }
                 // Запрос на отмену позиции уже ушёл — второй раз, пока нет ответа, не отправляем
@@ -82,6 +83,38 @@ class OrderDetailsActivity : ComponentActivity() {
                 var historyLoading by remember { mutableStateOf(false) }
                 // Открытый лист «что значит статус»: по позиции или по заказу целиком
                 var statusSheet by remember { mutableStateOf<StatusSheetTarget?>(null) }
+
+                fun addRepeatChosen(chosen: List<RepeatLine>) {
+                    repeatLines = null
+                    adding = true
+                    scope.launch {
+                        try {
+                            val failed = shop.addRepeat(chosen)
+                            CartState.refresh(shop)
+                            com.example.myapplication.Analytics.event("repeat_order", mapOf("positions" to chosen.size))
+                            android.widget.Toast.makeText(
+                                ctx,
+                                if (failed.isEmpty()) AppConfig.text("order.repeat_added", "Добавлено в корзину: {0}", chosen.size)
+                                else AppConfig.text("order.repeat_failed", "Не удалось добавить: {0}", failed.joinToString()),
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                            if (failed.size < chosen.size) ctx.startActivity(android.content.Intent(ctx, CartActivity::class.java))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            com.example.myapplication.Analytics.error("Заказ → повтор: в корзину", e)
+                            android.widget.Toast.makeText(
+                                ctx,
+                                com.example.myapplication.ui.userMessage(
+                                    e, AppConfig.text("order.repeat_add_error", "Не удалось добавить позиции в корзину")
+                                ),
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        } finally {
+                            adding = false
+                        }
+                    }
+                }
 
                 // Фото позиций заказа (если появятся из /v1/images или из выдачи) — тихо, в фоне
                 LaunchedEffect(details) {
@@ -111,27 +144,33 @@ class OrderDetailsActivity : ComponentActivity() {
                     }
                 }
 
+                val loadGeneration = remember { intArrayOf(0) }
                 LaunchedEffect(orderNumber, reload) {
+                    val my = ++loadGeneration[0]
                     loading = true
                     error = null
                     try {
                         val resp = performRequestWithRetry {
                             api.orderDetails(userlogin = session.login(), userpsw = session.passMd5(), number = orderNumber)
                         }
+                        if (my != loadGeneration[0]) return@LaunchedEffect
                         if (resp.isSuccessful) {
                             details = parseOrderDetailsResponse(resp.body(), gson)
                             if (details == null) error = AppConfig.text("order.not_found", "Заказ не найден.")
                         } else {
                             error = prettifyAbcpError(resp.errorBody()?.string())
                         }
-                        finalIds = runCatching { shop.finalStatusIds() }.getOrDefault(emptySet())
+                        // Справочник не загрузился — оставляем прежний, а не сбрасываем (иначе «Отменить» пропадёт)
+                        val ids = runCatching { shop.finalStatusIds() }.getOrDefault(finalIds)
+                        if (my == loadGeneration[0]) finalIds = ids
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
+                        if (my != loadGeneration[0]) return@LaunchedEffect
                         com.example.myapplication.Analytics.error("Заказ → загрузка", e)
                         error = AppConfig.text("order.load_error", "Не удалось загрузить заказ. Проверьте интернет.")
                     } finally {
-                        loading = false
+                        if (my == loadGeneration[0]) loading = false
                     }
                 }
                 // Вернулись с оплаты — долг и статусы могли измениться
@@ -232,35 +271,25 @@ class OrderDetailsActivity : ComponentActivity() {
                         lines = lines,
                         onDismiss = { repeatLines = null },
                         onConfirm = { chosen ->
-                            repeatLines = null
-                            adding = true
-                            scope.launch {
-                                try {
-                                    val failed = shop.addRepeat(chosen)
-                                    CartState.refresh(shop)
-                                    com.example.myapplication.Analytics.event("repeat_order", mapOf("positions" to chosen.size))
-                                    android.widget.Toast.makeText(
-                                        ctx,
-                                        if (failed.isEmpty()) AppConfig.text("order.repeat_added", "Добавлено в корзину: {0}", chosen.size)
-                                        else AppConfig.text("order.repeat_failed", "Не удалось добавить: {0}", failed.joinToString()),
-                                        android.widget.Toast.LENGTH_LONG
-                                    ).show()
-                                    if (failed.size < chosen.size) ctx.startActivity(android.content.Intent(ctx, CartActivity::class.java))
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    com.example.myapplication.Analytics.error("Заказ → повтор: в корзину", e)
-                                    android.widget.Toast.makeText(
-                                        ctx,
-                                        com.example.myapplication.ui.userMessage(
-                                            e, AppConfig.text("order.repeat_add_error", "Не удалось добавить позиции в корзину")
-                                        ),
-                                        android.widget.Toast.LENGTH_LONG
-                                    ).show()
-                                } finally {
-                                    adding = false
-                                }
-                            }
+                            if (chosen.any { it.offer?.noReturn == true }) noReturnRepeat = chosen else addRepeatChosen(chosen)
+                        }
+                    )
+                }
+                noReturnRepeat?.let { chosen ->
+                    NoReturnDialog(
+                        items = chosen.mapNotNull { l ->
+                            val o = l.offer ?: return@mapNotNull null
+                            if (!o.noReturn) return@mapNotNull null
+                            NoReturnLine("${o.brand} ${o.number} × ${l.qty}", o.description)
+                        },
+                        note = AppConfig.text(
+                            "order.no_return_confirm",
+                            "Некоторые товары нельзя вернуть или обменять. Нажмите «Ок», чтобы добавить выбранные позиции в корзину."
+                        ),
+                        onDismiss = { noReturnRepeat = null },
+                        onConfirm = {
+                            noReturnRepeat = null
+                            addRepeatChosen(chosen)
                         }
                     )
                 }
@@ -359,14 +388,16 @@ private fun OrderDetailsContent(
         item {
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val lead = statusInfo(stage.lead ?: details.status, serverStatuses)
                     // Нажатие — что значит статус и как он менялся
                     // Позиции в разных статусах: общий статус ABCP («Готово к выдаче») обманывал бы — часть ещё едет
                     // (телефон 13.11, заказ из 9 позиций). Тогда пишем статус самой «отстающей» позиции.
                     val partlyReady = stage.stage in 1..3 && stage.ready > 0
+                    val headline = if (partlyReady) stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе")
+                        else details.status?.takeIf { it.isNotBlank() } ?: stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе")
+                    // Подсказка относится к тому же статусу, что показан в плашке
+                    val lead = statusInfo(headline, serverStatuses)
                     StatusButton(
-                        if (partlyReady) stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе")
-                        else details.status?.takeIf { it.isNotBlank() } ?: stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе"),
+                        headline,
                         if (partlyReady) null else details.statusColor
                     ) { onStatus(null) }
                     if (stage.stage == 0) {
@@ -504,8 +535,9 @@ private fun OrderDetailsContent(
                         if (!p.number.isNullOrBlank()) PartPhotoButton(p.brand.orEmpty(), p.number.orEmpty())
                     }
                     p.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                    val qty = p.quantity ?: p.quantityOrdered ?: "-"
-                    val price = (p.priceInSiteCurrency ?: p.price)?.let(::parseAbcpNumber)?.takeIf { it > 0 }
+                    val qty = p.quantity?.takeIf { it.isNotBlank() } ?: p.quantityOrdered?.takeIf { it.isNotBlank() } ?: "-"
+                    val price = (p.priceInSiteCurrency?.takeIf { it.isNotBlank() } ?: p.price?.takeIf { it.isNotBlank() })
+                        ?.let(::parseAbcpNumber)?.takeIf { it > 0 }
                     Text(AppConfig.text("order.qty", "{0} шт.", qty) + (price?.let { " × ${formatRub(it)}" } ?: ""))
                     // ABCP помечает позиции, которые нельзя вернуть — показываем сразу под количеством
                     if (p.noReturn == "1" || p.noReturn.equals("true", ignoreCase = true)) Text(
@@ -620,6 +652,10 @@ private fun RepeatOrderDialog(lines: List<RepeatLine>, onDismiss: () -> Unit, on
                                 if (l.capped && o.availability > 0) Text(
                                     AppConfig.text("order.repeat_limited", "В наличии {0} шт. — добавим {1} шт.", o.availability, l.qty),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (o.noReturn) Text(
+                                    AppConfig.text("common.no_return", "Возврат невозможен"),
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error
                                 )
                             }
                         }
@@ -793,9 +829,12 @@ private fun StatusSheet(
     val shown = if (position != null) listOf(position) else positions
     val stage = orderStage(orderStatuses(details), serverStatuses)
     val stages = history?.stages ?: DEFAULT_STAGES
+    // Тот же статус, что на плашке заказа: при частично готовом заказе — статус «отстающей» позиции
+    val partlyReady = stage.stage in 1..3 && stage.ready > 0
     val name = if (position != null) position.status.orEmpty()
+        else if (partlyReady) stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе")
         else details.status?.takeIf { it.isNotBlank() } ?: stage.lead ?: AppConfig.text("order.in_progress", "Заказ в работе")
-    val info = statusInfo(if (position != null) position.status else stage.lead ?: details.status, serverStatuses)
+    val info = statusInfo(if (position != null) position.status else name, serverStatuses)
     // Менеджер нужен, когда от клиента что-то ждут или что-то пошло не так
     val needChat = if (position != null) info.kind == KIND_ACTION || info.kind == KIND_WARN || info.kind == KIND_STOP
         else stage.stage == 0 || orderWarnings(stage).isNotEmpty()
